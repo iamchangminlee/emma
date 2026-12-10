@@ -20,7 +20,7 @@ EDITOR_INPUTS = {
 PAPER_ANALYSIS = (
     "*gcd*", "*user_study*", "*supplementary*", "render_paper_*",
     "make_pipeline_overview_*", "make_notation_aligned_pipeline_overview*",
-    "build_effective_preprocess_review_280", "clean_target_editability_map_splats",
+    "build_effective_preprocess_review_*", "clean_target_editability_map_splats",
     "compare_headonly_render_sets", "compute_target_shape_severity_headonly",
     "make_camera_conditioned_renderer_module",
 )

@@ -11,8 +11,8 @@ from emma.runtime.integrity import IntegrityError, sha256_file, verified_documen
 from emma.runtime.profile import fingerprint
 
 
-PAPER_SEAL = EMMS_SOURCE_ROOT / "configs" / "releases" / "emms_gpt_full_v11_v1.json"
-RELEASE_SEAL = PAPER_SEAL.with_name("emma_full_v11_v2.json")
+PAPER_SEAL = EMMS_SOURCE_ROOT / "configs" / "releases" / "paper_record.json"
+RELEASE_SEAL = PAPER_SEAL.with_name("source_lock.json")
 
 
 class ReleaseVerificationError(RuntimeError):
@@ -78,17 +78,16 @@ def verify_release() -> dict[str, Any]:
         raise ReleaseVerificationError("EMMA source release does not match the paper recipe")
     sources = release.get("sources")
     expected_sources = {
-        "routecore_backend",
-        "routecore_loop",
-        "routecore_runtime_installation",
+        "routecore_backend": "backend.py",
+        "routecore_loop": "loop.py",
+        "routecore_runtime_installation": "backend_bindings.py",
     }
-    if not isinstance(sources, Mapping) or set(sources) != expected_sources:
+    if not isinstance(sources, Mapping) or sources.keys() != expected_sources.keys():
         raise ReleaseVerificationError("scientific source inventory mismatch")
     for label, record in sources.items():
         if not isinstance(record, Mapping):
             raise ReleaseVerificationError(f"invalid {label} source record")
-        filename = "routecore_loop_runtime_phase" if label == "routecore_loop" else label
-        if record.get("path") != f"src/emma/algorithms/{filename}.py":
+        if record.get("path") != f"src/emma/algorithms/morphing/optimizer/{expected_sources[label]}":
             raise ReleaseVerificationError(f"unexpected {label} path")
         _verified_source(record, label)
 

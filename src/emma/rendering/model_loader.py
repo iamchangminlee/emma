@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from emma.algorithms.routecore_checkpoint import load_checkpoint
+from emma.algorithms.morphing.optimizer.rig.checkpoint import load_checkpoint
 from emma.rendering.dataset_args import build_dummy_args_for_extract
 from emma.rendering.flame_identity import replace_flame_shape_static_from_npz
 from emma.rendering.flame_motion import apply_external_flame_motion_fields

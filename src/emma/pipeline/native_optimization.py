@@ -12,21 +12,29 @@ from typing import Any, Callable, Mapping, Sequence
 from emma.pipeline.native_optimization_inventory import (
     FIRST_SURFACE_IMPLEMENTATION_MODULES,
     ROUTECORE_IMPLEMENTATION_FILES,
-    native_preblend,
-    native_parent_selector,
-    native_child_birth,
-    native_hair_normal_snap,
-    native_hair_routes,
-    native_route_controls,
-    native_route_materializer,
-    native_routecore_artifacts,
-    native_routecore_process,
-    native_routecore_stages,
-    native_scale_routes,
-    native_sh0_finish,
-    native_flame_pose_cache,
-    native_surface_subdivision,
-    native_topology_lineage,
+)
+from emma.algorithms.editability.routes import (
+    controls as route_controls,
+    materialize as route_materializer,
+    scale as scale_routes,
+)
+from emma.algorithms.morphing import preblend
+from emma.algorithms.morphing.optimizer import (
+    artifacts as optimizer_artifacts,
+    process as optimizer_process,
+    stages as optimizer_stages,
+)
+from emma.algorithms.morphing.subdivision import (
+    create_children as child_birth,
+    lineage as topology_lineage,
+    select_parents as parent_selector,
+    surface as surface_subdivision,
+)
+from emma.algorithms.morphing.surface import (
+    hair_normals as hair_normal_snap,
+    hair_routes,
+    pose_cache as flame_pose_cache,
+    sh0_finish,
 )
 from emma.optimization import commands as optimization_commands
 from emma.optimization.environment import build_optimization_environment
@@ -223,11 +231,11 @@ def _copy_coverage(context: OptimizationContext) -> Mapping[str, Any]:
 
 
 def _build_route_controls(context: OptimizationContext) -> Mapping[str, Any]:
-    summary = native_route_controls.build_route_controls(
+    summary = route_controls.build_route_controls(
         route_dir=context.inputs.route_dir,
         source_checkpoint=context.inputs.checkpoint,
         output_dir=context.paths.controls_dir,
-        parameters=native_route_controls.RouteControlParameters(
+        parameters=route_controls.RouteControlParameters(
             geo_opacity_release=1.0,
             app_opacity_release=0.0,
         ),
@@ -235,7 +243,7 @@ def _build_route_controls(context: OptimizationContext) -> Mapping[str, Any]:
     return {
         "operation": "native-route-controls-v1",
         "source_count": summary["source_count"],
-        "implementation": str(Path(native_route_controls.__file__).resolve()),
+        "implementation": str(Path(route_controls.__file__).resolve()),
     }
 
 
@@ -399,7 +407,7 @@ def _run_warmup_pipeline(
         commands=[],
         environment=environment,
         action=lambda: _build_route_controls(context),
-        implementation_files=[Path(native_route_controls.__file__).resolve()],
+        implementation_files=[Path(route_controls.__file__).resolve()],
     )
     _run_stage(
         context,
@@ -412,7 +420,7 @@ def _run_warmup_pipeline(
         ],
         commands=[optimization_commands.preblend(context)],
         environment=environment,
-        implementation_files=[Path(native_preblend.__file__).resolve()],
+        implementation_files=[Path(preblend.__file__).resolve()],
     )
     _run_stage(
         context,
@@ -425,7 +433,7 @@ def _run_warmup_pipeline(
         ],
         commands=[optimization_commands.scale_routes(context)],
         environment=environment,
-        implementation_files=[Path(native_scale_routes.__file__).resolve()],
+        implementation_files=[Path(scale_routes.__file__).resolve()],
     )
     _run_stage(
         context,
@@ -455,15 +463,15 @@ def _run_warmup_pipeline(
         ],
         environment=environment,
         implementation_files=[
-            Path(native_topology_lineage.__file__).resolve(),
-            Path(native_route_materializer.__file__).resolve(),
+            Path(topology_lineage.__file__).resolve(),
+            Path(route_materializer.__file__).resolve(),
         ],
     )
     warmup_environment = dict(environment)
     warmup_environment["GSEDIT_ROUTE_LINEAGE_MANIFEST"] = str(
         paths.warmup_routes / "route_lineage_manifest.json"
     )
-    warmup_stage = native_routecore_stages.warmup_stage(context)
+    warmup_stage = optimizer_stages.warmup_stage(context)
     _run_stage(
         context,
         stage_id="warmup",
@@ -473,10 +481,10 @@ def _run_warmup_pipeline(
             paths.warmup_model / "cfg_args",
         ],
         commands=[
-            native_routecore_process.process_command(warmup_stage.command)
+            optimizer_process.process_command(warmup_stage.command)
         ],
         environment=warmup_environment,
-        action=lambda: native_routecore_artifacts.publish_routecore_recipe(
+        action=lambda: optimizer_artifacts.publish_routecore_recipe(
             warmup_stage
         ),
         implementation_files=ROUTECORE_IMPLEMENTATION_FILES,
@@ -501,8 +509,8 @@ def _run_topology_pipeline(
         commands=[optimization_commands.select_parents(context)],
         environment=environment,
         implementation_files=[
-            Path(native_parent_selector.__file__).resolve(),
-            Path(native_scale_routes.__file__).resolve(),
+            Path(parent_selector.__file__).resolve(),
+            Path(scale_routes.__file__).resolve(),
         ],
         timeout=10800,
     )
@@ -527,10 +535,10 @@ def _run_topology_pipeline(
         commands=[optimization_commands.birth_variable_children(context)],
         environment=environment,
         implementation_files=[
-            Path(native_child_birth.__file__).resolve(),
-            Path(native_surface_subdivision.__file__).resolve(),
-            Path(native_parent_selector.__file__).resolve(),
-            Path(native_scale_routes.__file__).resolve(),
+            Path(child_birth.__file__).resolve(),
+            Path(surface_subdivision.__file__).resolve(),
+            Path(parent_selector.__file__).resolve(),
+            Path(scale_routes.__file__).resolve(),
         ],
         timeout=10800,
     )
@@ -545,7 +553,7 @@ def _run_topology_pipeline(
             ),
         ],
         environment=environment,
-        implementation_files=[Path(native_route_materializer.__file__).resolve()],
+        implementation_files=[Path(route_materializer.__file__).resolve()],
     )
 
 
@@ -556,7 +564,7 @@ def _run_joint_and_sh0_pipeline(
     """Run joint optimization and SH0 finishing for the selected topology."""
 
     paths = context.paths
-    joint_stage = native_routecore_stages.joint_stage(context)
+    joint_stage = optimizer_stages.joint_stage(context)
     joint_environment = dict(environment)
     joint_environment["GSEDIT_ROUTE_LINEAGE_MANIFEST"] = str(
         paths.joint_route_manifest
@@ -570,13 +578,13 @@ def _run_joint_and_sh0_pipeline(
             paths.joint_model / "cfg_args",
         ],
         commands=[
-            native_routecore_process.process_command(joint_stage.command),
+            optimizer_process.process_command(joint_stage.command),
             optimization_commands.validate_routes(
                 context, paths.joint_checkpoint, paths.joint_routes
             ),
         ],
         environment=joint_environment,
-        action=lambda: native_routecore_artifacts.publish_routecore_recipe(
+        action=lambda: optimizer_artifacts.publish_routecore_recipe(
             joint_stage
         ),
         implementation_files=ROUTECORE_IMPLEMENTATION_FILES,
@@ -599,9 +607,9 @@ def _run_joint_and_sh0_pipeline(
         environment=downstream_environment,
         dependencies=[paths.stage_receipts / "v11-joint.json"],
         implementation_files=[
-            Path(native_sh0_finish.__file__).resolve(),
-            Path(native_flame_pose_cache.__file__).resolve(),
-            Path(native_parent_selector.__file__).resolve(),
+            Path(sh0_finish.__file__).resolve(),
+            Path(flame_pose_cache.__file__).resolve(),
+            Path(parent_selector.__file__).resolve(),
         ],
         timeout=10800,
     )
@@ -628,11 +636,11 @@ def _run_hair_and_final_pipeline(
             paths.stage_receipts / "v11-sh0.json",
             paths.stage_receipts / "v11-joint-routes.json",
         ],
-        implementation_files=[Path(native_hair_routes.__file__).resolve()],
+        implementation_files=[Path(hair_routes.__file__).resolve()],
     )
     hair_decision, hair_family_count = _hair_decision(context)
     if hair_decision == "apply":
-        hair_appearance_stage = native_routecore_stages.hair_appearance_stage(
+        hair_appearance_stage = optimizer_stages.hair_appearance_stage(
             context
         )
         _run_stage(
@@ -644,12 +652,12 @@ def _run_hair_and_final_pipeline(
                 paths.hair_appearance_model / "cfg_args",
             ],
             commands=[
-                native_routecore_process.process_command(
+                optimizer_process.process_command(
                     hair_appearance_stage.command
                 )
             ],
             environment=downstream_environment,
-            action=lambda: native_routecore_artifacts.publish_routecore_recipe(
+            action=lambda: optimizer_artifacts.publish_routecore_recipe(
                 hair_appearance_stage
             ),
             dependencies=[
@@ -659,7 +667,7 @@ def _run_hair_and_final_pipeline(
             implementation_files=ROUTECORE_IMPLEMENTATION_FILES,
             timeout=10800,
         )
-        hair_surface_stage = native_routecore_stages.hair_surface_stage(context)
+        hair_surface_stage = optimizer_stages.hair_surface_stage(context)
         _run_stage(
             context,
             stage_id="v11-hair-normal-snap",
@@ -667,7 +675,7 @@ def _run_hair_and_final_pipeline(
             commands=[optimization_commands.hair_normal_snap(context)],
             environment=downstream_environment,
             dependencies=[paths.stage_receipts / "v11-hair-appearance.json"],
-            implementation_files=[Path(native_hair_normal_snap.__file__).resolve()],
+            implementation_files=[Path(hair_normal_snap.__file__).resolve()],
         )
         _run_stage(
             context,
@@ -678,7 +686,7 @@ def _run_hair_and_final_pipeline(
                 paths.hair_surface_model / "cfg_args",
             ],
             commands=[
-                native_routecore_process.process_command(
+                optimizer_process.process_command(
                     hair_surface_stage.command
                 ),
                 optimization_commands.validate_routes(
@@ -686,7 +694,7 @@ def _run_hair_and_final_pipeline(
                 ),
             ],
             environment=downstream_environment,
-            action=lambda: native_routecore_artifacts.publish_routecore_recipe(
+            action=lambda: optimizer_artifacts.publish_routecore_recipe(
                 hair_surface_stage
             ),
             dependencies=[

@@ -14,7 +14,7 @@ def preblend(context: OptimizationContext) -> list[str | Path]:
     return [
         PYTHON,
         "-m",
-        "emma.algorithms.preblend",
+        "emma.algorithms.morphing.preblend",
         "--source-checkpoint",
         context.inputs.checkpoint,
         "--target-local",
@@ -41,7 +41,7 @@ def scale_routes(context: OptimizationContext) -> list[str | Path]:
     return [
         PYTHON,
         "-m",
-        "emma.algorithms.scale_routes",
+        "emma.algorithms.editability.routes.scale",
         "--source-path",
         context.inputs.source_scene,
         "--checkpoint",
@@ -77,7 +77,7 @@ def derive_identity_lineage(context: OptimizationContext) -> list[str | Path]:
     return [
         PYTHON,
         "-m",
-        "emma.algorithms.topology_lineage",
+        "emma.algorithms.morphing.subdivision.lineage",
         "--source-checkpoint",
         context.paths.preblend_checkpoint,
         "--checkpoint",
@@ -95,7 +95,7 @@ def materialize_warmup_routes(context: OptimizationContext) -> list[str | Path]:
     return [
         PYTHON,
         "-m",
-        "emma.algorithms.route_materializer",
+        "emma.algorithms.editability.routes.materialize",
         "materialize",
         "--stage",
         "source_identity",
@@ -122,7 +122,7 @@ def validate_routes(context: OptimizationContext, checkpoint: Path, route_dir: P
     return [
         PYTHON,
         "-m",
-        "emma.algorithms.route_materializer",
+        "emma.algorithms.editability.routes.materialize",
         "validate",
         "--checkpoint",
         checkpoint,
@@ -143,7 +143,7 @@ def select_parents(context: OptimizationContext) -> list[str | Path]:
     return [
         PYTHON,
         "-m",
-        "emma.algorithms.parent_selector",
+        "emma.algorithms.morphing.subdivision.select_parents",
         "--character",
         context.plan.case.style,
         "--checkpoint",
@@ -237,7 +237,7 @@ def birth_variable_children(context: OptimizationContext) -> list[str | Path]:
     return [
         PYTHON,
         "-m",
-        "emma.algorithms.child_birth",
+        "emma.algorithms.morphing.subdivision.create_children",
         "--checkpoint",
         context.paths.warmup_checkpoint,
         "--source-path",
@@ -308,7 +308,7 @@ def materialize_joint_routes(context: OptimizationContext) -> list[str | Path]:
     return [
         PYTHON,
         "-m",
-        "emma.algorithms.route_materializer",
+        "emma.algorithms.editability.routes.materialize",
         "materialize",
         "--stage",
         "variable_children_v11",
@@ -338,7 +338,7 @@ def finish_sh0(context: OptimizationContext) -> list[str | Path]:
     command: list[str | Path] = [
         PYTHON,
         "-m",
-        "emma.algorithms.sh0_finish",
+        "emma.algorithms.morphing.surface.sh0_finish",
         "--character",
         context.plan.case.style,
         "--checkpoint",
@@ -392,7 +392,7 @@ def build_hair_routes(context: OptimizationContext) -> list[str | Path]:
     return [
         PYTHON,
         "-m",
-        "emma.algorithms.hair_routes",
+        "emma.algorithms.morphing.surface.hair_routes",
         "--checkpoint",
         context.paths.sh0_checkpoint,
         "--route-dir",
@@ -412,7 +412,7 @@ def hair_normal_snap(context: OptimizationContext) -> list[str | Path]:
     return [
         PYTHON,
         "-m",
-        "emma.algorithms.hair_normal_snap",
+        "emma.algorithms.morphing.surface.hair_normals",
         "--checkpoint",
         context.paths.hair_appearance_checkpoint,
         "--family-mask",
@@ -442,7 +442,7 @@ def finish_first_surface(
     command: list[str | Path] = [
         PYTHON,
         "-m",
-        "emma.algorithms.first_surface",
+        "emma.algorithms.morphing.surface.refine",
         "--character",
         context.plan.case.style,
         "--checkpoint",

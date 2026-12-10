@@ -65,7 +65,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
             [
                 python,
                 "-m",
-                "emma.algorithms.map_source_avatar_backend",
+                "emma.algorithms.editability.source.backend",
                 "--reference-script",
                 str(runtime / "ems4d/tools/build_source_avatar_assets.py"),
                 "--",
@@ -84,7 +84,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
             [
                 python,
                 "-m",
-                "emma.algorithms.map_source_hair_backend",
+                "emma.algorithms.editability.source.hair_backend",
                 "--reference-script",
                 str(runtime / "ems4d/analysis/build_source_hair_multiview.py"),
                 "--",
@@ -118,7 +118,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
             [
                 python,
                 "-m",
-                "emma.algorithms.map_mesh_render_backend",
+                "emma.algorithms.editability.target.mesh_backend",
                 "--reference-script",
                 str(runtime / "ems4d/tools/render_mesh_views.py"),
                 "--",
@@ -164,7 +164,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
             [
                 python,
                 "-m",
-                "emma.algorithms.map_base_route_backend",
+                "emma.algorithms.editability.routes.build_backend",
                 "--reference-script",
                 str(runtime / "ems4d/tools/build_base_routes.py"),
                 "--",
@@ -219,7 +219,7 @@ def remaining_map_commands(
             [
                 python,
                 "-m",
-                "emma.algorithms.map_target_distribution_backend",
+                "emma.algorithms.editability.target.distribution_backend",
                 "--reference-script",
                 str(runtime / "ems4d/analysis/build_target_distribution.py"),
                 "--",
@@ -250,7 +250,7 @@ def remaining_map_commands(
             [
                 python,
                 "-m",
-                "emma.algorithms.map_target_hair_backend",
+                "emma.algorithms.editability.target.hair_backend",
                 "--reference-script",
                 str(runtime / "ems4d/analysis/build_front_hair_overlap.py"),
                 "--",
@@ -296,7 +296,7 @@ def remaining_map_commands(
             [
                 python,
                 "-m",
-                "emma.algorithms.map_route_refinement_backend",
+                "emma.algorithms.editability.routes.refine_backend",
                 "--reference-script",
                 str(runtime / "ems4d/analysis/refine_action_routes.py"),
                 "--",
@@ -363,7 +363,7 @@ def remaining_map_commands(
             [
                 python,
                 "-m",
-                "emma.algorithms.map_route_render_backend",
+                "emma.algorithms.editability.routes.render_backend",
                 "--reference-script",
                 str(runtime / "ems4d/analysis/render_route_maps.py"),
                 "--",

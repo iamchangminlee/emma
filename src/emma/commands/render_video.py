@@ -16,7 +16,7 @@ DEFAULT_MOVIE = "animation.mp4"
 def cameras(model, front):
     """Orbit the calibrated camera about the head, keeping the original middle view."""
     import torch
-    from emma.algorithms.routecore_target_center import get_target_center
+    from emma.algorithms.morphing.optimizer.views.target_center import get_target_center
     from emma.rendering.camera_geometry import build_minicam_from_c2w, install_minicam
 
     install_minicam(type(front))
