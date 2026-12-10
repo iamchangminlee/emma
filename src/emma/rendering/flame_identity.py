@@ -1,4 +1,4 @@
-"""FLAME identity replacement used by EMMS evaluation."""
+"""FLAME identity replacement used for rendering."""
 
 from __future__ import annotations
 

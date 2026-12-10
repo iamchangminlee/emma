@@ -1,4 +1,4 @@
-"""FLAME template-OBJ loading used by EMMS evaluation."""
+"""FLAME template-OBJ loading used for rendering."""
 
 from __future__ import annotations
 

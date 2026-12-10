@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import errno
 import json
 import os
@@ -10,10 +9,10 @@ from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 
-from emma.inputs.detached import InputContractError, describe_detached_artifact
+from emma.inputs.detached import describe_detached_artifact
 from emma.paths import EMMS_DATA_ROOT
 from emma.pipeline.candidate_case import (
-    CandidateCaseError, RUN_INPUT_BINDINGS, _RUN_ID, case_input_paths, load_case,
+    RUN_INPUT_BINDINGS, _RUN_ID, case_input_paths, load_case,
 )
 from emma.runtime.integrity import sha256_file
 from emma.runtime.profile import fingerprint
@@ -24,8 +23,7 @@ def encode(document):
 
 
 def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: Path, *,
-            scene: Path | None = None, animation: Path | None = None,
-            cameras: Path | None = None, front_camera: Path | None = None) -> Path:
+            scene: Path, front_camera: Path) -> Path:
     from PIL import Image
 
     if not _RUN_ID.fullmatch(run_id):
@@ -39,12 +37,9 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
     if not checkpoint.is_file() or not checkpoint.stat().st_size:
         raise ValueError("--checkpoint must be a nonempty GaussianAvatars checkpoint")
 
-    files = {"selected_target", "source_checkpoint", "training_camera", "neutral_motion"}
+    files = {"selected_target", "source_checkpoint", "training_camera"}
     sources = {"selected_target": target, "source_checkpoint": checkpoint, "source_scene": scene,
-               "animation_motion": animation, "evaluation_camera_set": cameras,
                "training_camera": front_camera}
-    if cameras is not None:
-        sources["neutral_motion"] = cameras / "neutral_motion_override.npz"
     inputs = EMMS_DATA_ROOT / "inputs"
     entries = []
     for role, key in case_input_paths(case).items():
@@ -69,15 +64,6 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
             dest.parent.mkdir(parents=True, exist_ok=True)
             if is_file:
                 shutil.copyfile(path, dest)
-            elif role == "animation_motion":
-                params = sorted((path / "flame_param").glob("*.npz"))
-                if not params or [f.name for f in params] != [f"{i:05d}.npz" for i in range(len(params))]:
-                    raise ValueError(f"missing or nonconsecutive animation parameters: {path}")
-                (dest / "flame_param").mkdir(parents=True)
-                for file in [path / "transforms.json", *params]:
-                    if file.is_symlink():
-                        raise ValueError(f"materialize linked motion file before capture: {file}")
-                    shutil.copyfile(file, dest / file.relative_to(path))
             else:
                 for child in path.rglob("*"):
                     if child.is_symlink() and (child.readlink().is_absolute() or
@@ -127,22 +113,3 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
                 if binding.is_symlink() or binding.read_bytes() != data:
                     raise ValueError(f"run ID already binds different inputs: {run_id}")
     return binding
-
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(prog="emma prepare", description=__doc__)
-    parser.add_argument("--case", required=True, dest="case_key")
-    parser.add_argument("--run-id", required=True)
-    parser.add_argument("--assets", required=True, type=Path, help="scene, camera, motion and model tree")
-    parser.add_argument("--checkpoint", required=True, type=Path, help="locally trained source .pth")
-    parser.add_argument("--target", required=True, type=Path, help="stylized frontal PNG")
-    parser.add_argument("--scene", type=Path, help="GA source sequence (overrides the assets tree)")
-    parser.add_argument("--animation", type=Path, help="held-out sequence with transforms and FLAME parameters")
-    parser.add_argument("--cameras", type=Path, help="directory created by tools/export_cameras.py")
-    parser.add_argument("--front-camera", type=Path, help="calibrated synthetic frontal camera JSON")
-    args = parser.parse_args(argv)
-    try:
-        print(prepare(**vars(args)))
-    except (CandidateCaseError, InputContractError, ValueError, OSError) as error:
-        parser.exit(2, f"emma prepare: {error}\n")
-    return 0

@@ -17,7 +17,7 @@ def cameras(model, front):
     """Orbit the calibrated camera about the head, keeping the original middle view."""
     import torch
     from emma.algorithms.routecore_target_center import get_target_center
-    from emma.evaluation.camera_geometry import build_minicam_from_c2w, install_minicam
+    from emma.rendering.camera_geometry import build_minicam_from_c2w, install_minicam
 
     install_minicam(type(front))
     model.select_mesh_by_timestep(0)
@@ -39,7 +39,7 @@ def cameras(model, front):
 
 def encode(avatar, camera, movie, fps):
     import torch
-    from emma.evaluation.model_loader import FlameGaussianModel
+    from emma.rendering.model_loader import FlameGaussianModel
     from emma.runtime.media_runtime import verify_media_runtime
 
     ffmpeg = verify_media_runtime()["ffmpeg"]["path"]

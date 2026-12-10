@@ -9,7 +9,7 @@ from emma.algorithms import canonical_mvc_textured_mesh_loader as mesh_loader
 from emma.algorithms import canonical_mvc_textured_mesh_render as mesh_render
 from emma.algorithms import routecore_checkpoint as checkpoint
 from emma.algorithms import routecore_rgb_tensor_loader as rgb_loader
-from emma.evaluation import flame_template
+from emma.rendering import flame_template
 
 
 class MapMeshDependencyReuseError(RuntimeError):

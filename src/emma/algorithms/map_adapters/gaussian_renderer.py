@@ -1,10 +1,10 @@
-"""Install the shared evaluation Gaussian renderer in source hair."""
+"""Install the shared Gaussian renderer in source hair."""
 
 from __future__ import annotations
 
 import inspect
 from types import ModuleType
-from emma.evaluation import gaussian_rgb_render as native
+from emma.rendering import gaussian_rgb_render as native
 
 
 DEPENDENCY_NAMES = (

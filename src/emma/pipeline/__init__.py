@@ -1,1 +1,1 @@
-"""Readable orchestration for EMMS preprocessing, optimization, and evaluation."""
+"""Orchestrate target fitting, editability maps, and avatar optimization."""

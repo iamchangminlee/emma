@@ -56,13 +56,13 @@ If VHAP reports a socket path error, set `TMPDIR` to a short, writable directory
    export EMMA_DATA_ROOT="$PWD/work"
    python tools/install_runtime.py --prefix "$EMMA_RESOURCE_ROOT" --models "$EMMA_MODELS"
    EMMA_PY="$EMMA_RESOURCE_ROOT/runtime/envs/emms/bin/python"
-   "$EMMA_PY" tools/fetch_case_models.py --assets "$EMMA_RESOURCE_ROOT" --parser-only
+   "$EMMA_PY" tools/fetch_face_parser.py --assets "$EMMA_RESOURCE_ROOT"
    python emma.py doctor --gpu 0
    ```
 
    Pass `--conda /path/to/conda` if conda is outside your shell path. `--cache DIRECTORY` places verified package downloads on another disk. `--offline` uses a populated cache. `--plan` shows the requirements before installation. When host RAM is limited, set `export EMMA_FLUX_OFFLOAD=sequential` before editing. This setting was used for the 24 GB GPU demo.
 
-4. [Build the input avatar](../README.md#2-build-the-input-avatar). Use the full model-fetch command in [the paper instructions](paper.md) only when computing evaluation metrics.
+4. [Build the input avatar](../README.md#2-build-the-input-avatar).
 
 ## Avatar inputs
 

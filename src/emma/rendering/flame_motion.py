@@ -1,4 +1,4 @@
-"""External FLAME motion loading used by EMMS evaluation."""
+"""External FLAME motion loading used for rendering."""
 
 from __future__ import annotations
 

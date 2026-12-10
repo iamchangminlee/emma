@@ -23,6 +23,6 @@ fi
 python tools/fetch_runtime_models.py --models "$models"
 python tools/install_runtime.py --models "$models" --prefix "$EMMA_RESOURCE_ROOT"
 py="$EMMA_RESOURCE_ROOT/runtime/envs/emms/bin/python"
-"$py" tools/fetch_case_models.py --assets "$EMMA_RESOURCE_ROOT" --parser-only
+"$py" tools/fetch_face_parser.py --assets "$EMMA_RESOURCE_ROOT"
 "$py" emma.py doctor --gpu "${EMMA_GPU:-0}"
 echo 'Ready. Run python emma.py render-front --help for the next step.'

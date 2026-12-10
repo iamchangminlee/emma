@@ -668,7 +668,7 @@ def install_runtime_overrides(detached: ModuleType) -> None:
     from emma.algorithms.routecore_reference_camera import (
         pick_reference_scene_camera as native_pick_reference_scene_camera,
     )
-    from emma.evaluation import camera_geometry as native_routecore_camera_geometry_module
+    from emma.rendering import camera_geometry as native_routecore_camera_geometry_module
     from emma.algorithms.routecore_target_center import get_target_center as native_get_target_center
 
     from emma.algorithms import routecore_canonical_targets as canonical_targets_module
@@ -694,8 +694,8 @@ def install_runtime_overrides(detached: ModuleType) -> None:
         load_static_gaussian_rgb_map,
         load_static_gaussian_scalar_map,
     )
-    from emma.evaluation.flame_identity import replace_flame_shape_static_from_npz
-    from emma.evaluation.flame_motion import apply_external_flame_motion_fields
+    from emma.rendering.flame_identity import replace_flame_shape_static_from_npz
+    from emma.rendering.flame_motion import apply_external_flame_motion_fields
     from emma.algorithms.canonical_mvc_monitor_loss import canonical_mvc_monitor_loss
     from emma.algorithms.runtime_mesh_outside import apply_runtime_mesh_outside_geometry_contraction
     from emma.algorithms.runtime_mesh_responsibility import (

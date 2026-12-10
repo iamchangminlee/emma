@@ -1,10 +1,10 @@
-"""Build GaussianAvatars dataset and optimization arguments for evaluation."""
+"""Build GaussianAvatars dataset and optimization arguments for rendering."""
 
 from __future__ import annotations
 
 import argparse
 
-from emma.evaluation.argument_schemas import ModelParams, OptimizationParams
+from emma.rendering.argument_schemas import ModelParams, OptimizationParams
 
 
 def build_dummy_args_for_extract(source_path: str, model_path: str):

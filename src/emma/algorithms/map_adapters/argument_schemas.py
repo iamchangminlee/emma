@@ -1,9 +1,9 @@
-"""Install the shared evaluation argument schemas in source hair."""
+"""Install the shared argument schemas in source hair."""
 
 from __future__ import annotations
 
 from types import ModuleType
-from emma.evaluation import argument_schemas as native
+from emma.rendering import argument_schemas as native
 
 
 PRODUCTION_NAMES = ("ModelParams", "OptimizationParams")

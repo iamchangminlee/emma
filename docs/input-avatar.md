@@ -96,7 +96,7 @@ python emma.py render-front --avatar "$AVATAR"
 
 This links only the final `.pth` because EMMA expects one checkpoint per avatar folder. Keep all three link targets in place. If you prepared the avatar with an earlier version, add only the `animation` link. You can [export the new motion](install.md#change-the-animation) without repeating the optimization. Check that `front.png` shows a centered face on white at 550 × 802 pixels. The supplied camera matches both portraits.
 
-Return to [step 3A](../README.md#a-demo-image) to choose Clown or Mr. Incredible, then [run the edit](../README.md#4-stylize-the-avatar). For the paper metrics, continue with [evaluation](paper.md#train-and-evaluate-from-scratch) instead.
+Choose Clown or Mr. Incredible in [step 3A](../README.md#a-demo-image), then [run the edit](../README.md#4-stylize-the-avatar).
 
 ## Other subjects
 

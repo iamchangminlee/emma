@@ -1,6 +1,6 @@
 # EMMA implementation guide
 
-Start with [`edit_avatar`](../pipeline/full_workflow.py#L141) to follow one edit from preprocessing through optimization. The [CLI command](../commands/edit.py) exports the rigged avatar and [renders the MP4](../commands/render_video.py).
+Start with [`edit_avatar`](../pipeline/full_workflow.py#L79) to follow one edit from preprocessing through optimization. The [CLI command](../commands/edit.py) exports the rigged avatar and [renders the MP4](../commands/render_video.py).
 
 ## Follow the paper
 
@@ -13,9 +13,9 @@ Start with [`edit_avatar`](../pipeline/full_workflow.py#L141) to follow one edit
 | Directory | What to look for |
 | --- | --- |
 | [`preprocessing`](../preprocessing) | Target mesh fitting and texture completion. [`workflow.py`](../preprocessing/workflow.py) orders the stages and [`commands.py`](../preprocessing/commands.py) builds their arguments. |
-| [`pipeline`](../pipeline) and [`optimization`](../optimization) | The pipeline runs editability-map computation, Gaussian optimization and evaluation. [`paper_recipe.py`](../optimization/paper_recipe.py) holds the paper settings, and [`commands.py`](../optimization/commands.py) builds optimizer-stage arguments. |
+| [`pipeline`](../pipeline) and [`optimization`](../optimization) | The pipeline computes editability maps and optimizes the avatar. [`paper_recipe.py`](../optimization/paper_recipe.py) holds the paper settings, and [`commands.py`](../optimization/commands.py) builds optimizer-stage arguments. |
 | [`algorithms`](.) | The implementations below. [`map_adapters`](map_adapters) connects the editability-map stages to the external Gaussian and mesh code. |
-| [`evaluation`](../evaluation) and [`results`](../results) | Rendering, metrics, and summaries for the paper experiments. |
+| [`rendering`](../rendering) | Load the rig and FLAME motion, build the cameras, and render the avatar. |
 | [`runtime`](../runtime) and [`environment`](../../../environment) | Dependency locks, installed environment checks, and model locations. |
 
 ## Paper components
@@ -27,9 +27,8 @@ Start with [`edit_avatar`](../pipeline/full_workflow.py#L141) to follow one edit
 | Gradient modulation | [Build attribute gates](route_gradients.py#L105) and [apply them to gradients](route_gradients.py#L184). |
 | Adaptive subdivision | [Select parents](parent_selector.py#L199), [allocate children](child_birth.py#L130) and [place them on the surface](surface_subdivision.py#L28). |
 | Source preservation | [Penalize deviations from the source](source_anchor.py#L88) in protected regions. |
-| Animation preservation | [Constrain the Gaussian distribution and motion](human_distribution.py#L86) during fitting. [Export the avatar](../commands/export.py#L55) with held-out motion. |
+| Animation preservation | [Constrain the Gaussian distribution and motion](human_distribution.py#L86) during fitting. [Export the avatar](../commands/export.py#L71) with held-out motion. |
 | Appearance and coverage | [Compute multi-view image losses](routecore_loop_runtime_phase.py#L356) and [refine first-surface coverage](first_surface_optimization.py#L76). |
-| Evaluation | [Render held-out views](../pipeline/native_evaluation.py#L59) and measure [image quality](../pipeline/native_evaluation.py#L259), [GCD](../pipeline/native_evaluation.py#L368) and [coverage](../pipeline/native_evaluation.py#L449). |
 
 ## Trace one iteration
 

@@ -16,9 +16,8 @@ from emma.paths import EMMS_DATA_ROOT
 def render_source(checkpoint, scene, camera, output):
     import torch
     from torchvision.utils import save_image
-    from emma.evaluation.model_loader import load_gaussian_model
-    from emma.evaluation.protocol import EXACT_MOTION_FIELDS
-    from emma.evaluation.render import _zero_dynamic_offsets
+    from emma.inputs.animation import EXACT_MOTION_FIELDS
+    from emma.rendering.model_loader import load_gaussian_model, zero_dynamic_offsets
 
     with torch.no_grad():
         model, _ = load_gaussian_model(SimpleNamespace(
@@ -26,7 +25,7 @@ def render_source(checkpoint, scene, camera, output):
             vhap_template_mesh="", flame_motion_source_dir=str(scene / "flame_param"),
             flame_motion_fields=",".join(EXACT_MOTION_FIELDS),
         ))
-        _zero_dynamic_offsets(model, 1)
+        zero_dynamic_offsets(model, 1)
         image = render_frame(model, front_view(read_camera(camera)), 0)
         save_image(image, output)
 

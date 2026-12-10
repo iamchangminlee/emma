@@ -88,10 +88,9 @@ For your own image, run `python emma.py edit`.
 
 Find the rigged avatar and `animation.mp4` in `work/avatars/clown/`, `work/avatars/mr-incredible/` or `work/avatars/result/`. The MP4 shows three views. Subject 306 uses all 116 frames of the held-out EXP-2 motion. [Custom paths, repeated edits and MP4 options](docs/install.md#outputs-and-repeated-runs)
 
-## Data and paper reproduction
+## Implementation
 
-- [Reproduce the paper](docs/paper.md) with the original tracked views and held-out motion. See `python emma.py --help-all` for research commands.
-- [Explore the implementation by paper component](src/emma/algorithms/README.md) or inspect the [evaluation protocol](configs/protocols/emms_paper_evaluation_v1.json).
+Follow the code for target supervision construction, per-Gaussian editability maps, and editability map-guided morphing. [Implementation guide](src/emma/algorithms/README.md)
 
 ## Citation
 

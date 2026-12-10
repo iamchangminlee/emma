@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from emma.algorithms.routecore_checkpoint import load_checkpoint
-from emma.evaluation.dataset_args import build_dummy_args_for_extract
-from emma.evaluation.flame_identity import replace_flame_shape_static_from_npz
-from emma.evaluation.flame_motion import apply_external_flame_motion_fields
-from emma.evaluation.flame_template import replace_flame_template_with_obj
+from emma.rendering.dataset_args import build_dummy_args_for_extract
+from emma.rendering.flame_identity import replace_flame_shape_static_from_npz
+from emma.rendering.flame_motion import apply_external_flame_motion_fields
+from emma.rendering.flame_template import replace_flame_template_with_obj
 
 
 FlameGaussianModel = None
@@ -48,4 +48,17 @@ def load_gaussian_model(args):
     return gaussians, scene
 
 
-__all__ = ["load_gaussian_model"]
+def zero_dynamic_offsets(gaussians, frame_count):
+    """Play the tracked FLAME motion without learned per-frame offsets."""
+    import torch
+
+    if "dynamic_offset" in gaussians.flame_param:
+        with torch.no_grad():
+            gaussians.flame_param["dynamic_offset"][:frame_count].zero_()
+            gaussians.flame_param_orig = {
+                key: value.detach().clone() for key, value in gaussians.flame_param.items()
+            }
+            gaussians.select_mesh_by_timestep(0)
+
+
+__all__ = ["load_gaussian_model", "zero_dynamic_offsets"]

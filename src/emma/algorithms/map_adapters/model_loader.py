@@ -1,9 +1,9 @@
-"""Install the shared evaluation model loader in map stages."""
+"""Install the shared model loader in map stages."""
 
 from __future__ import annotations
 
 from types import ModuleType
-from emma.evaluation import model_loader
+from emma.rendering import model_loader
 
 
 class MapTargetHairModelLoaderReuseError(RuntimeError):

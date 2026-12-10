@@ -1,4 +1,4 @@
-"""Camera construction for EMMS evaluation views."""
+"""Build calibrated cameras for novel views of an animated avatar."""
 
 from __future__ import annotations
 
@@ -22,11 +22,11 @@ focal2fov = _graphics.focal2fov
 
 
 def install_minicam(minicam_class):
-    """Install the pinned MiniCam class used to construct evaluation cameras."""
+    """Install the MiniCam class used by the loaded renderer."""
 
     global MiniCam
     if MiniCam is not None and MiniCam is not minicam_class:
-        raise RuntimeError("evaluation MiniCam is already bound to another class")
+        raise RuntimeError("MiniCam is already bound to another class")
     MiniCam = minicam_class
 
 

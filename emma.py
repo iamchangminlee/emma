@@ -16,7 +16,7 @@ else:
     if python.is_file():
         if Path(sys.executable).resolve() != python.resolve():
             os.execv(python, [str(python), str(root / "emma.py"), *sys.argv[1:]])
-    elif sys.argv[1:] and not {"--help", "-h", "--help-all", "--version"}.intersection(sys.argv):
+    elif sys.argv[1:] and not {"--help", "-h", "--version"}.intersection(sys.argv):
         sys.exit("EMMA is not installed. Run bash install.sh or set EMMA_RESOURCE_ROOT.")
 
     sys.path.insert(0, str(root / "src"))

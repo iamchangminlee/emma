@@ -47,7 +47,7 @@ _SHARED_ALGORITHMS = {
     "runtime_mesh_responsibility.py",
     "source_anchor.py",
 }
-_EVALUATION_MODULES = (
+_RENDERING_MODULES = (
     "camera_geometry.py",
     "flame_identity.py",
     "flame_motion.py",
@@ -102,7 +102,7 @@ def active_routecore_sources() -> tuple[Path, ...]:
     """Return the readable source closure installed into RouteCore."""
 
     algorithms = Path(__file__).resolve().parent
-    evaluation = algorithms.parent / "evaluation"
+    rendering = algorithms.parent / "rendering"
     sources = {
         path.resolve()
         for pattern in ("routecore_*.py", "canonical_mvc_*.py")
@@ -111,7 +111,7 @@ def active_routecore_sources() -> tuple[Path, ...]:
         and path.name not in {"routecore_artifact_protocols.py"}
     }
     sources.update((algorithms / name).resolve() for name in _SHARED_ALGORITHMS)
-    sources.update((evaluation / name).resolve() for name in _EVALUATION_MODULES)
+    sources.update((rendering / name).resolve() for name in _RENDERING_MODULES)
     return tuple(sorted(sources, key=lambda path: path.as_posix()))
 
 

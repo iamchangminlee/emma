@@ -2,12 +2,22 @@
 
 import argparse
 import os
+from pathlib import Path
 import subprocess
 import sys
 
+from emma.paths import EMMS_FINAL_PREFIX
+
+
+def _verify_python():
+    python = EMMS_FINAL_PREFIX / "bin" / "python"
+    if not python.is_file() or EMMS_FINAL_PREFIX.is_symlink():
+        raise RuntimeError(f"the installed EMMA Python is missing: {python}")
+    if Path(sys.executable).resolve() != python.resolve():
+        raise RuntimeError(f"run this check with the installed EMMA Python: {python}")
+
 
 def main(argv=None):
-    from emma.commands.preflight import _verify_python
     from emma.preprocessing.process import build_ga_environment, build_vhap_environment
     from emma.runtime.dependency_lock import verify_scientific_dependencies
     from emma.runtime.captured_environment import (

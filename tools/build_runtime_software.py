@@ -1,6 +1,7 @@
 """Build the Linux release's native extensions and patched sources from a reference installation."""
 import argparse
 import csv
+from fnmatch import fnmatchcase
 import gzip
 import json
 from pathlib import Path
@@ -16,12 +17,25 @@ EDITOR_INPUTS = {
     "mesh_renderer/__init__.py", "scene/flame_gaussian_model.py", "scene/gaussian_model.py", "utils/viewer_utils.py",
     "utils/graphics_utils.py", "utils/vector_ops.py", "utils/thmodel.py", "utils/loss_utils.py",
 }
+PAPER_ANALYSIS = (
+    "*gcd*", "*user_study*", "*supplementary*", "render_paper_*",
+    "make_pipeline_overview_*", "make_notation_aligned_pipeline_overview*",
+    "build_effective_preprocess_review_280", "clean_target_editability_map_splats",
+    "compare_headonly_render_sets", "compute_target_shape_severity_headonly",
+    "make_camera_conditioned_renderer_module",
+)
 
 
 def is_research_script(path):
     name = path.stem
-    return path.suffix == ".py" and (
-        "ablation" in name or (name.startswith("build_") and name.endswith("_review"))
+    if path.parts[0] in {"evaluation", "metrics"}:
+        return True
+    if path.suffix != ".py":
+        return False
+    return "ablation" in name or (
+        name.startswith("build_") and name.endswith("_review")
+    ) or (
+        path.parts[0] == "analysis" and any(fnmatchcase(name, pattern) for pattern in PAPER_ANALYSIS)
     )
 
 
@@ -57,7 +71,7 @@ def build(root, output, ga_rasterizer):
             if not file.is_file():
                 continue
             rel = relative.as_posix()
-            if path == science / "ems4d" and is_research_script(file):
+            if path == science / "ems4d" and is_research_script(relative):
                 continue
             if rel == "vhap/img_preprocess_video.py":
                 continue  # Unused lab video utility with private background paths.

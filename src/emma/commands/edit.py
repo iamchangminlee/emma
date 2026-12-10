@@ -42,7 +42,7 @@ def validate_view(scene, target, front_camera):
 
 
 def animation_scene(avatar, scene, target, animation):
-    from emma.evaluation.protocol import is_demo_portrait, validate_animation
+    from emma.inputs.animation import is_demo_portrait, validate_animation
 
     if animation is None and avatar is not None and os.path.lexists(avatar / "animation"):
         animation = avatar / "animation"
@@ -125,10 +125,7 @@ def main(argv=None):
         prepare(case, args.run_id, args.assets, args.checkpoint, args.target, scene=args.scene, front_camera=args.front_camera)
         manifest = edit_avatar(case_key=case, run_id=args.run_id, gpu=args.gpu)
         print("Optimized checkpoint:", json.loads(manifest.read_text())["artifacts"]["final_checkpoint"]["path"], flush=True)
-        command = ["--case", case, "--run-id", args.run_id, "--output", str(output), "--gpu", str(args.gpu)]
-        if animation is not None:
-            command.extend(["--animation", str(animation)])
-        status = export.main(command)
+        status = export.export_run(case, args.run_id, output, gpu=args.gpu, animation=animation)
         if status:
             return status
         video_args = ["--avatar", str(output), "--gpu", str(args.gpu)]
