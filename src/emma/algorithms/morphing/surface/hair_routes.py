@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
+from emma.runtime.integrity import sha256_file as _sha256_file
 
 
 SCHEMA_VERSION = 2
@@ -25,14 +25,6 @@ ROUTE_FILES = {
 
 class HairRoutesError(RuntimeError):
     """Raised when hair-family lineage violates the frozen route contract."""
-
-
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _checkpoint_model(path: Path) -> tuple[list[Any], int]:

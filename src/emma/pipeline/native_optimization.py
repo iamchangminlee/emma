@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import shlex
 import shutil
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
@@ -30,9 +29,9 @@ from emma.optimization.context import (
     OptimizationContext,
     OptimizationContextError,
     load_optimization_context,
+    verify_final_checkpoint,
 )
 from emma.optimization.process import (
-    OptimizationProcessError,
     build_optimization_environment,
     publish_stage_receipt,
     run_command,
@@ -55,7 +54,6 @@ ROUTECORE_IMPLEMENTATION_FILES = tuple(
         {
             *active_routecore_sources(),
             Path(release.__file__).resolve(),
-            release.PAPER_SEAL.resolve(),
             release.RELEASE_SEAL.resolve(),
             Path(__file__).resolve(),
         },
@@ -85,42 +83,6 @@ def _write_exclusive(path: Path, payload: bytes, mode: int = 0o444) -> None:
         os.fsync(descriptor)
     finally:
         os.close(descriptor)
-
-
-def _ensure_compatibility_map_env(context: OptimizationContext) -> None:
-    values = {
-        "GSEDIT_HUMAN_CKPT": context.inputs.checkpoint,
-        "GSEDIT_SOURCE_PATH": context.inputs.source_scene,
-        "GSEDIT_FLAME_MOTION_SOURCE_DIR": context.inputs.flame_motion_source,
-        "GSEDIT_TEXTURE_OBJ": context.inputs.target_obj,
-        "GSEDIT_TEMPLATE_OBJ": context.inputs.target_template,
-        "GSEDIT_FRONT_GT": context.inputs.target_front,
-        "GSEDIT_VHAP_CANONICAL_FLAME_PARAM": context.inputs.target_param,
-        "GSEDIT_ROUTE_DIR": context.inputs.route_dir,
-        "GSEDIT_ROUTE_DISTRIBUTION_DIR": context.inputs.route_distribution_dir,
-        "GSEDIT_HUMAN_DISTRIBUTION_PRIOR_DIR": context.inputs.distribution_prior_dir,
-        "GSEDIT_MV_CAMERA_IDS": context.recipe.camera.camera_ids,
-        "GSEDIT_MV_FRONT_CAMERA_IDS": context.recipe.camera.front_camera_ids,
-        "GSEDIT_MV_EXTRA_FRONT_CAMERA_JSON": context.inputs.front_camera,
-        "GSEDIT_CANONICAL_FRONT_INDICES": context.recipe.camera.canonical_front_indices,
-        "GSEDIT_FRONT_VIEW_ID": context.recipe.camera.front_view_id,
-        "GSEDIT_MV_VIEW_COUNT": context.recipe.camera.view_count,
-        "GSEDIT_MV_FRONT_MOTION_NPZ": context.inputs.neutral_motion,
-        "GSEDIT_MV_FRONT_MOTION_FIELDS": context.recipe.camera.motion_fields,
-        "GSEDIT_MV_SIDE_MOTION_NPZ": context.inputs.side_motion,
-        "GSEDIT_MV_SIDE_MOTION_FIELDS": context.recipe.camera.motion_fields,
-        "FRONT_RELIABLE_PROTECT_MASK": context.inputs.front_reliable_protect_mask,
-        "PIPELINE_MODE": "headonly",
-    }
-    payload = "".join(
-        f"{name}={shlex.quote(str(value))}\n" for name, value in sorted(values.items())
-    ).encode("utf-8")
-    path = context.paths.compatibility_map_env
-    if path.exists():
-        if path.is_symlink() or path.read_bytes() != payload:
-            raise NativeOptimizationError(f"stale compatibility map environment: {path}")
-        return
-    _write_exclusive(path, payload)
 
 
 def _stage_fingerprint(
@@ -391,7 +353,6 @@ def _initialize(context: OptimizationContext) -> None:
     context.paths.stage_receipts.mkdir(exist_ok=True)
     context.paths.logs.mkdir(exist_ok=True)
     context.paths.topology_dir.mkdir(parents=True, exist_ok=True)
-    _ensure_compatibility_map_env(context)
 
 
 def _run_warmup_pipeline(
@@ -402,7 +363,6 @@ def _run_warmup_pipeline(
     paths = context.paths
     controls_outputs = [
         paths.controls_dir / "summary.json",
-        paths.controls_dir / "outputs.env",
         paths.controls_dir / "gaussian_source_anchor_geo_edit.npy",
         paths.controls_dir / "gaussian_source_anchor_app_edit.npy",
         paths.controls_dir / "gaussian_source_anchor_opacity_edit.npy",
@@ -463,7 +423,6 @@ def _run_warmup_pipeline(
             identity_lineage,
             identity_manifest,
             paths.warmup_routes / "route_lineage_manifest.json",
-            paths.warmup_routes / "route_outputs.env",
         ],
         commands=[
             optimization_commands.derive_identity_lineage(context),
@@ -492,7 +451,7 @@ def _run_warmup_pipeline(
             paths.warmup_model / "cfg_args",
         ],
         commands=[
-            optimizer_command.process_command(warmup_stage.command)
+            warmup_stage.command
         ],
         environment=warmup_environment,
         action=lambda: optimizer_artifacts.publish_routecore_recipe(
@@ -556,7 +515,7 @@ def _run_topology_pipeline(
     _run_stage(
         context,
         stage_id="v11-joint-routes",
-        outputs=[paths.joint_route_manifest, paths.joint_route_environment],
+        outputs=[paths.joint_route_manifest],
         commands=[
             optimization_commands.materialize_joint_routes(context),
             optimization_commands.validate_routes(
@@ -589,7 +548,7 @@ def _run_joint_and_sh0_pipeline(
             paths.joint_model / "cfg_args",
         ],
         commands=[
-            optimizer_command.process_command(joint_stage.command),
+            joint_stage.command,
             optimization_commands.validate_routes(
                 context, paths.joint_checkpoint, paths.joint_routes
             ),
@@ -604,7 +563,6 @@ def _run_joint_and_sh0_pipeline(
 
     downstream_environment = dict(joint_environment)
     downstream_environment["GSEDIT_ROUTE_DIR"] = str(paths.joint_routes)
-    downstream_environment["MAP_OUTPUTS_ENV"] = str(paths.joint_route_environment)
     _run_stage(
         context,
         stage_id="v11-sh0",
@@ -663,9 +621,7 @@ def _run_hair_and_final_pipeline(
                 paths.hair_appearance_model / "cfg_args",
             ],
             commands=[
-                optimizer_command.process_command(
-                    hair_appearance_stage.command
-                )
+                hair_appearance_stage.command
             ],
             environment=downstream_environment,
             action=lambda: optimizer_artifacts.publish_routecore_recipe(
@@ -697,9 +653,7 @@ def _run_hair_and_final_pipeline(
                 paths.hair_surface_model / "cfg_args",
             ],
             commands=[
-                optimizer_command.process_command(
-                    hair_surface_stage.command
-                ),
+                hair_surface_stage.command,
                 optimization_commands.validate_routes(
                     context, paths.hair_surface_checkpoint, paths.joint_routes
                 ),
@@ -784,6 +738,10 @@ def run_native_optimization(
         context = load_optimization_context(case_key=case_key, run_id=run_id)
     except OptimizationContextError as error:
         raise NativeOptimizationError(str(error)) from error
+
+    if os.path.lexists(context.paths.final_manifest):
+        verify_final_checkpoint(context)
+        return context.paths.final_manifest
 
     _initialize(context)
     environment = build_optimization_environment(context, run_id=run_id, gpu=gpu)

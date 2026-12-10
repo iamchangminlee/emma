@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
-import shlex
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
+from emma.runtime.integrity import sha256_file as _sha256_file
 
 
 class RouteMaterializerError(RuntimeError):
@@ -50,14 +49,6 @@ SUPPORT_ROUTE_DEFAULTS = {
     "scale_expand": 0.0,
     "scale_shrink": 0.0,
 }
-
-
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _checkpoint_gaussian_count(path: Path) -> int:
@@ -170,7 +161,6 @@ def materialize_route_overrides(
     lineage_slot_path: Path | None = None,
     root_lineage_path: Path | None = None,
     source_route_manifest: Path | None = None,
-    base_env: Path | None = None,
     allow_support_defaults: bool = False,
     appended_route_mode: str = "inherit",
 ) -> dict[str, Any]:
@@ -344,36 +334,11 @@ def materialize_route_overrides(
             if source_route_manifest is not None
             else None
         ),
-        "base_environment": (
-            {
-                "path": str(base_env.resolve()),
-                "sha256": _sha256_file(base_env.resolve()),
-            }
-            if base_env is not None
-            else None
-        ),
     }
     manifest_path = output_dir / "route_lineage_manifest.json"
     manifest_path.write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
-    if base_env is not None:
-        env_path = output_dir / "route_outputs.env"
-        env_path.write_text(
-            f"source {shlex.quote(str(base_env.resolve()))}\n"
-            f"export GSEDIT_ROUTE_DIR={shlex.quote(str(output_dir))}\n"
-            f"export GSEDIT_ROUTE_OVERRIDE_DIR={shlex.quote(str(output_dir))}\n"
-            "export GSEDIT_ROUTE_LINEAGE_MANIFEST="
-            f"{shlex.quote(str(manifest_path))}\n",
-            encoding="utf-8",
-        )
-        manifest["route_environment"] = {
-            "path": str(env_path),
-            "sha256": _sha256_file(env_path),
-        }
-        manifest_path.write_text(
-            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
-        )
     return manifest
 
 
@@ -432,7 +397,6 @@ def _materialize_parser(subparsers: Any) -> None:
     parser.add_argument("--scale-dir", type=Path)
     parser.add_argument("--source-override-dir", type=Path)
     parser.add_argument("--source-route-manifest", type=Path)
-    parser.add_argument("--base-env", type=Path)
     parser.add_argument("--allow-support-defaults", action="store_true")
     parser.add_argument(
         "--appended-route-mode",
@@ -470,7 +434,6 @@ def main(argv: list[str] | None = None) -> int:
             scale_dir=arguments.scale_dir,
             source_override_dir=arguments.source_override_dir,
             source_route_manifest=arguments.source_route_manifest,
-            base_env=arguments.base_env,
             allow_support_defaults=arguments.allow_support_defaults,
             appended_route_mode=arguments.appended_route_mode,
         )

@@ -4,17 +4,29 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from argparse import ArgumentParser
 from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 import torch
 import torch.nn.functional as F
-from PIL import Image, ImageDraw
+from PIL import Image
 
-from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
+
+
+from arguments import ModelParams, OptimizationParams, PipelineParams
+from mesh_renderer import NVDiffRenderer
+from scene import FlameGaussianModel, Scene
+
+from emma.algorithms.editability.source.hair_render import (
+    project_gaussian_centers_to_pixels, render_current_bound_mesh_alpha,
+    source_hair_candidate, source_label_rgb_hair,
+)
+from emma.algorithms.editability.target.hair import (
+    fit_max_side, largest_connected_component, rasterize_face_ids, resolve_parser_model,
+)
+from emma.algorithms.morphing.optimizer.rig.checkpoint import load_checkpoint
+from emma.rendering.gaussian_rgb_render import render
 
 
 def parse_range(text: str) -> list[int]:
@@ -126,40 +138,6 @@ def alpha_iou(face_id: np.ndarray, alpha: np.ndarray) -> float:
     return inter / max(union, 1.0)
 
 
-def overlay(rgb: np.ndarray, mask: np.ndarray, color: tuple[int, int, int], alpha: float = 0.52) -> Image.Image:
-    out = (np.clip(rgb, 0, 1) * 255).astype(np.float32)
-    m = np.asarray(mask, dtype=bool)
-    out[m] = out[m] * (1.0 - alpha) + np.asarray(color, np.float32) * alpha
-    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGB')
-
-
-def add_label(img: Image.Image, text: str) -> Image.Image:
-    img = img.copy()
-    draw = ImageDraw.Draw(img)
-    draw.rectangle((0, 0, min(img.width, 270), 24), fill=(255, 255, 255))
-    draw.text((5, 5), text, fill=(0, 0, 0))
-    return img
-
-
-def save_contact(images: list[Image.Image], path: Path, cols: int = 4, max_w: int = 360) -> None:
-    if not images:
-        return
-    resized = []
-    for img in images:
-        scale = min(1.0, float(max_w) / float(img.width))
-        if scale < 1.0:
-            img = img.resize((int(round(img.width * scale)), int(round(img.height * scale))), Image.Resampling.BILINEAR)
-        resized.append(img)
-    w = max(i.width for i in resized)
-    h = max(i.height for i in resized)
-    rows = int(np.ceil(len(resized) / cols))
-    canvas = Image.new('RGB', (cols * w, rows * h), 'white')
-    for idx, img in enumerate(resized):
-        canvas.paste(img, ((idx % cols) * w, (idx // cols) * h))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    canvas.save(path)
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description='Build source-human hair maps from multiview rendered 3DGS evidence.')
     ap.add_argument('--checkpoint', required=True)
@@ -213,7 +191,6 @@ def main() -> None:
     parser_hair_pixel_count = torch.zeros(n, device='cuda')
     face_total = np.zeros((num_faces,), np.float64)
     face_hit = np.zeros((num_faces,), np.float64)
-    records = []
     stats = []
 
     for cam_id in camera_ids:
@@ -221,7 +198,7 @@ def main() -> None:
         pkg = render(cam, gaussians, pipe, bg)
         rgb_t = pkg['render'].detach().float().cpu().clamp(0, 1)
         rgb = rgb_t.permute(1, 2, 0).numpy()
-        hair_mask, parser_label = parse_hair(rgb, processor, parser_model, hair_ids, args.parser_device, int(args.parser_max_side))
+        hair_mask, _ = parse_hair(rgb, processor, parser_model, hair_ids, args.parser_device, int(args.parser_max_side))
 
         mesh_alpha = render_current_bound_mesh_alpha(mesh_renderer, gaussians, cam, ref=pkg['render']).detach().float().cpu().numpy().squeeze()
         variants = []
@@ -236,7 +213,6 @@ def main() -> None:
 
         id_selected = torch.zeros(n, device='cuda', dtype=torch.bool)
         projected_selected = torch.zeros(n, device='cuda', dtype=torch.bool)
-        idmask_np = np.zeros(hair_mask.shape, dtype=bool)
         ids = pkg.get('gs_render_id', None)
         final_t = torch.from_numpy(hair_mask).to(device='cuda')
         if ids is not None:
@@ -272,24 +248,10 @@ def main() -> None:
             selected = projected_selected
         else:
             selected = id_selected | projected_selected
-        if bool(id_selected.any()):
-            idmask = final_t & (ids >= 0) & (ids < n) if ids is not None else torch.zeros_like(final_t, dtype=torch.bool)
-            idmask_np |= idmask.detach().cpu().numpy()
-        if args.selection_mode != 'id' and bool(projected_selected.any()):
-            idmask_np[vi[projected_selected].detach().cpu().numpy(), ui[projected_selected].detach().cpu().numpy()] = True
         render_view_count += selected.float()
         id_view_count += id_selected.float()
         projected_view_count += projected_selected.float()
 
-        records.append({
-            'cam_id': cam_id,
-            'rgb': rgb,
-            'hair_mask': hair_mask,
-            'face_id': face_id,
-            'selected_px': idmask_np,
-            'projection': best_name,
-            'projection_iou': float(best_iou),
-        })
         stats.append({
             'cam': cam_id,
             'hair_pixels': int(hair_mask.sum()),
@@ -344,22 +306,6 @@ def main() -> None:
     np.save(out / 'face_source_hair_score.npy', face_score.astype(np.float32))
     np.save(out / 'face_source_hair_binary.npy', face_hair.astype(np.float32))
 
-    imgs_render, imgs_parser, imgs_mesh, imgs_selected = [], [], [], []
-    for rec in records:
-        rgb = rec['rgb']
-        face_id = rec['face_id']
-        mesh_hair_img = np.zeros(rec['hair_mask'].shape, dtype=bool)
-        valid_face = face_id >= 0
-        mesh_hair_img[valid_face] = face_hair[face_id[valid_face]]
-        imgs_render.append(add_label(Image.fromarray((rgb * 255).astype(np.uint8), 'RGB'), f"cam {rec['cam_id']:02d} source render"))
-        imgs_parser.append(add_label(overlay(rgb, rec['hair_mask'], (255, 20, 20)), f"cam {rec['cam_id']:02d} parser hair"))
-        imgs_mesh.append(add_label(overlay(rgb, mesh_hair_img, (20, 220, 40)), f"cam {rec['cam_id']:02d} mesh hair face"))
-        imgs_selected.append(add_label(overlay(rgb, rec['selected_px'], (255, 0, 220), 0.75), f"cam {rec['cam_id']:02d} selected splats"))
-    save_contact(imgs_render, out / 'source_render_4x4.png')
-    save_contact(imgs_parser, out / 'parser_hair_overlay_4x4.png')
-    save_contact(imgs_mesh, out / 'mesh_hair_face_overlay_4x4.png')
-    save_contact(imgs_selected, out / 'selected_gaussian_overlay_4x4.png')
-
     summary = {
         'checkpoint': args.checkpoint,
         'source_path': args.source_path,
@@ -390,106 +336,10 @@ def main() -> None:
             'final_not_label_rgb': int((final_mask & ~label_rgb_mask).sum()),
         },
         'per_view': stats,
-        'outputs': {
-            'source_render_4x4': str(out / 'source_render_4x4.png'),
-            'parser_hair_overlay_4x4': str(out / 'parser_hair_overlay_4x4.png'),
-            'mesh_hair_face_overlay_4x4': str(out / 'mesh_hair_face_overlay_4x4.png'),
-            'selected_gaussian_overlay_4x4': str(out / 'selected_gaussian_overlay_4x4.png'),
-        },
     }
     (out / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
     print(json.dumps(summary, indent=2))
 
 
-class MapSourceHairBackendError(RuntimeError):
-    """Raised when the source-hair backend cannot bind exactly."""
-
-
-REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
-    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/analysis/"
-    "build_source_hair_multiview.py"
-)
-MASK_FUNCTION_NAMES = (
-    "source_label_rgb_hair",
-    "source_hair_candidate",
-)
-STAGE_FUNCTION_NAMES = (
-    "parse_range",
-    "build_args",
-    "parse_cam_id",
-    "parse_timestep",
-    "pick_cam",
-    "load_binding",
-    "load_parser",
-    "parse_hair",
-    "alpha_iou",
-    "overlay",
-    "add_label",
-    "save_contact",
-    "main",
-)
-
-
-def run(argv: Sequence[str] | None = None) -> int:
-    from emma.algorithms.editability.adapters.multiview_dependencies import (
-        install_target_helpers,
-    )
-    from emma.algorithms.editability.adapters.renderer import (
-        install_argument_schemas,
-        install_checkpoint_loader,
-        install_gaussian_render,
-    )
-    from emma.algorithms.editability.adapters.stage import (
-        install_exact_stage,
-        load_reference_stage,
-        run_stage,
-    )
-    from emma.algorithms.editability.source import hair_render as native_masks
-    from emma.algorithms.editability.source.hair_render import (
-        install_source_hair_render_primitives,
-    )
-
-    native_stage = sys.modules[__name__]
-    detached, reference_path, stage_argv = load_reference_stage(
-        argv, REFERENCE_SCRIPT, "_emms_detached_source_hair", MapSourceHairBackendError,
-    )
-    install_argument_schemas(detached)
-    install_checkpoint_loader(detached)
-    install_source_hair_render_primitives(detached)
-    install_gaussian_render(detached)
-    install_target_helpers(detached)
-    native_masks.np = detached.np
-    native_masks.Path = detached.Path
-    for name in MASK_FUNCTION_NAMES:
-        function = getattr(native_masks, name)
-        if (
-            function.__globals__.get("np") is not detached.np
-            or function.__globals__.get("Path") is not detached.Path
-        ):
-            raise MapSourceHairBackendError(
-                f"native source-hair dependency mismatch: {name}"
-            )
-        setattr(detached, name, function)
-        if getattr(detached, name) is not function:
-            raise MapSourceHairBackendError(
-                f"native source-hair function mismatch: {name}"
-            )
-    dependency_names = (
-        "argparse", "json", "ArgumentParser", "Path", "np", "torch", "F", "Image",
-        "ImageDraw", "ModelParams", "OptimizationParams", "PipelineParams",
-        "FlameGaussianModel", "Scene", "load_checkpoint", "NVDiffRenderer", "render",
-        "project_gaussian_centers_to_pixels", "render_current_bound_mesh_alpha",
-        "fit_max_side", "largest_connected_component", "rasterize_face_ids",
-        "resolve_parser_model", "source_label_rgb_hair", "source_hair_candidate",
-    )
-    install_exact_stage(
-        native=native_stage,
-        detached=detached,
-        function_names=STAGE_FUNCTION_NAMES,
-        dependency_names=dependency_names,
-        error_type=MapSourceHairBackendError,
-    )
-    return run_stage(detached.main, reference_path, stage_argv)
-
 if __name__ == "__main__":
-    raise SystemExit(run())
+    main()

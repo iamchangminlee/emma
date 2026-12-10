@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -34,6 +33,7 @@ from emma.algorithms.morphing.subdivision.surface import (
     initialize_family_sh0,
     subdivide_parents_surface_tangent,
 )
+from emma.runtime.integrity import sha256_file
 
 
 class ChildBirthError(RuntimeError):
@@ -79,14 +79,6 @@ class ChildCapacityParameters:
             )
         if not math.isfinite(self.capacity_floor) or self.capacity_floor <= 0:
             raise ValueError("capacity_floor must be finite and positive")
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def file_record(path: Path) -> dict[str, object]:

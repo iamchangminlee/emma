@@ -1,6 +1,5 @@
 """Fit the stylized avatar using the external renderer and EMMA's gradient controls.
 
-The backend supplies the initialized GaussianAvatar-Editor module as ga.
 Only fitting views participate here. Held-out motion is applied at export.
 """
 
@@ -12,6 +11,64 @@ from typing import NamedTuple
 
 import numpy as np
 import torch
+
+from emma.algorithms.morphing.objectives.human_distribution import (
+    human_distribution_prior_regularization,
+)
+from emma.algorithms.morphing.objectives.mesh_constraints import (
+    accumulate_runtime_mesh_responsibility,
+    apply_runtime_mesh_outside_geometry_contraction,
+    init_runtime_mesh_responsibility,
+)
+from emma.algorithms.morphing.objectives.multiview.loss import (
+    _canonical_mvc_report_scalar,
+    _materialize_deferred_scalar_lists,
+    cache_canonical_mvc_targets_on_device,
+    canonical_mvc_monitor_loss,
+)
+from emma.algorithms.morphing.objectives.multiview.masks import canonical_mvc_target_tensor
+from emma.algorithms.morphing.objectives.photometric import (
+    canonical_mvc_sh_smooth_regularization,
+    l1_loss,
+    ssim,
+)
+from emma.algorithms.morphing.objectives.route_gradients import apply_per_gaussian_route_gradients
+from emma.algorithms.morphing.objectives.source_anchor import (
+    capture_source_anchor_reference,
+    select_source_anchor_edit_signal,
+    source_anchor_regularization,
+)
+from emma.algorithms.morphing.optimizer.parameters import (
+    apply_canonical_mvc_schedule,
+    apply_gaussian_freeze_flags,
+    apply_sh_control_flags,
+    create_avatar_gaussians,
+)
+from emma.algorithms.morphing.optimizer.rig.canonical_geometry import (
+    apply_canonical_geometry_to_gaussians,
+)
+from emma.algorithms.morphing.optimizer.rig.checkpoint import load_checkpoint
+from emma.algorithms.morphing.optimizer.rig.pose import (
+    apply_cached_flame_mesh_state,
+    install_mv_pose_mesh_state_cache,
+)
+from emma.algorithms.morphing.optimizer.views.cameras import (
+    get_target_center,
+    pick_reference_scene_camera,
+)
+from emma.algorithms.morphing.optimizer.views.canonical_targets import (
+    precompute_canonical_mvc_targets,
+)
+from emma.algorithms.morphing.optimizer.views.gaussian_render import render
+from emma.algorithms.morphing.optimizer.views.scene_multiview import build_ga_scene_multiview_items
+from emma.algorithms.morphing.optimizer.views.source_guidance import (
+    build_canonical_mvc_source_alpha_reference,
+    build_mv_source_guidance_reference,
+)
+from emma.algorithms.morphing.optimizer.views.targets import (
+    load_static_gaussian_rgb_map,
+    load_static_gaussian_scalar_map,
+)
 
 
 class Views(NamedTuple):
@@ -34,7 +91,7 @@ def initialize_training(ga, args, dataset, opt, pipe):
         pipe.fast_skip_unused_render_outputs = True
     tb = ga.prepare_output_and_logger(args)
     startup_t0 = time.perf_counter()
-    gaussians = ga.create_avatar_gaussians(dataset)
+    gaussians = create_avatar_gaussians(dataset)
     print(f"[TIMING] create_avatar_gaussians={time.perf_counter() - startup_t0:.3f}s", flush=True)
     scene_t0 = time.perf_counter()
     scene = ga.Scene(dataset, gaussians)
@@ -43,10 +100,10 @@ def initialize_training(ga, args, dataset, opt, pipe):
     gaussians.training_setup(opt)
     print(f"[TIMING] training_setup={time.perf_counter() - setup_t0:.3f}s", flush=True)
     checkpoint_t0 = time.perf_counter()
-    ga.load_checkpoint(gaussians, opt, args.checkpoint, args.different_data)
+    load_checkpoint(gaussians, opt, args.checkpoint, args.different_data)
     print(f"[TIMING] checkpoint_load={time.perf_counter() - checkpoint_t0:.3f}s", flush=True)
     geometry_t0 = time.perf_counter()
-    ga.apply_canonical_geometry_to_gaussians(gaussians, dataset, args)
+    apply_canonical_geometry_to_gaussians(gaussians, dataset, args)
     print(f"[TIMING] canonical_geometry={time.perf_counter() - geometry_t0:.3f}s", flush=True)
     ga.maybe_rebind_gaussians_once(gaussians, dataset, args)
     initial_support_changes_topology = bool(
@@ -58,8 +115,8 @@ def initialize_training(ga, args, dataset, opt, pipe):
 
 def prepare_runtime_context(ga, args, dataset, gaussians, initial_support_changes_topology):
     if not initial_support_changes_topology:
-        ga.apply_sh_control_flags(gaussians, args)
-        ga.apply_gaussian_freeze_flags(gaussians, args)
+        apply_sh_control_flags(gaussians, args)
+        apply_gaussian_freeze_flags(gaussians, args)
     bg_color = [1, 1, 1] if dataset.white_background else [0, 0, 0]
     background = torch.tensor(bg_color, dtype=torch.float32, device="cuda")
     return background
@@ -67,19 +124,19 @@ def prepare_runtime_context(ga, args, dataset, gaussians, initial_support_change
 
 def prepare_views(ga, args, dataset, opt, pipe, scene, gaussians, background):
     """Cache the posed meshes and source references before fitting the target."""
-    reference_cam = ga.pick_reference_scene_camera(scene, timestep=0)
+    reference_cam = pick_reference_scene_camera(scene, timestep=0)
     base_timestep = getattr(reference_cam, "timestep", 0) or 0
-    ga.get_target_center(gaussians).to(reference_cam.world_view_transform.device)
+    get_target_center(gaussians).to(reference_cam.world_view_transform.device)
     mv_items = []
     if not args.skip_mv and str(getattr(args, "mv_camera_source", "vhap")) == "ga_scene":
-        (mv_items, ga_mv_selected_timestep) = ga.build_ga_scene_multiview_items(scene, args)
+        (mv_items, ga_mv_selected_timestep) = build_ga_scene_multiview_items(scene, args)
         base_timestep = int(ga_mv_selected_timestep)
         print(f"[INFO] Using GA scene MV cameras; base_timestep set to {base_timestep}")
     mv_items, _ = ga.precompute_mv_validity_masks(mv_items, args)
     ga.apply_selective_sh_rest_reset(gaussians, args)
     source_anchor_refs = None
     if args.use_source_anchor:
-        source_anchor_refs = ga.capture_source_anchor_reference(gaussians)
+        source_anchor_refs = capture_source_anchor_reference(gaussians)
         print(
             f"[INFO] Source-anchor preserve enabled: N={source_anchor_refs.get('xyz', torch.empty(0)).shape[0]}, xyz_w={args.source_anchor_lambda_xyz}, scale_w={args.source_anchor_lambda_scale}, opacity_w={args.source_anchor_lambda_opacity}, opacity_erosion_w={getattr(args, 'source_anchor_opacity_erosion_weight', 0.0)}, edit_gate=({args.source_anchor_edit_floor}, {args.source_anchor_edit_ceil})"
         )
@@ -89,7 +146,7 @@ def prepare_views(ga, args, dataset, opt, pipe, scene, gaussians, background):
         (mv_pose_mesh_states, mv_base_mesh_state) = ga.precompute_mv_pose_mesh_states(
             gaussians, mv_items, base_timestep
         )
-        ga.install_mv_pose_mesh_state_cache(
+        install_mv_pose_mesh_state_cache(
             gaussians, mv_items, base_timestep, mv_pose_mesh_states, mv_base_mesh_state
         )
     mv_anchor_reference = ga.build_mv_anchor_reference(args, dataset, opt, scene)
@@ -104,7 +161,7 @@ def prepare_views(ga, args, dataset, opt, pipe, scene, gaussians, background):
         )
     # The RouteCore launcher requires --skip_animation for every fitting pass.
     print("[INFO] Animation supervision skipped (--skip_animation)")
-    mv_source_guidance_reference = ga.build_mv_source_guidance_reference(args, dataset, opt, scene)
+    mv_source_guidance_reference = build_mv_source_guidance_reference(args, dataset, opt, scene)
     ga.precompute_mv_mesh_region_masks(gaussians, mv_items, base_timestep, args)
     ga.precompute_mv_source_guidance_targets(
         gaussians,
@@ -115,7 +172,7 @@ def prepare_views(ga, args, dataset, opt, pipe, scene, gaussians, background):
         args,
         reference_gaussians=mv_source_guidance_reference,
     )
-    canonical_mvc_source_alpha_reference = ga.build_canonical_mvc_source_alpha_reference(
+    canonical_mvc_source_alpha_reference = build_canonical_mvc_source_alpha_reference(
         args, dataset, opt, scene
     )
     if (
@@ -126,10 +183,10 @@ def prepare_views(ga, args, dataset, opt, pipe, scene, gaussians, background):
         (alpha_states, alpha_base_state) = ga.precompute_mv_pose_mesh_states(
             canonical_mvc_source_alpha_reference, mv_items, base_timestep
         )
-        ga.install_mv_pose_mesh_state_cache(
+        install_mv_pose_mesh_state_cache(
             canonical_mvc_source_alpha_reference, mv_items, base_timestep, alpha_states, alpha_base_state
         )
-    canonical_mvc_targets = ga.precompute_canonical_mvc_targets(
+    canonical_mvc_targets = precompute_canonical_mvc_targets(
         gaussians,
         mv_items,
         base_timestep,
@@ -139,7 +196,7 @@ def prepare_views(ga, args, dataset, opt, pipe, scene, gaussians, background):
         source_alpha_reference_gaussians=canonical_mvc_source_alpha_reference,
     )
     if bool(getattr(args, "canonical_mvc_cache_targets_on_gpu", False)):
-        canonical_mvc_targets = ga.cache_canonical_mvc_targets_on_device(
+        canonical_mvc_targets = cache_canonical_mvc_targets_on_device(
             canonical_mvc_targets, gaussians._xyz.device
         )
     ga.compute_support_visibility_deficit_mask(
@@ -166,7 +223,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
     if args.use_source_anchor:
         preserve_path = str(getattr(args, "source_anchor_preserve_map_path", "") or "")
         if preserve_path:
-            source_anchor_preserve_mask = ga.load_static_gaussian_scalar_map(
+            source_anchor_preserve_mask = load_static_gaussian_scalar_map(
                 preserve_path, gaussians, device="cuda", default=0.0, name="source_anchor_human_preserve"
             )
             if source_anchor_preserve_mask is not None:
@@ -179,7 +236,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
             ("source_anchor_opacity_edit_map_path", "source_anchor_opacity_edit"),
         ):
             map_path = str(getattr(args, attr, "") or "")
-            loaded = ga.load_static_gaussian_scalar_map(
+            loaded = load_static_gaussian_scalar_map(
                 map_path, gaussians, device="cuda", default=0.0, name=label, require_exact=True
             )
             if attr == "source_anchor_geo_edit_map_path":
@@ -202,7 +259,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
             return str(prior_dir / name) if str(prior_dir) else ""
 
         human_distribution_maps = {
-            "weight": ga.load_static_gaussian_scalar_map(
+            "weight": load_static_gaussian_scalar_map(
                 _prior_path(
                     getattr(args, "human_distribution_weight_path", ""), "source_distribution_weight.npy"
                 ),
@@ -211,7 +268,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
                 default=0.0,
                 name="human_distribution_weight",
             ),
-            "geo_edit": ga.load_static_gaussian_scalar_map(
+            "geo_edit": load_static_gaussian_scalar_map(
                 getattr(args, "human_distribution_geo_edit_map_path", ""),
                 gaussians,
                 device="cuda",
@@ -219,7 +276,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
                 name="human_distribution_geo_edit",
                 require_exact=True,
             ),
-            "app_edit": ga.load_static_gaussian_scalar_map(
+            "app_edit": load_static_gaussian_scalar_map(
                 getattr(args, "human_distribution_app_edit_map_path", ""),
                 gaussians,
                 device="cuda",
@@ -227,7 +284,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
                 name="human_distribution_app_edit",
                 require_exact=True,
             ),
-            "opacity_edit": ga.load_static_gaussian_scalar_map(
+            "opacity_edit": load_static_gaussian_scalar_map(
                 getattr(args, "human_distribution_opacity_edit_map_path", ""),
                 gaussians,
                 device="cuda",
@@ -235,7 +292,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
                 name="human_distribution_opacity_edit",
                 require_exact=True,
             ),
-            "color_dev": ga.load_static_gaussian_scalar_map(
+            "color_dev": load_static_gaussian_scalar_map(
                 _prior_path(
                     getattr(args, "human_distribution_source_color_dev_path", ""), "source_color_dev.npy"
                 ),
@@ -244,7 +301,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
                 default=0.0,
                 name="human_distribution_source_color_dev",
             ),
-            "opacity": ga.load_static_gaussian_scalar_map(
+            "opacity": load_static_gaussian_scalar_map(
                 _prior_path(
                     getattr(args, "human_distribution_source_opacity_path", ""), "source_opacity.npy"
                 ),
@@ -253,7 +310,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
                 default=0.0,
                 name="human_distribution_source_opacity",
             ),
-            "log_scale": ga.load_static_gaussian_scalar_map(
+            "log_scale": load_static_gaussian_scalar_map(
                 _prior_path(
                     getattr(args, "human_distribution_source_log_scale_path", ""), "source_log_scale.npy"
                 ),
@@ -263,7 +320,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
                 name="human_distribution_source_log_scale",
                 value_range=None,
             ),
-            "log_scale_axes": ga.load_static_gaussian_rgb_map(
+            "log_scale_axes": load_static_gaussian_rgb_map(
                 _prior_path("", "source_log_scale_axes.npy"),
                 gaussians,
                 device="cuda",
@@ -271,7 +328,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
                 name="human_distribution_source_log_scale_axes",
                 value_range=None,
             ),
-            "xyz_face_residual": ga.load_static_gaussian_rgb_map(
+            "xyz_face_residual": load_static_gaussian_rgb_map(
                 _prior_path("", "source_xyz_face_residual.npy"),
                 gaussians,
                 device="cuda",
@@ -279,7 +336,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
                 name="human_distribution_source_xyz_face_residual",
                 value_range=None,
             ),
-            "bright_low_op": ga.load_static_gaussian_scalar_map(
+            "bright_low_op": load_static_gaussian_scalar_map(
                 _prior_path(
                     getattr(args, "human_distribution_source_bright_low_op_path", ""),
                     "source_bright_low_op_risk.npy",
@@ -289,7 +346,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
                 default=0.0,
                 name="human_distribution_source_bright_low_op",
             ),
-            "gray_low_op": ga.load_static_gaussian_scalar_map(
+            "gray_low_op": load_static_gaussian_scalar_map(
                 _prior_path(
                     getattr(args, "human_distribution_source_gray_low_op_path", ""),
                     "source_gray_low_op_risk.npy",
@@ -299,28 +356,28 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
                 default=0.0,
                 name="human_distribution_source_gray_low_op",
             ),
-            "color_weight": ga.load_static_gaussian_scalar_map(
+            "color_weight": load_static_gaussian_scalar_map(
                 _prior_path("", "source_distribution_color_weight.npy"),
                 gaussians,
                 device="cuda",
                 default=0.0,
                 name="human_distribution_color_weight",
             ),
-            "opacity_weight": ga.load_static_gaussian_scalar_map(
+            "opacity_weight": load_static_gaussian_scalar_map(
                 _prior_path("", "source_distribution_opacity_weight.npy"),
                 gaussians,
                 device="cuda",
                 default=0.0,
                 name="human_distribution_opacity_weight",
             ),
-            "scale_weight": ga.load_static_gaussian_scalar_map(
+            "scale_weight": load_static_gaussian_scalar_map(
                 _prior_path("", "source_distribution_scale_weight.npy"),
                 gaussians,
                 device="cuda",
                 default=0.0,
                 name="human_distribution_scale_weight",
             ),
-            "risk_weight": ga.load_static_gaussian_scalar_map(
+            "risk_weight": load_static_gaussian_scalar_map(
                 _prior_path("", "source_distribution_risk_weight.npy"),
                 gaussians,
                 device="cuda",
@@ -345,7 +402,7 @@ def load_route_maps_and_priors(ga, args, gaussians, source_anchor_refs):
 
 def prepare_iteration_batch(ga, it, args, gaussians, mv_items):
     gaussians.update_learning_rate(it)
-    ga.apply_canonical_mvc_schedule(gaussians, args, it)
+    apply_canonical_mvc_schedule(gaussians, args, it)
     gaussians.optimizer.zero_grad(set_to_none=True)
     mv_order = torch.randperm(len(mv_items)).tolist()
     if args.view_batch_size > 0:
@@ -363,8 +420,8 @@ def multiview_loss(
     for idx in mv_order:
         _, cam, gt, _, conf = views.items[idx]
         if views.pose_states is not None:
-            ga.apply_cached_flame_mesh_state(gaussians, views.pose_states[idx])
-        pkg = ga.render(cam, gaussians, pipe, background)
+            apply_cached_flame_mesh_state(gaussians, views.pose_states[idx])
+        pkg = render(cam, gaussians, pipe, background)
         densify_pkgs.append(pkg)
         out = pkg["render"]
         target_t = gt.to(out.device, out.dtype)
@@ -387,9 +444,9 @@ def multiview_loss(
             if skip_zero_photo_prep:
                 loss = out.sum() * 0.0
             else:
-                loss = ga.l1_loss(out, target_t) * (1.0 - lambda_dssim)
+                loss = l1_loss(out, target_t) * (1.0 - lambda_dssim)
             if not skip_zero_photo_prep and args.mv_ssim_weight > 0:
-                loss += (1.0 - ga.ssim(out, target_t)) * lambda_dssim * float(args.mv_ssim_weight)
+                loss += (1.0 - ssim(out, target_t)) * lambda_dssim * float(args.mv_ssim_weight)
         if canonical_mvc_target is not None:
             photo_weight = (
                 float(getattr(args, "canonical_mvc_front_photo_weight", 1.0))
@@ -399,15 +456,15 @@ def multiview_loss(
             loss = loss * photo_weight
             if canonical_mvc_front_view:
                 stats["front"].append(float(loss.detach().item()))
-                ga.canonical_mvc_target_tensor(canonical_mvc_target, "front_focus", out, mode="bilinear")
+                canonical_mvc_target_tensor(canonical_mvc_target, "front_focus", out, mode="bilinear")
             monitor_active = not canonical_mvc_front_view or bool(
                 getattr(args, "canonical_mvc_monitor_front", False)
             )
             if monitor_active:
-                ga.accumulate_runtime_mesh_responsibility(
+                accumulate_runtime_mesh_responsibility(
                     pkg, canonical_mvc_target, out, runtime_mesh_state, args
                 )
-                (mvc_reg, mvc_stats) = ga.canonical_mvc_monitor_loss(
+                (mvc_reg, mvc_stats) = canonical_mvc_monitor_loss(
                     out, pkg, cam, gaussians, pipe, canonical_mvc_target, args, gs_human_preserve=None
                 )
                 mesh_rgb_term = mvc_stats.get("_mesh_rgb_term") if mvc_stats else None
@@ -420,7 +477,7 @@ def multiview_loss(
                 if mvc_reg is not None:
                     loss = loss + mvc_reg
                     stats["monitor"].append(
-                        ga._canonical_mvc_report_scalar(
+                        _canonical_mvc_report_scalar(
                             mvc_reg, bool(getattr(args, "fast_defer_monitor_stats", False))
                         )
                     )
@@ -444,9 +501,9 @@ def multiview_loss(
             and views.pose_states is not None
             and (views.base_state is not None)
         ):
-            ga.apply_cached_flame_mesh_state(gaussians, views.base_state)
+            apply_cached_flame_mesh_state(gaussians, views.base_state)
     if views.base_state is not None:
-        ga.apply_cached_flame_mesh_state(gaussians, views.base_state)
+        apply_cached_flame_mesh_state(gaussians, views.base_state)
     denom = max(1, len(mv_order))
     return total / float(denom), mesh_feature_terms, densify_pkgs
 
@@ -455,10 +512,10 @@ def regularize(ga, args, it, gaussians, total, runtime_mesh_state, anchors, huma
     """Add source and distribution penalties in the original summation order."""
     ga.runtime_mesh_responsibility_regularization(gaussians, runtime_mesh_state, args)
     if args.use_source_anchor and anchors.reference is not None:
-        source_anchor_signal = ga.select_source_anchor_edit_signal(
+        source_anchor_signal = select_source_anchor_edit_signal(
             None, None, args, device=gaussians.get_xyz.device
         )
-        (src_reg, src_stats) = ga.source_anchor_regularization(
+        (src_reg, src_stats) = source_anchor_regularization(
             gaussians,
             anchors.reference,
             source_anchor_signal,
@@ -480,7 +537,7 @@ def regularize(ga, args, it, gaussians, total, runtime_mesh_state, anchors, huma
                 stats["source_anchor_preserve_gate"].append(float(src_stats.get("preserve_gate", 0.0)))
             stats["source_anchor_boundary_release"].append(float(src_stats.get("boundary_release", 0.0)))
     if args.use_human_distribution_prior and it >= 1:
-        (human_dist_reg, human_dist_stats) = ga.human_distribution_prior_regularization(
+        (human_dist_reg, human_dist_stats) = human_distribution_prior_regularization(
             gaussians, human_distribution_maps, args
         )
         if human_dist_reg is not None:
@@ -506,7 +563,7 @@ def regularize(ga, args, it, gaussians, total, runtime_mesh_state, anchors, huma
     ga.source_transition_collapse_regularization(gaussians, None, args)
     ga.mesh_surface_anchor_regularization(gaussians, None, args)
     ga.splat_transport_regularization(gaussians, args)
-    ga.canonical_mvc_sh_smooth_regularization(gaussians, args)
+    canonical_mvc_sh_smooth_regularization(gaussians, args)
     ga.support_splat_surface_regularization(gaussians, args)
     ga.existing_footprint_deficit_regularization(gaussians, None, args)
     ga.selective_app_uv_color_regularization(gaussians, args)
@@ -545,12 +602,12 @@ def update_gaussians(
         gaussians, anchors.reference, None, args, it, opacity_edit_signal=anchors.opacity
     )
     ga.apply_gaussian_update_mask(gaussians, args, it)
-    ga.apply_per_gaussian_route_gradients(gaussians, args, it)
+    apply_per_gaussian_route_gradients(gaussians, args, it)
     ga.sanitize_gaussian_grads_and_params(gaussians, args, phase="pre_step")
     with torch.no_grad():
         ga.run_densification_step(gaussians, scene, opt, args, it, densify_pkgs)
         gaussians.optimizer.step()
-        outside_geometry_stats = ga.apply_runtime_mesh_outside_geometry_contraction(
+        outside_geometry_stats = apply_runtime_mesh_outside_geometry_contraction(
             gaussians, runtime_mesh_state, args, it
         )
         if outside_geometry_stats is not None and (
@@ -575,7 +632,7 @@ def update_gaussians(
 def report_iteration(ga, args, it, stats, total, ema, mv_count, pbar, tb):
     """Collect diagnostics only after the optimizer and all post-step controls."""
     if bool(getattr(args, "fast_defer_monitor_stats", False)):
-        ga._materialize_deferred_scalar_lists(
+        _materialize_deferred_scalar_lists(
             stats[key]
             for key in (
                 "monitor",
@@ -701,7 +758,7 @@ def run_optimization_iterations(
     for it in range(1, args.soap_iterations + 1):
         mv_order = prepare_iteration_batch(ga, it, args, gaussians, views.items)
         stats = defaultdict(list)
-        runtime_mesh_state = ga.init_runtime_mesh_responsibility(gaussians, args, it)
+        runtime_mesh_state = init_runtime_mesh_responsibility(gaussians, args, it)
         total, mesh_feature_terms, densify_pkgs = multiview_loss(
             ga,
             args,

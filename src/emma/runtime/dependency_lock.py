@@ -8,7 +8,6 @@ extensions.
 
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -21,6 +20,7 @@ from emma.paths import (
     captured_path,
 )
 from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import sha256_file as _sha256
 
 LOCK_PATH = EMMS_SOURCE_ROOT / "environment" / "scientific-runtime-lock.json"
 
@@ -34,22 +34,11 @@ class ScientificDependencies:
     scientific_runtime: Path
     gaussian_avatar_editor: Path
     vhap: Path
-    analysis_runtime: Path
     tree_sha256: str
     assembly_receipt: Path
     assembly_receipt_sha256: str
     assembly_payload_sha256: str
-    analysis_entrypoint: Path
-    analysis_entrypoint_sha256: str
     required_entrypoints: Mapping[str, str]
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(4 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _is_sha256(value: object) -> bool:
@@ -92,7 +81,6 @@ def _load_lock() -> dict[str, Any]:
             "runtime_directory",
             "tree_sha256",
             "assembly_receipt",
-            "analysis_runtime",
             "component_trees",
             "required_entrypoints",
             "network_fallback",
@@ -141,39 +129,26 @@ def resolve_scientific_dependencies() -> ScientificDependencies:
 
     document = _load_lock()
     assembly = document["assembly_receipt"]
-    analysis = document["analysis_runtime"]
-    if not isinstance(assembly, Mapping) or not isinstance(analysis, Mapping):
+    if not isinstance(assembly, Mapping):
         raise DependencyLockError("dependency receipt bindings must be objects")
     _require_fields(
         assembly,
         {"relative_path", "file_sha256", "payload_sha256"},
         "assembly receipt",
     )
-    _require_fields(analysis, {"directory", "entrypoint", "sha256"}, "analysis runtime")
     if not _safe_relative(assembly["relative_path"]) or not all(
         _is_sha256(assembly[key]) for key in ("file_sha256", "payload_sha256")
     ):
         raise DependencyLockError("invalid assembly receipt binding")
-    if not _safe_relative(analysis["directory"]) or not _safe_relative(
-        analysis["entrypoint"]
-    ) or not _is_sha256(analysis["sha256"]):
-        raise DependencyLockError("invalid analysis runtime binding")
     scientific_runtime = EMMS_DEPENDENCY_SOURCE_ROOT / document["runtime_directory"]
     return ScientificDependencies(
         scientific_runtime=scientific_runtime,
         gaussian_avatar_editor=scientific_runtime / "third_party" / "GaussianAvatar-Editor",
         vhap=scientific_runtime / "third_party" / "VHAP",
-        analysis_runtime=EMMS_DEPENDENCY_SOURCE_ROOT / analysis["directory"],
         tree_sha256=document["tree_sha256"],
         assembly_receipt=EMMS_RUNTIME_ROOT / assembly["relative_path"],
         assembly_receipt_sha256=assembly["file_sha256"],
         assembly_payload_sha256=assembly["payload_sha256"],
-        analysis_entrypoint=(
-            EMMS_DEPENDENCY_SOURCE_ROOT
-            / analysis["directory"]
-            / analysis["entrypoint"]
-        ),
-        analysis_entrypoint_sha256=analysis["sha256"],
         required_entrypoints=dict(document["required_entrypoints"]),
     )
 
@@ -208,18 +183,6 @@ def verify_scientific_dependencies(
         path = root / relative
         if not path.is_file() or path.is_symlink() or _sha256(path) != expected:
             raise DependencyLockError(f"dependency entrypoint identity mismatch: {path}")
-    if (
-        not resolved.analysis_runtime.is_dir()
-        or resolved.analysis_runtime.is_symlink()
-        or not resolved.analysis_entrypoint.is_file()
-        or resolved.analysis_entrypoint.is_symlink()
-        or _sha256(resolved.analysis_entrypoint)
-        != resolved.analysis_entrypoint_sha256
-    ):
-        raise DependencyLockError(
-            "GA analysis compatibility identity mismatch: "
-            f"{resolved.analysis_entrypoint}"
-        )
     return resolved
 
 

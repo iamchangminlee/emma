@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import subprocess
@@ -11,7 +10,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from emma.optimization.context import OptimizationContext
-from emma.optimization.paper_recipe import FULL_V11_RECIPE
+from emma.optimization.paper_recipe import PAPER_SETTINGS
 from emma.paths import (
     EMMA_RESOURCE_ROOT,
     EMMS_CACHE_ROOT,
@@ -22,6 +21,7 @@ from emma.paths import (
 from emma.runtime.integrity import fingerprint
 from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME, scientific_pythonpath
 from emma.runtime.seeded_python import seeded_argv
+from emma.runtime.integrity import sha256_file as sha256
 
 PYTHON = EMMS_FINAL_PREFIX / "bin" / "python"
 ENVIRONMENT_RUNTIME = PYTHON.resolve().parents[1]
@@ -35,14 +35,6 @@ _FORBIDDEN_RUNTIME_PREFIXES = (
 
 class OptimizationProcessError(RuntimeError):
     """Raised when an optimization process or receipt fails closed."""
-
-
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(4 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def build_environment(
@@ -66,7 +58,7 @@ def build_environment(
         "PYTHONPATH": scientific_pythonpath(),
         "PYTHONNOUSERSITE": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
-        "PYTHONHASHSEED": str(FULL_V11_RECIPE.random_seed),
+        "PYTHONHASHSEED": str(PAPER_SETTINGS.random_seed),
         "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD": "1",
         "CUDA_VISIBLE_DEVICES": str(gpu),
         "TORCH_CUDA_ARCH_LIST": "8.6",

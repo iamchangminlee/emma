@@ -2,17 +2,16 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from emma.case import IMAGE_ONLY_STYLE, Case
-from emma.config.paths import StoragePaths
+from emma.case import Case
 from emma.paths import EMMS_DATA_ROOT
 from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import sha256_file as _sha256
 
 RECIPE_ID = "emms_gpt_full_v11"
 _RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -71,14 +70,6 @@ class CandidateCasePlan:
         return document
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(4 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _load_json(path: Path, expected_sha256: str) -> dict[str, Any]:
     if not path.is_file() or path.is_symlink():
         raise CandidateCaseError(f"missing or unsafe JSON input: {path}")
@@ -97,12 +88,13 @@ def _load_json(path: Path, expected_sha256: str) -> dict[str, Any]:
 
 
 def load_case(case_key: str) -> Case:
-    if case_key == f"custom/{IMAGE_ONLY_STYLE}/1":
-        return Case(identity="custom", style=IMAGE_ONLY_STYLE, variant=1)
-    custom = re.fullmatch(r"custom/([a-z0-9][a-z0-9_-]{0,47})/1", case_key)
-    if custom:
-        return Case(identity="custom", style=custom.group(1), variant=1)
-    raise CandidateCaseError(f"invalid avatar case: {case_key}")
+    match = re.fullmatch(r"custom/([^/]+)/1", case_key)
+    if match is None:
+        raise CandidateCaseError(f"invalid avatar case: {case_key}")
+    try:
+        return Case(match[1])
+    except ValueError as error:
+        raise CandidateCaseError(f"invalid avatar case: {case_key}") from error
 
 
 def case_input_paths(case: Case) -> dict[str, str]:
@@ -216,14 +208,11 @@ def plan_candidate_case(
     verified = tuple(_verify_record(records_by_path[path], payload_root=descriptor.payload_root)
                      for path in required)
 
-    storage = StoragePaths.production().for_run(run_id)
-    case_root = (
-        storage.results_root
-        / recipe_id
-        / case.identity
-        / case.style_slug
-        / str(case.variant)
-    )
+    results = EMMS_DATA_ROOT / "results" / run_id
+    case_root = results / recipe_id / case.identity / case.style_slug / str(case.variant)
+    # Reject symlinks that redirect any candidate output out of its run directory.
+    if case_root.resolve() != case_root:
+        raise CandidateCaseError(f"unsafe run directory: {case_root}")
     return CandidateCasePlan(
         case=case,
         run_id=run_id,
@@ -345,12 +334,6 @@ def _verify_generated_preprocess_records(
     plan: CandidateCasePlan, document: dict[str, Any]
 ) -> None:
     from emma.preprocessing.context import TARGET_PREPROCESS_RECIPE
-    from emma.preprocessing.landmark_alignment import (
-        HISTORICAL_AFFINE_POLICY,
-        HISTORICAL_AFFINE_POLICY_SHA256,
-        POLICY,
-        POLICY_SHA256,
-    )
 
     if (
         document.get("preprocess_recipe_id") != TARGET_PREPROCESS_RECIPE.recipe_id
@@ -359,24 +342,6 @@ def _verify_generated_preprocess_records(
         or document.get("legacy_paths_opened") != 0
     ):
         raise CandidateCaseError("native target-preprocess recipe binding mismatch")
-    preprocess_assets = document.get("preprocess_assets")
-    if (
-        isinstance(preprocess_assets, dict)
-        and "landmark_fallback_policy" in preprocess_assets
-        and preprocess_assets["landmark_fallback_policy"]
-        != {"path": str(POLICY), "sha256": POLICY_SHA256}
-    ):
-        raise CandidateCaseError("landmark fallback policy binding mismatch")
-    if (
-        isinstance(preprocess_assets, dict)
-        and "historical_landmark_affine_policy" in preprocess_assets
-        and preprocess_assets["historical_landmark_affine_policy"]
-        != {
-            "path": str(HISTORICAL_AFFINE_POLICY),
-            "sha256": HISTORICAL_AFFINE_POLICY_SHA256,
-        }
-    ):
-        raise CandidateCaseError("historical landmark affine binding mismatch")
     case = plan.case
     prefix = f"{case.identity}/{case.style}/{case.variant}"
     required_logical = {

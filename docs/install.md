@@ -60,7 +60,7 @@ If VHAP reports a socket path error, set `TMPDIR` to a short, writable directory
    python emma.py doctor --gpu 0
    ```
 
-   Pass `--conda /path/to/conda` if conda is outside your shell path. `--cache DIRECTORY` places verified package downloads on another disk. `--offline` uses a populated cache. `--plan` shows the requirements before installation. When host RAM is limited, set `export EMMA_FLUX_OFFLOAD=sequential` before editing. This setting was used for the 24 GB GPU demo.
+   Pass `--conda /path/to/conda` if conda is outside your shell path. `--cache DIRECTORY` places verified package downloads on another disk. `--offline` uses a populated cache. `--plan` shows the requirements before installation. When GPU memory is limited, set `export EMMA_FLUX_OFFLOAD=sequential` before editing. This setting was used for the 24 GB GPU demo.
 
 4. [Build the input avatar](../README.md#2-build-the-input-avatar).
 
@@ -125,8 +125,7 @@ To export an existing README edit with EXP-2, keep the original run ID and use a
 RUN=clown  # or mr-incredible
 AVATAR="${EMMA_DATA_ROOT:-work}/avatar-306"
 OUT="${EMMA_DATA_ROOT:-work}/avatars/$RUN-exp2"
-python emma.py export --case custom/_reference/1 --run-id "$RUN" --animation "$AVATAR/animation" --output "$OUT"
-python emma.py render-video --avatar "$OUT"
+python emma.py edit --demo "$RUN" --avatar "$AVATAR" --run-id "$RUN" --output "$OUT"
 ```
 
 ### Render another MP4
@@ -167,7 +166,7 @@ We re-exported both subject 306 portraits with EXP-2 on an RTX A5000. All 116 fr
 
 ## Software in the native archive
 
-The Linux archive contains the pinned preprocessing and rendering helpers, third-party packages, native extensions, and notices. The EMMA application runs from [`src/emma`](../src/emma) in the checkout. Keep the checkout, installer and archive from the same release. [Component inventory and terms](../LICENSES/README.md)
+The Linux archive contains the pinned preprocessing and rendering helpers, third-party packages, native extensions, and notices. The [helper list](../environment/linux/ems4d-sources.txt) records the EMMA sources required by installation and editing. The EMMA application runs from [`src/emma`](../src/emma) in the checkout. Keep the checkout, installer and archive from the same release. [Component inventory and terms](../LICENSES/README.md)
 
 For an offline installation, prepare both the model directory and the package cache on a connected machine.
 

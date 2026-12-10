@@ -7,7 +7,6 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any
 
 import torch
 
@@ -107,16 +106,12 @@ def pick_reference_scene_camera(scene, timestep=0):
     return same_ts[0] if same_ts else cameras[0]
 
 
-# Bound to detached ``scene.cameras.MiniCam`` only after the detached optimizer
-# has completed its historical imports. Keeping the dependency explicit avoids
-# importing the detached Scene package from the clean EMMS module itself.
-MiniCam: Any = None
-
-
 def build_minicam_from_saved_json(path, reference_cam):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     device = reference_cam.world_view_transform.device
     dtype = reference_cam.world_view_transform.dtype
+    from emma.rendering.minicam import MiniCam
+
     cam = MiniCam(
         width=int(data.get("width", data.get("image_width"))),
         height=int(data.get("height", data.get("image_height"))),

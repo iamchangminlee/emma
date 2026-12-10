@@ -3,31 +3,43 @@
 from __future__ import annotations
 
 import os
-from typing import Any
 
 import numpy as np
 import torch
 
+from emma.algorithms.editability.source.hair_render import render_current_bound_mesh_alpha
+from emma.algorithms.morphing.objectives.multiview.loss import (
+    canonical_mvc_depth_to_normal,
+    canonical_mvc_prepare_depth,
+    render_gaussian_alpha_map,
+)
+from emma.algorithms.morphing.objectives.multiview.masks import (
+    canonical_mvc_is_front,
+    canonical_mvc_load_gaussian_mask_scores,
+)
+from emma.algorithms.morphing.objectives.multiview.mesh import (
+    canonical_mvc_load_textured_obj,
+    canonical_mvc_project_gaussian_scores,
+    canonical_mvc_render_textured_mesh,
+)
+from emma.algorithms.morphing.optimizer.rig.pose import (
+    apply_view_flame_pose,
+    restore_flame_pose,
+    snapshot_flame_pose,
+)
+from emma.algorithms.morphing.optimizer.views.cameras import (
+    canonical_mvc_collect_per_view_vhap_fits,
+    canonical_mvc_lookup_per_view_vhap_fit,
+)
+from emma.algorithms.morphing.optimizer.views.gaussian_render import render
+from emma.algorithms.morphing.optimizer.views.targets import (
+    canonical_mvc_build_front_focus_mask,
+    canonical_mvc_load_external_teacher_target,
+    canonical_mvc_load_front_flow_face_scores,
+)
+from optimize_character import canonical_mvc_project_front_flow
 
-apply_view_flame_pose: Any = None
-canonical_mvc_build_front_focus_mask: Any = None
-canonical_mvc_collect_per_view_vhap_fits: Any = None
-canonical_mvc_depth_to_normal: Any = None
-canonical_mvc_is_front: Any = None
-canonical_mvc_load_external_teacher_target: Any = None
-canonical_mvc_load_front_flow_face_scores: Any = None
-canonical_mvc_load_gaussian_mask_scores: Any = None
-canonical_mvc_load_textured_obj: Any = None
-canonical_mvc_lookup_per_view_vhap_fit: Any = None
-canonical_mvc_prepare_depth: Any = None
-canonical_mvc_project_front_flow: Any = None
-canonical_mvc_project_gaussian_scores: Any = None
-canonical_mvc_render_textured_mesh: Any = None
-render: Any = None
-render_current_bound_mesh_alpha: Any = None
-render_gaussian_alpha_map: Any = None
-restore_flame_pose: Any = None
-snapshot_flame_pose: Any = None
+
 
 
 @torch.no_grad()

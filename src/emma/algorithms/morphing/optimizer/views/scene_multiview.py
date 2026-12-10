@@ -4,18 +4,20 @@ from __future__ import annotations
 
 import os
 import time
-from typing import Any
+
+from emma.algorithms.morphing.objectives.multiview.masks import parse_index_set
+from emma.algorithms.morphing.optimizer.rig.pose import load_ga_scene_motion_pose
+from emma.algorithms.morphing.optimizer.views.cameras import (
+    build_minicam_from_saved_json,
+    find_ga_scene_external_gt_path,
+    iter_ga_scene_cameras_all_splits,
+    parse_ga_scene_camera_id,
+    parse_ga_scene_timestep,
+    pick_reference_scene_camera,
+)
+from emma.algorithms.morphing.optimizer.views.targets import load_rgb_tensor_resized
 
 
-parse_index_set: Any = None
-iter_ga_scene_cameras_all_splits: Any = None
-parse_ga_scene_camera_id: Any = None
-parse_ga_scene_timestep: Any = None
-load_ga_scene_motion_pose: Any = None
-pick_reference_scene_camera: Any = None
-build_minicam_from_saved_json: Any = None
-load_rgb_tensor_resized: Any = None
-find_ga_scene_external_gt_path: Any = None
 
 
 def build_ga_scene_multiview_items(scene, args):

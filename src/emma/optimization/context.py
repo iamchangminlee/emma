@@ -7,10 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from emma.inputs.detached import OptimizationSupplementError, load_optimizer_supplement
-from emma.optimization.paper_recipe import FULL_V11_RECIPE, FullV11Recipe
+from emma.optimization.paper_recipe import PAPER_SETTINGS, PaperSettings
 from emma.pipeline.candidate_case import CandidateCasePlan, plan_candidate_case
-from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import fingerprint, sha256_file
 
 
 class OptimizationContextError(RuntimeError):
@@ -108,13 +107,11 @@ class OptimizationPaths:
     joint_routes: Path
     stage_receipts: Path
     joint_route_manifest: Path
-    joint_route_environment: Path
     logs: Path
-    compatibility_map_env: Path
     final_manifest: Path
 
     @classmethod
-    def build(cls, plan: CandidateCasePlan, recipe: FullV11Recipe) -> "OptimizationPaths":
+    def build(cls, plan: CandidateCasePlan, recipe: PaperSettings) -> "OptimizationPaths":
         case = plan.case
         tag = (
             f"headonly_{case.identity}_{case.style_slug}_s{case.variant}_"
@@ -214,14 +211,9 @@ class OptimizationPaths:
             joint_routes=provenance / "route_overrides" / "variable_children_v11",
             stage_receipts=root / "_stage_receipts",
             logs=root / "_logs",
-            compatibility_map_env=root / "_compatibility" / "map_outputs.env",
             joint_route_manifest=(
                 provenance / "route_overrides" / "variable_children_v11"
                 / "route_lineage_manifest.json"
-            ),
-            joint_route_environment=(
-                provenance / "route_overrides" / "variable_children_v11"
-                / "route_outputs.env"
             ),
             final_manifest=root / "optimization_manifest.json",
         )
@@ -230,7 +222,7 @@ class OptimizationPaths:
 @dataclass(frozen=True)
 class OptimizationContext:
     plan: CandidateCasePlan
-    recipe: FullV11Recipe
+    recipe: PaperSettings
     inputs: OptimizationInputs
     paths: OptimizationPaths
 
@@ -248,7 +240,7 @@ def _records(plan: CandidateCasePlan) -> dict[str, Path]:
 
 
 def load_optimization_context(
-    *, case_key: str, run_id: str, recipe: FullV11Recipe = FULL_V11_RECIPE
+    *, case_key: str, run_id: str, recipe: PaperSettings = PAPER_SETTINGS
 ) -> OptimizationContext:
     plan = plan_candidate_case(
         case_key=case_key, run_id=run_id, recipe_id=recipe.recipe_id
@@ -274,14 +266,7 @@ def load_optimization_context(
     prefix = f"{case.identity}/{case.style}/{case.variant}"
     source_scene = records[f"sources/{case.identity}/scene"]
     protect_mask_key = f"handoff/{prefix}/front_reliable_protect_mask.png"
-    front_reliable_protect_mask = records.get(protect_mask_key)
-    if front_reliable_protect_mask is None:
-        try:
-            front_reliable_protect_mask = load_optimizer_supplement(
-                case_key=case_key, name="front_reliable_protect_mask.png"
-            )
-        except OptimizationSupplementError as error:
-            raise OptimizationContextError(str(error)) from error
+    front_reliable_protect_mask = records[protect_mask_key]
     inputs = OptimizationInputs(
         checkpoint=records[f"sources/{case.identity}/chkpnt600000.pth"],
         source_scene=source_scene,
@@ -309,6 +294,24 @@ def load_optimization_context(
         inputs=inputs,
         paths=OptimizationPaths.build(plan, recipe),
     )
+
+
+def verify_final_checkpoint(context: OptimizationContext) -> None:
+    """Check the final checkpoint before exporting or resuming a completed run."""
+    path = context.paths.final_manifest
+    document = _verified_json(path, "manifest_payload_sha256")
+    final = document.get("artifacts", {}).get("final_checkpoint", {})
+    checkpoint = context.paths.final_checkpoint
+    if (
+        document.get("status") != "completed"
+        or document.get("run_id") != context.plan.run_id
+        or document.get("case_key") != context.plan.case.legacy_case_key
+        or document.get("recipe_fingerprint") != context.recipe.fingerprint
+        or final.get("path") != str(checkpoint)
+        or checkpoint.is_symlink()
+        or final.get("sha256") != sha256_file(checkpoint)
+    ):
+        raise OptimizationContextError(f"completed checkpoint does not match {path}")
 
 
 __all__ = [

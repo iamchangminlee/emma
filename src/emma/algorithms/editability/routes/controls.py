@@ -274,24 +274,6 @@ def build_route_controls(
     (output_dir / "summary.json").write_text(
         json.dumps(summary, indent=2), encoding="utf-8"
     )
-    (output_dir / "outputs.env").write_text(
-        "\n".join(
-            [
-                f"EMS4D_OPT_SOURCE_COUNT={count}",
-                f"EMS4D_OPT_SOURCE_ANCHOR_GEO_EDIT={files['source_anchor_geo_edit']}",
-                f"EMS4D_OPT_SOURCE_ANCHOR_APP_EDIT={files['source_anchor_app_edit']}",
-                "EMS4D_OPT_SOURCE_ANCHOR_OPACITY_EDIT="
-                f"{files['source_anchor_opacity_edit']}",
-                f"EMS4D_OPT_SOURCE_ALPHA_PRESERVE={files['source_alpha_preserve']}",
-                f"EMS4D_OPT_SPLAT_TRANSPORT_MASK={files['splat_transport_mask']}",
-                "EMS4D_OPT_SPLAT_TRANSPORT_TARGET="
-                f"{files['splat_transport_target']}",
-                f"EMS4D_OPT_HAIR2SKIN_VOLUME={files['hair2skin_volume']}",
-                "",
-            ]
-        ),
-        encoding="utf-8",
-    )
     return summary
 
 

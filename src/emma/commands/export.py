@@ -10,7 +10,6 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 from emma.pipeline.candidate_case import plan_candidate_case
-from emma.runtime.integrity import fingerprint, sha256_file
 
 
 def read_camera(front_camera):
@@ -55,20 +54,6 @@ def render_frame(avatar, camera, timestep):
     return render(camera, avatar, pipe, torch.ones(3, device="cuda"))["render"].detach().clamp(0, 1)
 
 
-def _verify_checkpoint(optimization):
-    path = optimization.paths.final_manifest
-    document = json.loads(path.read_text(encoding="utf-8"))
-    claimed = document.pop("manifest_payload_sha256", None)
-    if claimed != fingerprint(document):
-        raise ValueError(f"optimization manifest fingerprint mismatch: {path}")
-    if document.get("status") != "completed":
-        raise ValueError(f"optimization manifest is incomplete: {path}")
-    final = document["artifacts"]["final_checkpoint"]
-    checkpoint = optimization.paths.final_checkpoint
-    if Path(final["path"]) != checkpoint or final["sha256"] != sha256_file(checkpoint):
-        raise ValueError("final checkpoint does not match its optimization manifest")
-
-
 def export(case_key: str, run_id: str, output: Path, animation: Path | None = None) -> None:
     import torch
     from torchvision.utils import save_image
@@ -78,7 +63,7 @@ def export(case_key: str, run_id: str, output: Path, animation: Path | None = No
         is_demo_portrait,
         validate_animation,
     )
-    from emma.optimization.context import load_optimization_context
+    from emma.optimization.context import load_optimization_context, verify_final_checkpoint
     from emma.pipeline.candidate_case import case_input_paths
     from emma.rendering.model import load_gaussian_model, zero_dynamic_offsets
 
@@ -95,7 +80,7 @@ def export(case_key: str, run_id: str, output: Path, animation: Path | None = No
         frame_count = len(list(motion.glob("*.npz")))
         if not frame_count:
             raise ValueError(f"source scene has no FLAME motion: {motion}")
-    _verify_checkpoint(optimization)
+    verify_final_checkpoint(optimization)
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"choose a new output directory: {output}")
     output.parent.mkdir(parents=True, exist_ok=True)

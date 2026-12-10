@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Any
+from emma.rendering.flame import (
+    apply_external_flame_motion_fields,
+    replace_flame_shape_static_from_npz,
+    replace_flame_template_with_obj,
+)
+from optimize_character import keep_only_selected_source_flame_motion_fields
+
 
 
 # Production binds these to the exact detached dependency objects after the
 # historical optimizer module has loaded. Qualification supplies isolated
 # fakes. Keeping dependencies explicit prevents a broad optimizer import here.
-replace_flame_shape_static_from_npz: Any = None
-apply_external_flame_motion_fields: Any = None
-keep_only_selected_source_flame_motion_fields: Any = None
-replace_flame_template_with_obj: Any = None
 
 
 def apply_canonical_geometry_to_gaussians(gaussians, dataset, args):

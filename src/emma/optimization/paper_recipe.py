@@ -1,9 +1,4 @@
-"""Result-affecting constants for the approved EMMS Full V11 recipe.
-
-This module replaces ambient shell defaults with immutable typed values. The
-values are intentionally explicit: changing any field defines a different
-scientific recipe and must not silently reuse Full V11 artifacts.
-"""
+"""Camera, morphing and refinement settings used in the paper."""
 
 from __future__ import annotations
 
@@ -165,7 +160,7 @@ class FastPaths:
 
 
 @dataclass(frozen=True)
-class FullV11Recipe:
+class PaperSettings:
     recipe_id: str = "emms_gpt_full_v11"
     # Keep the field in the paper recipe fingerprint and saved output paths.
     ablation: str = field(default="full", init=False)
@@ -197,20 +192,20 @@ class FullV11Recipe:
         return fingerprint(self.to_dict())
 
 
-FULL_V11_RECIPE = FullV11Recipe()
+PAPER_SETTINGS = PaperSettings()
 
 
-FULL_RECIPE_ID = FULL_V11_RECIPE.recipe_id
+PAPER_RECIPE_ID = PAPER_SETTINGS.recipe_id
 
 
 class ExecutionRecipeError(RuntimeError):
     """Raised when a run requests a configuration other than the paper settings."""
 
 
-def resolve_execution_recipe(recipe_id: str = FULL_RECIPE_ID) -> FullV11Recipe:
-    if recipe_id != FULL_RECIPE_ID:
+def resolve_execution_recipe(recipe_id: str = PAPER_RECIPE_ID) -> PaperSettings:
+    if recipe_id != PAPER_RECIPE_ID:
         raise ExecutionRecipeError(f"unsupported executable recipe: {recipe_id!r}")
-    return FULL_V11_RECIPE
+    return PAPER_SETTINGS
 
 
 def execution_cache_run_id(run_id: str, recipe_id: str) -> str:

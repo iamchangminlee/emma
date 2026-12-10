@@ -8,7 +8,6 @@ final manifest is the only handoff accepted by map construction.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import shlex
@@ -21,23 +20,12 @@ from PIL import Image
 
 from emma.inputs import InputContractError, verify_detached_records
 from emma.pipeline.candidate_case import (
-    CandidateCaseError,
     CandidateCasePlan,
 )
 from emma.preprocessing import commands
 from emma.preprocessing.context import (
     TargetPreprocessContext,
     load_target_preprocess_context,
-)
-from emma.preprocessing.landmark_alignment import (
-    HISTORICAL_AFFINE_POLICY as HISTORICAL_LANDMARK_AFFINE_POLICY,
-)
-from emma.preprocessing.landmark_alignment import (
-    HISTORICAL_AFFINE_POLICY_SHA256 as HISTORICAL_LANDMARK_AFFINE_POLICY_SHA256,
-)
-from emma.preprocessing.landmark_alignment import POLICY as LANDMARK_FALLBACK_POLICY
-from emma.preprocessing.landmark_alignment import (
-    POLICY_SHA256 as LANDMARK_FALLBACK_POLICY_SHA256,
 )
 from emma.preprocessing.landmark_alignment import run_landmark_alignment
 from emma.preprocessing.process import (
@@ -54,18 +42,11 @@ from emma.runtime.captured_environment import (
     verify_vhap_preprocess_runtime,
 )
 from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import sha256_file as _sha256
 
 
 class TargetPreprocessError(RuntimeError):
     """Raised when a target-preprocess stage or its receipt is invalid."""
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(4 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _artifact(path: Path) -> dict[str, Any]:
@@ -532,7 +513,6 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int) -> list[Path]:
         "25-flux2-completion",
         commands.flux2(context, python=flux_runtime.python, sequential_offload=offload == "sequential"),
         (
-            steps[7] / "before_after_contact.png",
             steps[7] / "refined_views" / "00000_01.png",
         ),
         timeout=14_400,
@@ -625,14 +605,6 @@ def run_target_preprocess(plan: CandidateCasePlan, *, gpu: int = 0) -> Path:
                 "root": str(context.assets.root),
                 "tree_sha256": context.assets.tree_sha256,
                 "vhap_runtime": str(context.assets.vhap_runtime),
-                "landmark_fallback_policy": {
-                    "path": str(LANDMARK_FALLBACK_POLICY),
-                    "sha256": LANDMARK_FALLBACK_POLICY_SHA256,
-                },
-                "historical_landmark_affine_policy": {
-                    "path": str(HISTORICAL_LANDMARK_AFFINE_POLICY),
-                    "sha256": HISTORICAL_LANDMARK_AFFINE_POLICY_SHA256,
-                },
             },
             "ga_preprocess_runtime": {
                 "root": str(ga_runtime.root),

@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from emma.case import IMAGE_ONLY_STYLE, Case
-from emma.contracts.serialization import fingerprint_json
+from emma.runtime.integrity import fingerprint
 from emma.pipeline.candidate_case import CandidateCasePlan
 from emma.runtime.preprocess_assets import PreprocessAssets, verify_preprocess_assets
 
@@ -89,25 +89,10 @@ class TargetPreprocessRecipe:
 
     @property
     def fingerprint(self) -> str:
-        return fingerprint_json(asdict(self))
-
-    def flux2_seed(self, case: Case) -> int:
-        """Return the paper-selected completion seed for one canonical case."""
-
-        if case.selected_target_group == "canonical":
-            if case.selected_target_seed is not None:
-                raise ValueError("canonical preprocess case must not carry a selected seed")
-            return self.flux2_default_seed
-        if case.selected_target_group not in {"megamind_selected", "bold_selected"}:
-            raise ValueError(
-                f"unknown selected-target group: {case.selected_target_group!r}"
-            )
-        if case.selected_target_seed is None:
-            raise ValueError("selected preprocess case is missing its Flux2 seed")
-        return case.selected_target_seed
+        return fingerprint(asdict(self))
 
     def prompt(self, case: Case) -> str:
-        if case.identity == "custom" and case.style == IMAGE_ONLY_STYLE:
+        if case.style == IMAGE_ONLY_STYLE:
             return FINAL_TEXTURE_PROMPT.replace("{style}-style character", "character in the style of tile 0")
         return FINAL_TEXTURE_PROMPT.format(style=case.style)
 

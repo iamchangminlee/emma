@@ -86,7 +86,7 @@ python emma.py edit --demo clown  # or --demo mr-incredible
 
 For your own image, run `python emma.py edit`.
 
-Find the rigged avatar and `animation.mp4` in `work/avatars/clown/`, `work/avatars/mr-incredible/` or `work/avatars/result/`. The MP4 shows three views. Subject 306 uses all 116 frames of the held-out EXP-2 motion. [Custom paths, repeated edits and MP4 options](docs/install.md#outputs-and-repeated-runs)
+Find `point_cloud.ply`, `flame_param.npz`, `front_camera.json`, `preview.png`, and `animation.mp4` in `work/avatars/clown/`, `work/avatars/mr-incredible/` or `work/avatars/result/`. The MP4 shows three views. Subject 306 uses all 116 frames of the held-out EXP-2 motion. [Custom paths, repeated edits and MP4 options](docs/install.md#outputs-and-repeated-runs)
 
 ## Implementation
 

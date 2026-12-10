@@ -21,6 +21,7 @@ from emma.paths import (
     captured_path,
 )
 from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import sha256_file as _sha256
 
 LOCK_PATH = EMMS_SOURCE_ROOT / "environment" / "media-runtime-v1.json"
 MEDIA_ROOT = EMMS_RUNTIME_ROOT / "media"
@@ -28,14 +29,6 @@ MEDIA_ROOT = EMMS_RUNTIME_ROOT / "media"
 
 class MediaRuntimeError(RuntimeError):
     """Raised when the immutable media runtime is absent or changed."""
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(4 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _load_lock() -> dict[str, Any]:

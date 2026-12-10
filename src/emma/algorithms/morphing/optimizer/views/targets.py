@@ -10,6 +10,11 @@ import torch.nn.functional as F
 from PIL import Image
 from torchvision.transforms import ToTensor
 
+from emma.algorithms.morphing.optimizer.views.cameras import (
+    canonical_mvc_cam_id_from_item_name,
+    canonical_mvc_format_cam_path,
+)
+
 
 def load_rgb_tensor_resized(path, width, height):
     image = Image.open(path).convert("RGB")

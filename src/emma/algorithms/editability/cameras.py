@@ -3,22 +3,15 @@
 from __future__ import annotations
 
 import os
-from types import ModuleType
-from typing import Any
 
 
-parse_index_set: Any = None
-iter_ga_scene_cameras_all_splits: Any = None
-parse_ga_scene_camera_id: Any = None
-parse_ga_scene_timestep: Any = None
-load_ga_scene_motion_pose: Any = None
-pick_reference_scene_camera: Any = None
-build_minicam_from_saved_json: Any = None
-load_rgb_tensor_resized: Any = None
-
-
-class MapMultiviewReuseError(RuntimeError):
-    """Raised when canonical multiview dependencies cannot be installed."""
+from emma.algorithms.morphing.objectives.multiview.masks import parse_index_set
+from emma.algorithms.morphing.optimizer.rig.pose import load_ga_scene_motion_pose
+from emma.algorithms.morphing.optimizer.views.cameras import (
+    build_minicam_from_saved_json, iter_ga_scene_cameras_all_splits,
+    parse_ga_scene_camera_id, parse_ga_scene_timestep, pick_reference_scene_camera,
+)
+from emma.algorithms.morphing.optimizer.views.targets import load_rgb_tensor_resized
 
 
 def build_ga_scene_multiview_items(scene, args):
@@ -113,44 +106,3 @@ def build_ga_scene_multiview_items(scene, args):
         f"front_gt={front_gt_path or 'scene image'}"
     )
     return mv_items, selected_timestep
-
-
-DEPENDENCY_NAMES = (
-    "os",
-    "parse_index_set",
-    "iter_ga_scene_cameras_all_splits",
-    "parse_ga_scene_camera_id",
-    "parse_ga_scene_timestep",
-    "load_ga_scene_motion_pose",
-    "pick_reference_scene_camera",
-    "build_minicam_from_saved_json",
-    "load_rgb_tensor_resized",
-)
-
-
-def install_canonical_multiview(detached: ModuleType) -> None:
-    original = detached.build_ga_scene_multiview_items
-    dependencies = {
-        name: original.__globals__[name] for name in DEPENDENCY_NAMES
-    }
-    for name, value in dependencies.items():
-        globals()[name] = value
-    checks = {
-        name: build_ga_scene_multiview_items.__globals__[name] is value
-        for name, value in dependencies.items()
-    }
-    if not all(checks.values()):
-        raise MapMultiviewReuseError(
-            f"canonical multiview dependency mismatch: {checks}"
-        )
-    detached.build_ga_scene_multiview_items = build_ga_scene_multiview_items
-    if detached.build_ga_scene_multiview_items is not build_ga_scene_multiview_items:
-        raise MapMultiviewReuseError("canonical multiview identity mismatch")
-
-
-__all__ = [
-    "DEPENDENCY_NAMES",
-    "MapMultiviewReuseError",
-    "build_ga_scene_multiview_items",
-    "install_canonical_multiview",
-]

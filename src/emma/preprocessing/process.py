@@ -9,7 +9,7 @@ import subprocess
 from tempfile import gettempdir
 from typing import Any, Mapping, Sequence
 
-from emma.optimization.paper_recipe import FULL_V11_RECIPE
+from emma.optimization.paper_recipe import PAPER_SETTINGS
 from emma.paths import (
     EMMA_RESOURCE_ROOT,
     EMMS_CACHE_ROOT,
@@ -22,6 +22,7 @@ from emma.runtime.preprocess_assets import PreprocessAssets
 from emma.runtime.captured_environment import CapturedEnvironment
 from emma.runtime.seeded_python import seeded_argv
 from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME, scientific_pythonpath
+from emma.runtime.integrity import sha256_file as _sha256
 
 
 PYTHON = EMMS_FINAL_PREFIX / "bin" / "python"
@@ -44,14 +45,6 @@ class PreprocessProcessError(RuntimeError):
         self.stage_id = stage_id
         self.log = log
         self.returncode = returncode
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(4 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _worker_tmp() -> Path:
@@ -98,7 +91,7 @@ def build_environment(
         "PYTHONPATH": pythonpath,
         "PYTHONNOUSERSITE": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
-        "PYTHONHASHSEED": str(FULL_V11_RECIPE.random_seed),
+        "PYTHONHASHSEED": str(PAPER_SETTINGS.random_seed),
         "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD": "1",
         "CUDA_VISIBLE_DEVICES": str(gpu),
         "HF_HUB_OFFLINE": "1",
@@ -114,7 +107,7 @@ def build_environment(
         "EMMS_STAR_PREDICTOR": str(assets.star_predictor),
         "EMMS_STAR_MODEL": str(assets.star_model),
         "EMMS_STAR_WORK_ROOT": str(cache / "star"),
-        "EMMS_RANDOM_SEED": str(FULL_V11_RECIPE.random_seed),
+        "EMMS_RANDOM_SEED": str(PAPER_SETTINGS.random_seed),
         "TORCH_HOME": str(assets.dsine_encoder_checkpoint.parents[2]),
         "TORCH_EXTENSIONS_DIR": str(extension_cache),
     }

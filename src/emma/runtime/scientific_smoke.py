@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import subprocess
@@ -15,9 +14,7 @@ from emma.paths import (
     EMMS_CACHE_ROOT,
     EMMS_DATA_ROOT,
     EMMS_FINAL_PREFIX,
-    EMMS_RUNTIME_ROOT,
     EMMS_SOURCE_ROOT,
-    EMMS_STAGING_ROOT,
     EMMS_UNIFIED_V5_CANDIDATE_PREFIX,
     NETWORK_PREFIX,
 )
@@ -27,24 +24,16 @@ from emma.runtime.dependency_lock import (
     verify_scientific_dependencies,
 )
 from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import sha256_file as _sha256
 
 SCIENTIFIC_DEPENDENCIES = resolve_scientific_dependencies()
 SCIENTIFIC_RUNTIME = SCIENTIFIC_DEPENDENCIES.scientific_runtime
-GA_ANALYSIS_RUNTIME = SCIENTIFIC_DEPENDENCIES.analysis_runtime
 SMOKE_ROOT = EMMS_DATA_ROOT / "runtime" / "smoke-receipts" / "unified-v5"
 SMOKE_LOG_ROOT = EMMS_DATA_ROOT / "staging" / "environment-v5" / "smoke-logs"
 
 
 class ScientificSmokeError(RuntimeError):
     """Raised when the unified scientific runtime cannot execute safely."""
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(4 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def scientific_pythonpath() -> str:
@@ -55,7 +44,6 @@ def scientific_pythonpath() -> str:
     roots = (
         EMMS_SOURCE_ROOT / "src",
         dependencies.scientific_runtime,
-        dependencies.analysis_runtime,
         dependencies.gaussian_avatar_editor,
         dependencies.vhap,
     )
@@ -230,10 +218,9 @@ def main() -> int:
     )
     distances = knn_points(source, target, K=1).dists.cpu().tolist()
 
-    import ems4d.analysis.build_front_hair_overlap  # noqa: F401
-    import ems4d.analysis.render_route_maps  # noqa: F401
-    import ems4d.gpt.style_frontal_flux2  # noqa: F401
-    import ems4d.optimization.run  # noqa: F401
+    import emma.algorithms.editability.routes.build  # noqa: F401
+    import emma.algorithms.editability.target.hair  # noqa: F401
+    import emma.preprocessing.texture_completion  # noqa: F401
     import vhap.model.flame  # noqa: F401
     import vhap.model.tracker  # noqa: F401
 

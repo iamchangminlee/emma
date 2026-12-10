@@ -6,29 +6,23 @@ import argparse
 import json
 import pickle
 import shutil
-import sys
 from argparse import ArgumentParser
 from collections import Counter
 from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 import torch
 
-from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
 
-MASKS = Path(".")
-DEFAULT_CKPT = Path(".")
-SOURCE_PATH = ""
-LABEL_SPECS = ()
-OUTPUT_ROOT = Path(".")
-ModelParams = None
-OptimizationParams = None
-PipelineParams = None
-FlameGaussianModel = None
-Scene = None
-load_checkpoint = None
-load_human_ga_mesh = None
+from arguments import ModelParams, OptimizationParams, PipelineParams
+from ems4d.analysis.mesh_reliability import LABEL_SPECS
+from scene import FlameGaussianModel, Scene
+
+from emma.algorithms.morphing.optimizer.rig.checkpoint import load_checkpoint
+from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME
+
+MASKS = SCIENTIFIC_RUNTIME / "third_party/GaussianAvatar-Editor/flame_model/assets/flame/FLAME_masks.pkl"
+
 
 EDIT_FACE_LABELS = [
     "left_ear",
@@ -116,15 +110,15 @@ def load_binding(checkpoint: Path) -> np.ndarray:
 
 
 
-def load_human_ga_mesh_zero(checkpoint: Path, source_path: str, vhap_param: Path | None = None) -> tuple[np.ndarray, np.ndarray]:
+def load_human_ga_mesh_zero(checkpoint: Path, source_path: str, vhap_param: Path | None = None, *, work_dir: Path) -> tuple[np.ndarray, np.ndarray]:
     parser = ArgumentParser()
     lp = ModelParams(parser)
     op = OptimizationParams(parser)
-    pp = PipelineParams(parser)
+    PipelineParams(parser)
     suffix = 'shape_static' if vhap_param is not None else 'zero'
     argv = [
         '--source_path', source_path,
-        '--model_path', str(OUTPUT_ROOT / 'tmp' / f'build_base_routes_{suffix}'),
+        '--model_path', str(work_dir / f'build_base_routes_{suffix}'),
         '--white_background',
         '--eval',
         '--bind_to_mesh',
@@ -190,8 +184,8 @@ def main() -> None:
     ap.add_argument('--vhap-param', default='', help='If set, compute target deformation from GA bound mesh with only VHAP shape/static_offset copied.')
     ap.add_argument('--material-dir', required=True)
     ap.add_argument('--out-dir', required=True)
-    ap.add_argument('--checkpoint', default=str(DEFAULT_CKPT))
-    ap.add_argument('--source-path', default=SOURCE_PATH, help='GA source dataset/export path used for cameras and source mesh metadata.')
+    ap.add_argument('--checkpoint', required=True)
+    ap.add_argument('--source-path', required=True, help='GA source dataset/export path used for cameras and source mesh metadata.')
     ap.add_argument('--human-mesh-space', default='t0', choices=['t0', 'zero'], help='Mesh space used for source-target deformation. Use zero for canonicalized target OBJs.')
     ap.add_argument('--tgt-app-min', type=float, default=0.55)
     ap.add_argument('--mesh-rgb-min', dest='tgt_app_min', type=float, help=argparse.SUPPRESS)
@@ -222,14 +216,13 @@ def main() -> None:
     if args.vhap_param:
         if args.human_mesh_space != 'zero':
             raise RuntimeError('--vhap-param requires --human-mesh-space zero so deformation is measured in the same neutral GA mesh space')
-        human_v, faces = load_human_ga_mesh_zero(Path(args.checkpoint), args.source_path, None)
-        target_v, obj_faces = load_human_ga_mesh_zero(Path(args.checkpoint), args.source_path, Path(args.vhap_param))
+        human_v, faces = load_human_ga_mesh_zero(Path(args.checkpoint), args.source_path, work_dir=out_dir)
+        target_v, obj_faces = load_human_ga_mesh_zero(Path(args.checkpoint), args.source_path, Path(args.vhap_param), work_dir=out_dir)
     else:
         target_v, obj_faces = parse_obj(Path(args.target_obj))
-        if args.human_mesh_space == 'zero':
-            human_v, faces = load_human_ga_mesh_zero(Path(args.checkpoint), args.source_path)
-        else:
-            human_v, faces = load_human_ga_mesh()
+        if args.human_mesh_space != 'zero':
+            raise ValueError("Source mesh space must be zero")
+        human_v, faces = load_human_ga_mesh_zero(Path(args.checkpoint), args.source_path, work_dir=out_dir)
     human_v = np.asarray(human_v, np.float64)
     target_v = np.asarray(target_v, np.float64)
     if human_v.shape != target_v.shape:
@@ -419,55 +412,5 @@ def main() -> None:
     print(json.dumps(summary, indent=2))
 
 
-class MapBaseRouteBackendError(RuntimeError):
-    """Raised when the base-route backend cannot bind exactly."""
-
-
-REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
-    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/tools/"
-    "build_base_routes.py"
-)
-FUNCTION_NAMES = (
-    "parse_obj",
-    "robust01",
-    "load_mask_dict",
-    "face_labels",
-    "stats",
-    "load_binding",
-    "load_human_ga_mesh_zero",
-    "load_material",
-    "main",
-)
-
-
-def run(argv: Sequence[str] | None = None) -> int:
-    from emma.algorithms.editability.adapters.stage import (
-        install_exact_stage,
-        load_reference_stage,
-        run_stage,
-    )
-
-    native_stage = sys.modules[__name__]
-    detached, reference_path, stage_argv = load_reference_stage(
-        argv, REFERENCE_SCRIPT, "_emms_detached_base_route", MapBaseRouteBackendError,
-    )
-    dependency_names = (
-        "argparse", "json", "pickle", "shutil", "ArgumentParser", "Counter", "Path", "np",
-        "torch", "MASKS", "DEFAULT_CKPT", "SOURCE_PATH", "EDIT_FACE_LABELS",
-        "SKIN_MATERIAL_IDS", "HAIR_MATERIAL_ID", "EYE_OR_BROW_MATERIAL_ID",
-        "TEETH_MATERIAL_ID", "INNER_LIP_FINE_ID", "SOURCE_HAIR_RGB_WEIGHT",
-        "INNER_LIP_RGB_WEIGHT", "TEETH_RGB_WEIGHT", "SOURCE_ALPHA_WEIGHT", "LABEL_SPECS",
-        "OUTPUT_ROOT", "ModelParams", "OptimizationParams", "PipelineParams",
-        "FlameGaussianModel", "Scene", "load_checkpoint", "load_human_ga_mesh",
-    )
-    functions = install_exact_stage(
-        native=native_stage,
-        detached=detached,
-        function_names=FUNCTION_NAMES,
-        dependency_names=dependency_names,
-        error_type=MapBaseRouteBackendError,
-    )
-    return run_stage(functions["main"], reference_path, stage_argv)
-
 if __name__ == "__main__":
-    raise SystemExit(run())
+    main()

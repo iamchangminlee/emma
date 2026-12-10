@@ -2,15 +2,10 @@
 
 from __future__ import annotations
 
-import inspect
 import math
 
 import numpy as np
 import torch
-
-
-class MapMeshDepthRasterError(RuntimeError):
-    """Raised when the mesh-depth helpers cannot be installed exactly."""
 
 
 @torch.no_grad()
@@ -93,45 +88,3 @@ def rasterize_mesh_depth_cpu(verts, faces, cam, near=1e-6):
         patch[update] = depth[update]
 
     return zbuf
-
-
-def install_mesh_depth_raster(detached) -> None:
-    """Install the camera and depth helpers into a detached mesh stage."""
-
-    global math, np, torch
-    reference_globals = inspect.unwrap(
-        detached.cpu_camera_from_minicam
-    ).__globals__
-    # Some scientific-runtime revisions re-export this helper from another
-    # module, so its global namespace need not own all three modules.  The
-    # native implementation already imports the same process-wide modules;
-    # only adopt an explicitly supplied reference binding when one exists.
-    math = reference_globals.get("math", math)
-    np = reference_globals.get("np", np)
-    torch = reference_globals.get("torch", torch)
-
-    camera_globals = inspect.unwrap(cpu_camera_from_minicam).__globals__
-    raster_globals = inspect.unwrap(rasterize_mesh_depth_cpu).__globals__
-    if camera_globals["get_c2w_from_wv"] is not get_c2w_from_wv:
-        raise MapMeshDepthRasterError("camera helper identity mismatch")
-    if raster_globals["project_vertices_cpu"] is not project_vertices_cpu:
-        raise MapMeshDepthRasterError("raster helper identity mismatch")
-
-    reference_globals["get_c2w_from_wv"] = get_c2w_from_wv
-    reference_globals["project_vertices_cpu"] = project_vertices_cpu
-    detached.cpu_camera_from_minicam = cpu_camera_from_minicam
-    detached.rasterize_mesh_depth_cpu = rasterize_mesh_depth_cpu
-    if detached.cpu_camera_from_minicam is not cpu_camera_from_minicam:
-        raise MapMeshDepthRasterError("camera function identity mismatch")
-    if detached.rasterize_mesh_depth_cpu is not rasterize_mesh_depth_cpu:
-        raise MapMeshDepthRasterError("raster function identity mismatch")
-
-
-__all__ = [
-    "MapMeshDepthRasterError",
-    "cpu_camera_from_minicam",
-    "get_c2w_from_wv",
-    "project_vertices_cpu",
-    "rasterize_mesh_depth_cpu",
-    "install_mesh_depth_raster",
-]

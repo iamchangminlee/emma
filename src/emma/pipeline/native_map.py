@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import subprocess
@@ -10,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from emma.optimization.paper_recipe import FULL_V11_RECIPE, execution_cache_run_id
+from emma.optimization.paper_recipe import PAPER_SETTINGS, execution_cache_run_id
 from emma.paths import (
     EMMA_RESOURCE_ROOT,
     EMMS_CACHE_ROOT,
@@ -25,17 +24,16 @@ from emma.pipeline.candidate_case import (
     prepared_record_paths,
 )
 from emma.pipeline.native_map_commands import (
-    ROUTE_QA_MAPS,
     NativeMapCommandContext,
     NativeMapInputs,
     NativeMapLayout,
     initial_map_commands,
-    native_map_override_records,
     remaining_map_commands,
 )
 from emma.runtime.integrity import fingerprint
 from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME, scientific_pythonpath
 from emma.runtime.seeded_python import seeded_argv
+from emma.runtime.integrity import sha256_file as _sha256
 
 GA_ROOT = SCIENTIFIC_RUNTIME / "third_party" / "GaussianAvatar-Editor"
 PYTHON = EMMS_FINAL_PREFIX / "bin" / "python"
@@ -44,14 +42,6 @@ ENVIRONMENT_RUNTIME = PYTHON.resolve().parents[1]
 
 class NativeMapError(RuntimeError):
     """Raised when the Python-native map orchestration fails closed."""
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(4 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _load_preprocess_manifest(path: Path) -> dict[str, Any]:
@@ -149,7 +139,7 @@ def _environment(*, run_id: str, gpu: int) -> dict[str, str]:
         "EMMA_RESOURCE_ROOT": str(EMMA_RESOURCE_ROOT),
         "PYTHONPATH": pythonpath,
         "PYTHONNOUSERSITE": "1",
-        "PYTHONHASHSEED": str(FULL_V11_RECIPE.random_seed),
+        "PYTHONHASHSEED": str(PAPER_SETTINGS.random_seed),
         "PYTHONDONTWRITEBYTECODE": "1",
         "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD": "1",
         "CUDA_VISIBLE_DEVICES": str(gpu),
@@ -170,7 +160,7 @@ def _run(
 ) -> dict[str, Any]:
     log = log_root / f"{stage_id}.log"
     command = [str(value) for value in argv]
-    effective = [*NETWORK_PREFIX, *seeded_argv(command, FULL_V11_RECIPE.random_seed)]
+    effective = [*NETWORK_PREFIX, *seeded_argv(command, PAPER_SETTINGS.random_seed)]
     print(f"[EMMA-MAP] stage={stage_id} status=running log={log}", flush=True)
     with log.open("xb") as stream:
         completed = subprocess.run(
@@ -307,12 +297,10 @@ def _build_command_context(
         route_distribution=plan.map_root / "route-distribution",
         route=plan.map_root / "route",
         target_hair=plan.map_root / "target-hair-overlap",
-        route_render=plan.map_root / "route-render",
     )
     return NativeMapCommandContext(
         style=case.style,
         python=PYTHON,
-        scientific_runtime=SCIENTIFIC_RUNTIME,
         inputs=inputs,
         layout=layout,
     )
@@ -378,7 +366,6 @@ def _manifest_payload(
     gaussian_count: int,
     command_context: NativeMapCommandContext,
     stage_records: list[dict[str, Any]],
-    native_overrides: dict[str, dict[str, Any]],
     output_records: list[dict[str, Any]],
 ) -> dict[str, Any]:
     layout = command_context.layout
@@ -404,7 +391,6 @@ def _manifest_payload(
             "route_distribution": str(layout.route_distribution),
             "route": str(layout.route),
             "target_hair": str(layout.target_hair),
-            "route_render": str(layout.route_render),
         },
         "recipe_constants": {
             "camera_ids": "0-15",
@@ -415,11 +401,9 @@ def _manifest_payload(
             "support_gamma": 0.75,
             "support_gain": 1.15,
             "hair_routing_mode": "normal",
-            "route_qa_maps": ROUTE_QA_MAPS,
             "add_splat_enabled": False,
         },
         "stages": stage_records,
-        "native_overrides": native_overrides,
         "outputs": output_records,
         "network_fallback": False,
         "legacy_paths_opened": 0,
@@ -448,7 +432,6 @@ def run_native_map(
     cache_run_id = execution_cache_run_id(run_id, recipe_id)
     if os.path.lexists(plan.map_root):
         raise NativeMapError(f"map root already exists: {plan.map_root}")
-    native_overrides = native_map_override_records()
 
     plan.map_root.mkdir(parents=True)
     log_root = plan.map_root / "_logs"
@@ -470,7 +453,6 @@ def run_native_map(
         gaussian_count=gaussian_count,
         command_context=command_context,
         stage_records=stage_records,
-        native_overrides=native_overrides,
         output_records=output_records,
     )
     _write_manifest(manifest, payload)

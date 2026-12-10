@@ -1,8 +1,10 @@
 """Build the Linux release's native extensions and patched sources from a reference installation."""
 import argparse
 import csv
-from fnmatch import fnmatchcase
 import gzip
+import hashlib
+import io
+import re
 import json
 from pathlib import Path
 import tarfile
@@ -17,26 +19,28 @@ EDITOR_INPUTS = {
     "mesh_renderer/__init__.py", "scene/flame_gaussian_model.py", "scene/gaussian_model.py", "utils/viewer_utils.py",
     "utils/graphics_utils.py", "utils/vector_ops.py", "utils/thmodel.py", "utils/loss_utils.py",
 }
-PAPER_ANALYSIS = (
-    "*gcd*", "*user_study*", "*supplementary*", "render_paper_*",
-    "make_pipeline_overview_*", "make_notation_aligned_pipeline_overview*",
-    "build_effective_preprocess_review_*", "clean_target_editability_map_splats",
-    "compare_headonly_render_sets", "compute_target_shape_severity_headonly",
-    "make_camera_conditioned_renderer_module",
-)
+EMMA_SOURCES = LOCKS / "ems4d-sources.txt"
 
 
-def is_research_script(path):
-    name = path.stem
-    if path.parts[0] in {"evaluation", "metrics"}:
-        return True
-    if path.suffix != ".py":
-        return False
-    return "ablation" in name or (
-        name.startswith("build_") and name.endswith("_review")
-    ) or (
-        path.parts[0] == "analysis" and any(fnmatchcase(name, pattern) for pattern in PAPER_ANALYSIS)
-    )
+def public_source(name, content):
+    """Remove lab-only paths from retained preprocessing helpers."""
+    if name.endswith(".py") and "/ems4d/tools/" in name:
+        source = content.decode()
+        file = Path(name).name
+        if file == "distill_mesh_texture.py" and "DEFAULT_SOURCE_PATH =" in source:
+            start = source.index("DEFAULT_SOURCE_PATH =")
+            end = source.index("DEFAULT_TARGET_DIR", start)
+            source = source[:start] + source[end:]
+            source = re.sub(r"default=DEFAULT_(SOURCE_PATH|CHECKPOINT|ALIGNED_OBJ)", "required=True", source)
+        if file == "render_shape_static_check.py":
+            source = re.sub(r"^(SOURCE_PATH|CHECKPOINT|DEFAULT_TEXTURE_OBJ)=.*\n", "", source, flags=re.M)
+            source = re.sub(r"default=(SOURCE_PATH|CHECKPOINT|DEFAULT_TEXTURE_OBJ)", "required=True", source)
+        if file == "vhap_front_render.py" and "VHAP_ROOT =" in source:
+            start = source.index("VHAP_ROOT =")
+            end = source.index("from vhap.util.render_nvdiffrast", start)
+            source = (source[:start] + source[end:]).replace("import sys\n", "")
+        return source.encode()
+    return content
 
 
 def build(root, output, ga_rasterizer):
@@ -71,8 +75,6 @@ def build(root, output, ga_rasterizer):
             if not file.is_file():
                 continue
             rel = relative.as_posix()
-            if path == science / "ems4d" and is_research_script(relative):
-                continue
             if rel == "vhap/img_preprocess_video.py":
                 continue  # Unused lab video utility with private background paths.
             if path == ga and rel in EDITOR_INPUTS:
@@ -84,7 +86,9 @@ def build(root, output, ga_rasterizer):
             elif file.suffix in {".py", ".cpp", ".cu", ".cuh", ".h", ".inl", ".hpp"} or file.name.startswith(("LICENSE", "COPYING")):
                 add(file)
 
-    sources(science / "ems4d")
+    emma_sources = EMMA_SOURCES.read_text().splitlines()
+    for relative in emma_sources:
+        add(science / relative)
     sources(ga)
     sources(science / "third_party/VHAP")
     for project in ("diff-gaussian-rasterization", "nvdiffrast"):
@@ -101,7 +105,7 @@ def build(root, output, ga_rasterizer):
         add(notice, Path("notices/LICENSES") / notice.name)
 
     sources(vhap)
-    for name in ("ga-analysis-runtime-*", "geffnet-*", "nvdiffrast-v0.3.3-vhap-*"):
+    for name in ("geffnet-*", "nvdiffrast-v0.3.3-vhap-*"):
         sources(next(deps.glob(name)))
     # Only executable sources, model configuration and notices from preprocessing.
     for f in sorted(target.rglob("*")):
@@ -156,20 +160,39 @@ def build(root, output, ga_rasterizer):
 
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists(): raise FileExistsError(output)
+    emma_digests = {}
     with TemporaryDirectory(dir=output.parent) as tmp:
         archive = Path(tmp) / output.name
-        with archive.open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0, compresslevel=3) as gz, tarfile.open(fileobj=gz, mode="w|") as tar:
+        with archive.open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0, compresslevel=9) as gz, tarfile.open(fileobj=gz, mode="w|") as tar:
             for key, path in sorted(software.items()):
                 info = tarfile.TarInfo(key)
-                info.size = path.stat().st_size
                 info.mode = 0o755 if path.stat().st_mode & 0o111 else 0o644
-                with path.open("rb") as src: tar.addfile(info, src)
+                if path.is_relative_to(science / "ems4d"):
+                    relative = path.relative_to(science).as_posix()
+                    data = public_source(key, path.read_bytes())
+                    emma_digests[relative] = hashlib.sha256(data).hexdigest()
+                    info.size = len(data)
+                    tar.addfile(info, io.BytesIO(data))
+                else:
+                    info.size = path.stat().st_size
+                    with path.open("rb") as src:
+                        tar.addfile(info, src)
         archive.rename(output)
     result = dict(software_sha256=digest(output), software_files=len(software), models=list(models.values()),
                   star=dict(url="https://codeload.github.com/ShenhanQian/STAR/tar.gz/be3c8605efb03849c23093f12b9bb87908a7a4d6",
                             sha256="1f1c3e779efbb9a3825ef9b2bb8ba46f83b3d2bb44dc8a79adafdac94aa235c7", file="star-source.tar.gz",
                             destination=str((target / "models/star/root").relative_to(root)), files=star_files))
     (LOCKS / "resources.json").write_text(json.dumps(result, indent=2) + "\n")
+    lock = LOCKS.parent / "scientific-runtime-lock.json"
+    document = json.loads(lock.read_text())
+    document.pop("lock_sha256")
+    document["required_entrypoints"] = {
+        name: digest for name, digest in document["required_entrypoints"].items()
+        if not name.startswith("ems4d/")
+    } | emma_digests
+    payload = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    document["lock_sha256"] = hashlib.sha256(payload.encode()).hexdigest()
+    lock.write_text(json.dumps(document, indent=2) + "\n")
     print(f"{output}: {len(software)} software files, {len(models)} separate model inputs", flush=True)
 
 

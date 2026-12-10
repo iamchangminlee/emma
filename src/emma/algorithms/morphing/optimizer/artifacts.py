@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import ast
-import hashlib
 import json
 import os
 from dataclasses import asdict, dataclass
@@ -13,7 +11,7 @@ from typing import Any
 import numpy as np
 import torch
 
-from emma.algorithms.morphing.optimizer.command import RouteCoreStage
+from emma.algorithms.morphing.optimizer.command import RouteCoreStage, optimizer_settings
 from emma.optimization.process import GA_ROOT, sha256
 from emma.runtime.integrity import fingerprint
 
@@ -49,7 +47,6 @@ class _RouteCoreRecipeInventory:
     routes: dict[str, dict[str, Any]]
     prior: dict[str, dict[str, Any]]
     scientific_inputs: dict[str, dict[str, Any]]
-    command: list[str]
 
 
 def _collect_recipe_inventory(stage: RouteCoreStage) -> _RouteCoreRecipeInventory:
@@ -82,7 +79,6 @@ def _collect_recipe_inventory(stage: RouteCoreStage) -> _RouteCoreRecipeInventor
         routes=routes,
         prior=prior,
         scientific_inputs=scientific_inputs,
-        command=list(map(str, stage.command)),
     )
 
 
@@ -119,7 +115,7 @@ def _build_recipe_document(
 ) -> dict[str, Any]:
     inputs = stage.inputs
     return {
-        "schema_version": 63,
+        "schema_version": 64,
         "kind": "emms.native-routecore-recipe",
         "stage": stage.stage_name,
         "identity": inputs.identity,
@@ -150,17 +146,9 @@ def _build_recipe_document(
         "optimizer": {
             "path": str((GA_ROOT / "optimize_character.py").resolve()),
             "sha256": _cached_sha256(GA_ROOT / "optimize_character.py"),
-            "argv": inventory.command,
-            "argv_sha256": fingerprint(inventory.command),
+            "settings": optimizer_settings(inputs, stage.options),
         },
         "scientific_sources": _source_records(),
-        "rendered_animation_supervision": {
-            "active": False,
-            "reason": "optimizer argv contains --skip_animation",
-        },
-        "legacy_launcher_used": False,
-        "legacy_paths_opened": 0,
-        "network_fallback": False,
     }
 
 
@@ -168,14 +156,12 @@ def publish_routecore_recipe(stage: RouteCoreStage) -> dict[str, Any]:
     """Fail closed on consumed inputs, then seal the launch before execution."""
 
     inventory = _collect_recipe_inventory(stage)
-    if "--skip_animation" not in inventory.command:
-        raise RouteCoreArtifactError("RouteCore command enabled animation supervision")
     document = _build_recipe_document(stage, inventory)
     stage.inputs.model_path.mkdir(parents=True, exist_ok=False)
     destination = stage.inputs.model_path / "routecore_recipe.json"
     _write_exclusive(destination, document)
     return {
-        "operation": "native-routecore-recipe-v63",
+        "operation": "optimizer-stage-settings",
         "stage": stage.stage_name,
         "path": str(destination),
         "manifest_payload_sha256": fingerprint(document),
@@ -216,38 +202,8 @@ def _cached_sha256(path: Path) -> str:
     return digest
 
 
-def _function_ast_sha256(path: Path, symbol: str) -> str:
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    matches = [
-        node
-        for node in tree.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        and node.name == symbol
-    ]
-    if len(matches) != 1:
-        raise RouteCoreArtifactError(
-            f"expected one top-level function {symbol!r} in {path}"
-        )
-    payload = ast.dump(matches[0], include_attributes=False).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
 
 
-def _function_closure_ast_sha256(path: Path, symbols: list[str]) -> str:
-    payload = "\n".join(
-        ast.dump(
-            next(
-                node
-                for node in ast.parse(
-                    path.read_text(encoding="utf-8"), filename=str(path)
-                ).body
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-                and node.name == symbol
-            ),
-            include_attributes=False,
-        )
-        for symbol in symbols
-    )
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def _checkpoint_count(path: Path) -> int:

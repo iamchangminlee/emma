@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Sequence
 
 import numpy as np
 import torch
 import torch.nn.functional as F
-from PIL import Image, ImageDraw
+from PIL import Image
 
-from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
+
+
+from emma.algorithms.editability.cameras import build_ga_scene_multiview_items
+from emma.rendering.model import load_gaussian_model
+from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME
 
 
 def load_binding(checkpoint: Path) -> np.ndarray:
@@ -75,21 +77,6 @@ def cam_id_from_name(cam, fallback: int) -> int:
         return int(name.rsplit('_', 1)[-1])
     except Exception:
         return int(fallback)
-
-
-def make_contact_sheet(tiles: list[Image.Image], labels: list[str], out_path: Path, cols: int = 4) -> None:
-    if not tiles:
-        return
-    w, h = tiles[0].size
-    rows = int(np.ceil(len(tiles) / float(cols)))
-    canvas = Image.new('RGB', (cols * w, rows * (h + 24)), (255, 255, 255))
-    draw = ImageDraw.Draw(canvas)
-    for i, tile in enumerate(tiles):
-        x = (i % cols) * w
-        y = (i // cols) * (h + 24)
-        draw.text((x + 5, y + 5), labels[i], fill=(0, 0, 0))
-        canvas.paste(tile.convert('RGB'), (x, y + 24))
-    canvas.save(out_path)
 
 
 def detect_front_hair(rgb: np.ndarray) -> np.ndarray:
@@ -181,7 +168,7 @@ def resolve_parser_model(model: str) -> str:
     if path.exists():
         return str(path)
     if model == "jonathandinu/face-parsing":
-        snap_root = EMS4D_ROOT / "assets/hf_cache/hub/models--jonathandinu--face-parsing/snapshots"
+        snap_root = SCIENTIFIC_RUNTIME / "assets/hf_cache/hub/models--jonathandinu--face-parsing/snapshots"
         if snap_root.exists():
             snaps = sorted(p for p in snap_root.iterdir() if p.is_dir())
             if snaps:
@@ -317,41 +304,6 @@ def iou_with_alpha(face_id: np.ndarray, alpha_path: Path | None) -> float:
     return inter / max(union, 1.0)
 
 
-def color_overlay(rgb: np.ndarray, mask: np.ndarray, color: tuple[float, float, float], alpha: float = 0.55) -> Image.Image:
-    out = rgb.copy()
-    out[mask] = out[mask] * (1 - alpha) + np.asarray(color, np.float32) * alpha
-    return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
-
-
-
-def colorize_parser_label(label: np.ndarray, id2label: dict[int, str]) -> Image.Image:
-    palette = {
-        "background": (255, 255, 255),
-        "skin": (244, 105, 66),
-        "nose": (255, 170, 70),
-        "eye_g": (120, 120, 120),
-        "l_eye": (80, 170, 255),
-        "r_eye": (80, 170, 255),
-        "l_brow": (90, 65, 40),
-        "r_brow": (90, 65, 40),
-        "l_ear": (230, 100, 120),
-        "r_ear": (230, 100, 120),
-        "mouth": (200, 30, 120),
-        "u_lip": (230, 60, 145),
-        "l_lip": (230, 60, 145),
-        "hair": (35, 65, 185),
-        "hat": (100, 100, 180),
-        "ear_r": (210, 120, 60),
-        "neck_l": (180, 170, 85),
-        "neck": (160, 210, 80),
-        "cloth": (120, 120, 220),
-    }
-    out = np.zeros((*label.shape, 3), dtype=np.uint8) + 255
-    for idx, name in id2label.items():
-        out[label == idx] = palette.get(name, ((idx * 53) % 255, (idx * 97) % 255, (idx * 151) % 255))
-    return Image.fromarray(out, "RGB")
-
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--checkpoint', required=True)
@@ -372,7 +324,7 @@ def main() -> None:
     ap.add_argument('--parser-device', default='cuda')
     ap.add_argument('--parser-max-side', type=int, default=1024)
     ap.add_argument('--parser-local-files-only', action='store_true')
-    ap.add_argument('--source_path', default='data/cluster/ikarus/sqian/project/dynamic-head-avatars/code/multi-view-head-tracker/export/306_EMO-1_v16_DS2-0.5x_lmkSTAR_teethV3_SMOOTH_offsetS_whiteBg_maskBelowLine')
+    ap.add_argument('--source_path', required=True)
     args = ap.parse_args()
 
     out = Path(args.out_dir)
@@ -433,20 +385,9 @@ def main() -> None:
     face_view_hits = np.zeros((num_faces,), np.float32)
     face_view_visible = np.zeros((num_faces,), np.float32)
 
-    view_hair_tiles: list[Image.Image] = []
-    view_reproject_tiles: list[Image.Image] = []
-    view_score_tiles: list[Image.Image] = []
-    view_labels: list[str] = []
     parser_component_stats_by_view: dict[str, dict[str, int]] = {}
     projection_ious: dict[str, dict[str, float]] = {}
     best_projection_by_view: dict[str, str] = {}
-    first_rgb: np.ndarray | None = None
-    first_hair_mask: np.ndarray | None = None
-    first_parser_label: np.ndarray | None = None
-    first_parser_raw_hair: np.ndarray | None = None
-
-    mask_dir = out / 'view_masks'
-    mask_dir.mkdir(parents=True, exist_ok=True)
     for cam_id in camera_ids:
         cam = cam_by_id[int(cam_id)]
         if int(cam_id) == int(args.front_id):
@@ -460,7 +401,7 @@ def main() -> None:
         rgb = np.asarray(Image.open(img_path).convert('RGB'), np.float32) / 255.0
         if args.hair_detect_mode == 'parser':
             processor, parser_model, id2label = parser_bundle
-            hair_mask, parser_label, parser_raw_hair, component_stats = detect_hair_parser_loaded(
+            hair_mask, _, _, component_stats = detect_hair_parser_loaded(
                 rgb,
                 processor,
                 parser_model,
@@ -469,18 +410,8 @@ def main() -> None:
                 int(args.parser_max_side),
             )
             parser_component_stats_by_view[str(cam_id)] = component_stats
-            if first_parser_label is None:
-                first_parser_label = parser_label
-                first_parser_raw_hair = parser_raw_hair
         else:
             hair_mask = detect_front_hair(rgb)
-            parser_label = None
-            parser_raw_hair = None
-            component_stats = {}
-        if first_rgb is None:
-            first_rgb = rgb
-            first_hair_mask = hair_mask
-
         alpha_path = None
         if mesh_render_dir is not None:
             p = mesh_render_dir / '_mesh_alpha' / f'00000_{int(cam_id):02d}.png'
@@ -513,20 +444,6 @@ def main() -> None:
         face_view_hits += view_hair.astype(np.float32)
         face_view_visible += (total > 0).astype(np.float32)
 
-        hair_faces_img = np.zeros(valid.shape, np.float32)
-        hair_faces_img[valid] = view_hair[face_id[valid]].astype(np.float32)
-        score_img = np.zeros(valid.shape, np.float32)
-        score_img[valid] = np.clip(view_score[face_id[valid]], 0, 1)
-        view_hair_tiles.append(color_overlay(rgb, hair_mask, (1, 0, 0)))
-        view_reproject_tiles.append(color_overlay(rgb, hair_faces_img > 0.5, (0, 1, 0)))
-        view_score_tiles.append(Image.fromarray((score_img * 255).astype(np.uint8), 'L').convert('RGB'))
-        view_labels.append(f'cam {int(cam_id):02d}')
-        Image.fromarray((hair_mask.astype(np.uint8) * 255), 'L').save(mask_dir / f'target_hair_detect_mask_{int(cam_id):02d}.png')
-        Image.fromarray((hair_faces_img.astype(np.uint8) * 255), 'L').save(mask_dir / f'target_hair_reproject_faces_{int(cam_id):02d}.png')
-        if parser_label is not None:
-            Image.fromarray(parser_label, 'L').save(mask_dir / f'target_parser_label_ids_{int(cam_id):02d}.png')
-            colorize_parser_label(parser_label, parser_id2label).save(mask_dir / f'target_parser_labels_color_{int(cam_id):02d}.png')
-
     face_hair = face_score >= float(args.face_hair_threshold)
     binding = load_binding(Path(args.checkpoint))
     gaussian_target_hair = np.zeros((binding.shape[0],), np.float32)
@@ -544,49 +461,6 @@ def main() -> None:
     np.save(out / 'gaussian_target_hair_mesh_overlap.npy', gaussian_target_hair.astype(np.float32))
     np.save(out / 'gaussian_target_mesh_visible.npy', gaussian_target_visible.astype(np.float32))
     np.save(out / 'gaussian_target_hair_mesh_score.npy', gaussian_face_hair_score.astype(np.float32))
-    # Compatibility copies for older diagnostics. New code should use target_* names.
-    np.save(out / 'gaussian_front_hair_mesh_overlap.npy', gaussian_target_hair.astype(np.float32))
-    np.save(out / 'gaussian_front_mesh_visible.npy', gaussian_target_visible.astype(np.float32))
-    np.save(out / 'gaussian_front_hair_mesh_score.npy', gaussian_face_hair_score.astype(np.float32))
-    np.save(out / 'face_front_hair_score.npy', face_score.astype(np.float32))
-    np.save(out / 'face_front_hair_binary.npy', face_hair.astype(np.float32))
-    np.save(out / 'face_front_visible.npy', face_visible.astype(np.float32))
-
-    if first_hair_mask is None or first_rgb is None:
-        raise RuntimeError('No target hair evidence images were processed.')
-    Image.fromarray((first_hair_mask.astype(np.uint8) * 255), 'L').save(out / 'front_hair_detect_mask.png')
-    if first_parser_label is not None:
-        Image.fromarray(first_parser_label, 'L').save(out / 'front_parser_label_ids.png')
-        colorize_parser_label(first_parser_label, parser_id2label).save(out / 'front_parser_labels_color.png')
-        (out / 'front_parser_labels.json').write_text(json.dumps(parser_id2label, indent=2, ensure_ascii=False) + '\n')
-    if first_parser_raw_hair is not None:
-        Image.fromarray((first_parser_raw_hair.astype(np.uint8) * 255), 'L').save(out / 'front_parser_raw_hair_mask.png')
-
-    # Visual panels.
-    make_contact_sheet(view_hair_tiles, view_labels, out / 'target_hair_detect_multiview_panel.png')
-    make_contact_sheet(view_reproject_tiles, view_labels, out / 'target_hair_reprojected_multiview_panel.png')
-    make_contact_sheet(view_score_tiles, view_labels, out / 'target_hair_face_score_multiview_panel.png')
-
-    rgb = first_rgb
-    h, w = rgb.shape[:2]
-    cam0 = int(camera_ids[0])
-    first_reproj = view_reproject_tiles[0] if view_reproject_tiles else Image.fromarray((rgb * 255).astype(np.uint8))
-    first_score = view_score_tiles[0] if view_score_tiles else Image.new('RGB', (w, h), (255, 255, 255))
-    tiles = [
-        (Image.fromarray((rgb * 255).astype(np.uint8)), f'view source cam {cam0:02d}'),
-        (color_overlay(rgb, first_hair_mask, (1, 0, 0)), '2D detected target hair'),
-        (first_reproj, 'target hair reprojected to mesh faces'),
-        (first_score, 'face hair overlap score'),
-    ]
-    canvas = Image.new('RGB', (2 * w, 2 * (h + 26)), (255, 255, 255))
-    draw = ImageDraw.Draw(canvas)
-    for i, (im, lab) in enumerate(tiles):
-        x = (i % 2) * w
-        y = (i // 2) * (h + 26)
-        draw.text((x + 5, y + 5), lab, fill=(0, 0, 0))
-        canvas.paste(im, (x, y + 26))
-    canvas.save(out / 'front_hair_mesh_binding_overlap_panel.png')
-    canvas.save(out / 'target_hair_mesh_binding_overlap_panel.png')
 
     meta = {
         'front_image': str(front),
@@ -611,78 +485,11 @@ def main() -> None:
         'target_visible_face_count': int(face_visible.sum()),
         'gaussian_target_hair_mesh_overlap_count': int((gaussian_target_hair > 0.5).sum()),
         'gaussian_target_mesh_visible_count': int((gaussian_target_visible > 0.5).sum()),
-        'panel': str(out / 'target_hair_mesh_binding_overlap_panel.png'),
-        'target_hair_detect_multiview_panel': str(out / 'target_hair_detect_multiview_panel.png'),
-        'target_hair_reprojected_multiview_panel': str(out / 'target_hair_reprojected_multiview_panel.png'),
         'gaussian_map': str(out / 'gaussian_target_hair_mesh_overlap.npy'),
     }
     (out / 'summary.json').write_text(json.dumps(meta, indent=2), encoding='utf-8')
     print(json.dumps(meta, indent=2))
 
 
-class MapTargetHairBackendError(RuntimeError):
-    """Raised when the target-hair backend cannot bind exactly."""
-
-
-REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
-    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/analysis/"
-    "build_front_hair_overlap.py"
-)
-STAGE_FUNCTION_NAMES = (
-    "load_binding",
-    "parse_range",
-    "apply_single_motion_npz",
-    "cam_id_from_name",
-    "make_contact_sheet",
-    "detect_front_hair",
-    "fit_max_side",
-    "largest_connected_component",
-    "resolve_parser_model",
-    "load_hair_parser",
-    "detect_hair_parser_loaded",
-    "detect_front_hair_parser",
-    "project_vertices",
-    "rasterize_face_ids",
-    "iou_with_alpha",
-    "color_overlay",
-    "colorize_parser_label",
-    "main",
-)
-
-
-def run(argv: Sequence[str] | None = None) -> int:
-    from emma.algorithms.editability.adapters.multiview import (
-        install_canonical_multiview,
-    )
-    from emma.algorithms.editability.adapters.multiview_dependencies import (
-        install_multiview_dependencies,
-    )
-    from emma.algorithms.editability.adapters.renderer import install_model_loader
-    from emma.algorithms.editability.adapters.stage import (
-        install_exact_stage,
-        load_reference_stage,
-        run_stage,
-    )
-
-    native_stage = sys.modules[__name__]
-    detached, reference_path, stage_argv = load_reference_stage(
-        argv, REFERENCE_SCRIPT, "_emms_detached_target_hair", MapTargetHairBackendError,
-    )
-    install_model_loader(detached)
-    install_multiview_dependencies(detached)
-    install_canonical_multiview(detached)
-    dependency_names = (
-        "argparse", "json", "SimpleNamespace", "Path", "np", "torch", "F", "Image",
-        "ImageDraw", "EMS4D_ROOT", "load_gaussian_model", "build_ga_scene_multiview_items",
-    )
-    install_exact_stage(
-        native=native_stage,
-        detached=detached,
-        function_names=STAGE_FUNCTION_NAMES,
-        dependency_names=dependency_names,
-        error_type=MapTargetHairBackendError,
-    )
-    return run_stage(detached.main, reference_path, stage_argv)
-
 if __name__ == "__main__":
-    raise SystemExit(run())
+    main()

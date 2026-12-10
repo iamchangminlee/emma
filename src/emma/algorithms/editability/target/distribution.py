@@ -5,15 +5,15 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
-import sys
 from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 import torch
-from PIL import Image, ImageDraw
+from PIL import Image
 
-from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
+
+
+SH_C0 = 0.28209479177387814
 
 
 def sh2rgb(dc: np.ndarray) -> np.ndarray:
@@ -144,24 +144,6 @@ def weighted_stats(x: np.ndarray, w: np.ndarray) -> tuple[float, float]:
     return mean, max(var ** 0.5, 1e-6)
 
 
-def save_tone_panel(out: Path, front_rgb: np.ndarray, front_mask: np.ndarray, mesh_tone: np.ndarray, front_tone: np.ndarray, final_tone: np.ndarray) -> None:
-    h, w = front_mask.shape
-    overlay = front_rgb.copy()
-    overlay[front_mask] = overlay[front_mask] * 0.45 + np.array([1.0, 0.2, 0.1], np.float32) * 0.55
-    sw = 180
-    panel = Image.new("RGB", (w * 2 + sw, h), (255, 255, 255))
-    panel.paste(Image.fromarray((front_rgb * 255).astype(np.uint8)), (0, 0))
-    panel.paste(Image.fromarray((overlay * 255).astype(np.uint8)), (w, 0))
-    draw = ImageDraw.Draw(panel)
-    y = 16
-    for name, col in [("front", front_tone), ("mesh", mesh_tone), ("final", final_tone)]:
-        c = tuple((np.clip(col, 0, 1) * 255).astype(np.uint8).tolist())
-        draw.text((w * 2 + 8, y), name, fill=(0, 0, 0))
-        draw.rectangle((w * 2 + 8, y + 20, w * 2 + sw - 12, y + 58), fill=c, outline=(0, 0, 0))
-        y += 76
-    panel.save(out)
-
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--character", required=True)
@@ -170,7 +152,7 @@ def main() -> None:
     ap.add_argument("--front-image", required=True)
     ap.add_argument("--front-alpha", default="")
     ap.add_argument("--mesh-render-dir", required=True)
-    ap.add_argument("--human-checkpoint", default=str(DEFAULT_HUMAN_CKPT))
+    ap.add_argument("--human-checkpoint", required=True)
     ap.add_argument("--front-weight", type=float, default=0.70)
     ap.add_argument("--residual-luma-scale", type=float, default=0.20)
     ap.add_argument("--residual-chroma-scale", type=float, default=0.045)
@@ -242,7 +224,6 @@ def main() -> None:
     # Optimizer compatibility: material_tone_weight is now a real target-conditioned map.
     np.save(out / "gaussian_material_tone_weight.npy", target_w.astype(np.float32))
 
-    save_tone_panel(out / "character_conditioned_tone_probe.png", front_rgb, front_em, mesh_tone, front_tone, final_tone)
     meta = {
         "version": "generic_v32_character_conditioned_target_distribution_v1",
         "character": args.character,
@@ -268,54 +249,5 @@ def main() -> None:
     print(json.dumps(meta, indent=2))
 
 
-class MapTargetDistributionBackendError(RuntimeError):
-    """Raised when the target-distribution backend cannot bind exactly."""
-
-
-REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
-    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/analysis/"
-    "build_target_distribution.py"
-)
-FUNCTION_NAMES = (
-    "sh2rgb",
-    "load_features_dc",
-    "load_map",
-    "load_rgb_map",
-    "read_rgb",
-    "read_mask",
-    "fg_bbox",
-    "editable_pixel_mask",
-    "robust_stats",
-    "collect_mesh_tone",
-    "weighted_stats",
-    "save_tone_panel",
-    "main",
-)
-
-
-def run(argv: Sequence[str] | None = None) -> int:
-    from emma.algorithms.editability.adapters.stage import (
-        install_exact_stage,
-        load_reference_stage,
-        run_stage,
-    )
-
-    native_stage = sys.modules[__name__]
-    detached, reference_path, stage_argv = load_reference_stage(
-        argv, REFERENCE_SCRIPT, "_emms_detached_target_distribution", MapTargetDistributionBackendError,
-    )
-    dependency_names = (
-        "argparse", "json", "shutil", "Path", "np", "torch", "Image", "ImageDraw", "SH_C0",
-        "DEFAULT_HUMAN_CKPT",
-    )
-    functions = install_exact_stage(
-        native=native_stage,
-        detached=detached,
-        function_names=FUNCTION_NAMES,
-        dependency_names=dependency_names,
-        error_type=MapTargetDistributionBackendError,
-    )
-    return run_stage(functions["main"], reference_path, stage_argv)
-
 if __name__ == "__main__":
-    raise SystemExit(run())
+    main()

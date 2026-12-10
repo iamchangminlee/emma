@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import importlib
 from pathlib import Path, PurePosixPath
 import sys
@@ -13,18 +12,11 @@ from emma.runtime.dependency_lock import (
     DependencyLockError,
     verify_scientific_dependencies,
 )
+from emma.runtime.integrity import sha256_file as _sha256
 
 
 class GaussianAvatarAdapterError(RuntimeError):
     """Raised when an external GA module cannot be authenticated exactly."""
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(4 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _relative_module_paths(module_name: str) -> tuple[PurePosixPath, PurePosixPath]:

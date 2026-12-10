@@ -16,6 +16,7 @@ from emma.paths import (
     captured_path,
 )
 from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import sha256_file as _sha256
 
 LOCK_PATH = EMMS_SOURCE_ROOT / "environment" / "target-preprocess-assets-v1.json"
 ASSET_ROOT = EMMS_STAGING_ROOT / "assets"
@@ -44,14 +45,6 @@ class PreprocessAssets:
     flux2_model: Path
     vhap_flame: Path
     uv_masks: Path
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(4 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _tree_identity(root: Path) -> dict[str, int | str]:

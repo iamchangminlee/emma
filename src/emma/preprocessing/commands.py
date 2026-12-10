@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Sequence
 
 from emma.preprocessing.context import TargetPreprocessContext
 from emma.preprocessing.process import PYTHON
@@ -153,8 +152,7 @@ def render_check(
 ) -> list[str | Path]:
     recipe = context.recipe
     return script(
-        TOOLS / "front_setup.py",
-        "render-check",
+        TOOLS / "render_shape_static_check.py",
         "--checkpoint",
         context.inputs.source_checkpoint,
         "--source-path",
@@ -184,8 +182,7 @@ def render_check(
 
 def silhouette_align(context: TargetPreprocessContext) -> list[str | Path]:
     return script(
-        TOOLS / "front_setup.py",
-        "align",
+        TOOLS / "align_front_to_mesh.py",
         "--source-image",
         _vhap_export_front(context),
         "--mesh-alpha",
@@ -272,41 +269,6 @@ def landmark_align_saved_source(
     )
 
 
-def landmark_align_reference_target(
-    context: TargetPreprocessContext,
-    *,
-    reference_target_summary: Path,
-) -> list[str | Path]:
-    """Reproduce the EMS4D saved-source/reference-target recovery."""
-
-    return script(
-        TOOLS / "align_front_from_saved_and_reference_target_landmarks.py",
-        "--source-image",
-        context.paths.silhouette_align
-        / "front_style_synthfront_shape_static_aligned_headonly.png",
-        "--source-landmarks",
-        _vhap_saved_landmarks(context),
-        "--source-landmark-reference-image",
-        _vhap_landmark_reference(context),
-        "--source-prealign-summary",
-        context.paths.silhouette_align / "summary.json",
-        "--target-image",
-        context.paths.aligned_compare / "mesh_texture_render_00.png",
-        "--reference-target-summary",
-        reference_target_summary,
-        "--output-dir",
-        context.paths.landmark_align,
-        "--output-name",
-        "front_lmk_aligned_to_ga_mesh.png",
-        "--min-scale",
-        "0.75",
-        "--max-scale",
-        "1.25",
-        "--max-mean-error",
-        "15.0",
-        "--max-translation",
-        "120.0",
-    )
 
 
 def warp_depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
@@ -670,7 +632,10 @@ def flux2(
     steps = context.paths.final_steps
     return [
         python,
-        *(["-m", "emma.preprocessing.tools.flux_sequential"] if sequential_offload else [TOOLS / "flux2_refine_views.py"]),
+        "-m",
+        "emma.preprocessing.texture_completion",
+        "--offload",
+        "sequential" if sequential_offload else "model",
         "--input-dir",
         steps[6] / "overlay_input_views",
         "--output-dir",
@@ -680,7 +645,7 @@ def flux2(
         "--model-id",
         context.assets.flux2_model,
         "--seed",
-        str(recipe.flux2_seed(context.plan.case)),
+        str(recipe.flux2_default_seed),
         "--steps",
         str(recipe.flux2_steps),
         "--guidance-scale",
@@ -696,7 +661,7 @@ def flux2(
         "--prompt",
         recipe.prompt(context.plan.case),
         "--no-disable-mmap",
-        "--worker-load-lock-file",
+        "--load-lock",
         context.paths.root / "_locks" / "flux2_model_warmup_global.lock",
     ]
 

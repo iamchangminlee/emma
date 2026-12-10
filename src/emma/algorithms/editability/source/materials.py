@@ -7,7 +7,10 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from PIL import Image, ImageDraw
+from scene.flame_gaussian_model import FlameGaussianModel
+from utils.sh_utils import SH2RGB
+
+from emma.algorithms.editability.routes.build import load_human_ga_mesh_zero
 
 FINE_NAMES = [
     "eye_left",
@@ -62,12 +65,6 @@ def canonical_fine_face_labels(faces: np.ndarray) -> np.ndarray:
     return face_fine
 
 
-FINE_NAMES = [
-    "eye_left", "eye_right", "eyelid_left", "eyelid_right", "eye_center",
-    "lip_upper_outer", "lip_lower_outer", "lip_inner", "lips_main", "nose",
-    "forehead", "ear_left", "ear_right", "ear_center", "neck_upper",
-    "neck_lower", "neck_base", "neck", "scalp", "hair", "face_rest", "teeth",
-]
 MATERIAL_LABEL_MODE = "runtime_flame_fine_plus_teeth_v1"
 MATERIAL_NAMES = [
     "skin_face", "skin_neck", "skin_ear", "hair_like", "eye_preserve",
@@ -79,7 +76,7 @@ def build_material_labels(checkpoint: Path, source_path: str, material_dir: Path
     arrays = load_checkpoint_arrays(checkpoint)
     binding = arrays["binding"]
     rgb = arrays["rgb"]
-    _verts, faces = load_human_ga_mesh_zero(checkpoint, source_path, None)
+    _verts, faces = load_human_ga_mesh_zero(checkpoint, source_path, work_dir=material_dir)
     face_fine = canonical_fine_face_labels(faces)
     fine = np.full((binding.shape[0],), 20, np.int64)
     valid = (binding >= 0) & (binding < face_fine.shape[0])
@@ -93,16 +90,6 @@ def build_material_labels(checkpoint: Path, source_path: str, material_dir: Path
     np.save(material_dir / "gaussian_dc_rgb.npy", rgb.astype(np.float32))
     onehot = np.eye(len(MATERIAL_NAMES), dtype=np.float32)[np.clip(material, 0, len(MATERIAL_NAMES) - 1)]
     np.savez_compressed(material_dir / "gaussian_material_onehot.npz", onehot=onehot)
-    save_label_sheet(material_dir / "human_gaussian_material_label_sheet.png", fine, material, rgb)
-    save_label_sheet(material_dir / "material_label_row.png", fine, material, rgb)
-
-    material_palette = [
-        (189, 140, 120), (160, 120, 100), (205, 125, 95), (55, 42, 35), (80, 80, 150),
-        (170, 70, 85), (235, 220, 185), (80, 120, 160), (180, 180, 180),
-    ]
-    fine_palette = [(int((i * 67) % 255), int((i * 131) % 255), int((i * 191) % 255)) for i in range(len(FINE_NAMES))]
-    save_legend(material_dir / "material_label_legend.png", MATERIAL_NAMES, material_palette)
-    save_legend(material_dir / "fine_flame_label_legend.png", FINE_NAMES, fine_palette)
 
     summary = {
         "checkpoint": str(checkpoint),
@@ -118,135 +105,35 @@ def build_material_labels(checkpoint: Path, source_path: str, material_dir: Path
     return summary
 
 
-def save_label_sheet(out_path: Path, fine: np.ndarray, material: np.ndarray, rgb: np.ndarray) -> None:
-    def scalar_tile(arr: np.ndarray, palette: list[tuple[int, int, int]]) -> Image.Image:
-        arr = arr.reshape(-1).astype(np.int64)
-        side = int(np.ceil(np.sqrt(arr.size)))
-        img = np.zeros((side * side, 3), np.uint8) + 255
-        for i, v in enumerate(arr):
-            img[i] = palette[int(v) % len(palette)]
-        return Image.fromarray(img.reshape(side, side, 3), "RGB").resize((300, 300), Image.Resampling.NEAREST)
-
-    fine_palette = [
-        (230, 25, 75), (60, 180, 75), (255, 225, 25), (0, 130, 200), (245, 130, 48),
-        (145, 30, 180), (70, 240, 240), (240, 50, 230), (210, 245, 60), (250, 190, 190),
-        (0, 128, 128), (230, 190, 255), (170, 110, 40), (255, 250, 200), (128, 0, 0),
-        (170, 255, 195), (128, 128, 0), (255, 215, 180), (0, 0, 128), (128, 128, 128),
-        (255, 255, 255), (0, 0, 0),
-    ]
-    material_palette = [
-        (189, 140, 120), (160, 120, 100), (205, 125, 95), (55, 42, 35), (80, 80, 150),
-        (170, 70, 85), (235, 220, 185), (80, 120, 160), (180, 180, 180),
-    ]
-    rgb_img = np.clip(rgb.reshape(-1, 3), 0.0, 1.0)
-    side = int(np.ceil(np.sqrt(rgb_img.shape[0])))
-    rgb_canvas = np.ones((side * side, 3), np.float32)
-    rgb_canvas[: rgb_img.shape[0]] = rgb_img
-    rgb_tile = Image.fromarray((rgb_canvas.reshape(side, side, 3) * 255).astype(np.uint8), "RGB").resize((300, 300))
-
-    tiles = [("fine FLAME", scalar_tile(fine, fine_palette)), ("material", scalar_tile(material, material_palette)), ("source RGB", rgb_tile)]
-    canvas = Image.new("RGB", (300 * len(tiles), 330), "white")
-    draw = ImageDraw.Draw(canvas)
-    for i, (name, tile) in enumerate(tiles):
-        x = i * 300
-        draw.text((x + 6, 7), name, fill=(0, 0, 0))
-        canvas.paste(tile, (x, 30))
-    canvas.save(out_path)
-
-
-def save_legend(path: Path, names: list[str], colors: list[tuple[int, int, int]]) -> None:
-    row_h = 24
-    w = 360
-    h = row_h * len(names) + 8
-    img = Image.new("RGB", (w, h), "white")
-    draw = ImageDraw.Draw(img)
-    for i, name in enumerate(names):
-        y = 4 + i * row_h
-        color = colors[i % len(colors)]
-        draw.rectangle((8, y + 3, 28, y + 19), fill=color, outline=(0, 0, 0))
-        draw.text((36, y + 4), f"{i}: {name}", fill=(0, 0, 0))
-    img.save(path)
-
-
-def remap_material_labels_from_prune(
-    source_material_dir: Path,
-    prune_mask_path: Path,
-    checkpoint: Path,
-    source_path: str,
-    material_dir: Path,
-) -> dict:
-    """Build material labels for a pruned checkpoint by preserving original Gaussian order.
-
-    Cloth pruning removes arbitrary Gaussian rows from the source checkpoint.  The
-    material/fine-label assets are per-Gaussian arrays, so recomputing them from
-    a simplified mesh label helper can silently misalign labels.  When the
-    original full-label assets and the prune mask are available, the correct
-    operation is exactly the same row selection used by prune_checkpoint:
-    kept_labels = full_labels[~prune_mask].
-    """
-    arrays = load_checkpoint_arrays(checkpoint)
-    target_n = int(arrays["binding"].shape[0])
-    prune_mask = np.load(prune_mask_path).reshape(-1).astype(bool)
-    keep = ~prune_mask
-    if int(keep.sum()) != target_n:
-        raise RuntimeError(
-            f"Prune mask keep count {int(keep.sum())} does not match checkpoint Gaussian count {target_n}"
-        )
-
-    required = [
-        "gaussian_fine_flame_label.npy",
-        "gaussian_material_label.npy",
-        "gaussian_material_confidence.npy",
-        "gaussian_dc_rgb.npy",
-    ]
-    for name in required:
-        src = source_material_dir / name
-        if not src.exists():
-            raise FileNotFoundError(src)
-        arr = np.load(src)
-        if arr.shape[0] != prune_mask.shape[0]:
-            raise RuntimeError(f"{src} N={arr.shape[0]} does not match prune mask N={prune_mask.shape[0]}")
-
-    fine = np.load(source_material_dir / "gaussian_fine_flame_label.npy").reshape(-1).astype(np.int64)[keep]
-    material = np.load(source_material_dir / "gaussian_material_label.npy").reshape(-1).astype(np.int64)[keep]
-    confidence = np.load(source_material_dir / "gaussian_material_confidence.npy").reshape(-1).astype(np.float32)[keep]
-    rgb = np.load(source_material_dir / "gaussian_dc_rgb.npy").reshape(-1, 3).astype(np.float32)[keep]
-
-    material_dir.mkdir(parents=True, exist_ok=True)
-    np.save(material_dir / "gaussian_fine_flame_label.npy", fine.astype(np.int64))
-    np.save(material_dir / "gaussian_material_label.npy", material.astype(np.int64))
-    np.save(material_dir / "gaussian_material_confidence.npy", confidence.astype(np.float32))
-    np.save(material_dir / "gaussian_dc_rgb.npy", rgb.astype(np.float32))
-    onehot = np.eye(len(MATERIAL_NAMES), dtype=np.float32)[np.clip(material, 0, len(MATERIAL_NAMES) - 1)]
-    np.savez_compressed(material_dir / "gaussian_material_onehot.npz", onehot=onehot)
-    save_label_sheet(material_dir / "human_gaussian_material_label_sheet.png", fine, material, rgb)
-    save_label_sheet(material_dir / "material_label_row.png", fine, material, rgb)
-
-    material_palette = [
-        (189, 140, 120), (160, 120, 100), (205, 125, 95), (55, 42, 35), (80, 80, 150),
-        (170, 70, 85), (235, 220, 185), (80, 120, 160), (180, 180, 180),
-    ]
-    fine_palette = [(int((i * 67) % 255), int((i * 131) % 255), int((i * 191) % 255)) for i in range(len(FINE_NAMES))]
-    save_legend(material_dir / "material_label_legend.png", MATERIAL_NAMES, material_palette)
-    save_legend(material_dir / "fine_flame_label_legend.png", FINE_NAMES, fine_palette)
-
-    summary = {
-        "checkpoint": str(checkpoint),
-        "source_path": str(source_path),
-        "source_material_dir": str(source_material_dir),
-        "prune_mask": str(prune_mask_path),
-        "num_gaussians": int(target_n),
-        "full_num_gaussians": int(prune_mask.shape[0]),
-        "pruned_count": int(prune_mask.sum()),
-        "kept_count": int(keep.sum()),
-        "label_mode": MATERIAL_LABEL_MODE,
-        "fine_names": FINE_NAMES,
-        "material_names": MATERIAL_NAMES,
-        "material_counts": {MATERIAL_NAMES[i]: int((material == i).sum()) for i in range(len(MATERIAL_NAMES))},
-        "mode": "remapped_from_full_labels_with_prune_mask",
+def load_checkpoint_arrays(path: Path) -> dict[str, np.ndarray]:
+    params, iteration = torch.load(str(path), map_location="cpu")
+    xyz = params[1].detach().float().cpu().numpy().astype(np.float32)
+    fdc = params[2]
+    sh = fdc[:, 0, :] if fdc.ndim == 3 else fdc
+    rgb = SH2RGB(sh).detach().float().cpu().numpy().clip(0.0, 1.0).astype(np.float32)
+    opacity = torch.sigmoid(params[6]).detach().float().view(-1).cpu().numpy().clip(0.0, 1.0).astype(np.float32)
+    log_scale_axes = params[4].detach().float().cpu().numpy().astype(np.float32)
+    log_scale = log_scale_axes.mean(axis=1).astype(np.float32)
+    binding = params[7].detach().long().cpu().numpy().astype(np.int64)
+    arrays = {
+        "iteration": int(iteration),
+        "xyz": xyz,
+        "rgb": rgb,
+        "opacity": opacity,
+        "log_scale": log_scale,
+        "log_scale_axes": log_scale_axes,
+        "binding": binding,
     }
-    (material_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    return summary
+    cardinalities = {
+        name: int(value.shape[0])
+        for name, value in arrays.items()
+        if isinstance(value, np.ndarray)
+    }
+    if len(set(cardinalities.values())) != 1:
+        raise RuntimeError(
+            f"Checkpoint Gaussian cardinality mismatch for {path}: {cardinalities}"
+        )
+    return arrays
 
 
 SKIN_FACE = 0

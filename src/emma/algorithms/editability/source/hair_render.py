@@ -9,9 +9,7 @@ graph.
 
 from __future__ import annotations
 
-import inspect
 from pathlib import Path
-from types import ModuleType
 
 import numpy as np
 import torch
@@ -65,40 +63,6 @@ def render_current_bound_mesh_alpha(mesh_renderer, gaussians, cam, ref=None):
                 align_corners=False,
             ).squeeze(0).clamp(0, 1)
     return alpha_mesh
-
-
-def install_source_hair_render_primitives(detached: ModuleType) -> None:
-    """Install the helpers into a detached source-hair stage.
-
-    ``detached`` is the staged external script loaded by the map backend.  Its
-    Torch objects must be reused so extension-backed tensor types remain
-    identical to the scientific runtime that owns the Gaussian renderer.
-    """
-
-    global torch, F
-    torch = detached.torch
-    F = detached.F
-
-    for name in (
-        "project_gaussian_centers_to_pixels",
-        "render_current_bound_mesh_alpha",
-    ):
-        function = globals()[name]
-        namespace = inspect.unwrap(function).__globals__
-        referenced = set(inspect.unwrap(function).__code__.co_names)
-        if "torch" in referenced and namespace.get("torch") is not detached.torch:
-            raise SourceHairRenderPrimitivesError(
-                f"Torch dependency mismatch: {name}"
-            )
-        if "F" in referenced and namespace.get("F") is not detached.F:
-            raise SourceHairRenderPrimitivesError(
-                f"functional dependency mismatch: {name}"
-            )
-        setattr(detached, name, function)
-        if getattr(detached, name) is not function:
-            raise SourceHairRenderPrimitivesError(
-                f"function identity mismatch: {name}"
-            )
 
 
 def source_label_rgb_hair(material_dir: Path, n: int) -> np.ndarray:

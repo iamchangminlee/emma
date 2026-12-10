@@ -17,6 +17,7 @@ from typing import Any, Sequence
 
 from emma.paths import EMMA_RESOURCE_ROOT, EMMS_ENV_ROOT, EMMS_SOURCE_ROOT
 from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import sha256_file as _sha256
 
 
 class CapturedEnvironmentError(RuntimeError):
@@ -31,14 +32,6 @@ class CapturedEnvironment:
     python: Path
     manifest_sha256: str
     packages: dict[str, str]
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(4 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _installed_profile(root: Path, executable_hash: str) -> str | None:

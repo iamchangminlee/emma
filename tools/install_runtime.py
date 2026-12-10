@@ -10,7 +10,6 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
-import sys
 import tarfile
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from urllib.parse import unquote, urlsplit

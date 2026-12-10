@@ -8,13 +8,13 @@ stable deliberately: this module changes code ownership, not the algorithm.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
+from emma.runtime.integrity import sha256_file as _sha256_file
 
 
 SCHEMA_VERSION = 2
@@ -22,14 +22,6 @@ SCHEMA_VERSION = 2
 
 class HairNormalSnapError(RuntimeError):
     """Raised when an input violates the frozen Gaussian checkpoint contract."""
-
-
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _load_checkpoint(checkpoint: Path) -> tuple[list[Any], int]:

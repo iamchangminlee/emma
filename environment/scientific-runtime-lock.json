@@ -4,7 +4,7 @@
   "qualification": {
     "status": "qualified",
     "evidence": "emms-v119-qualified",
-    "scope": "Detached dependency identity and layout used by the accepted Full-v11 scientific run."
+    "scope": "Source runtime used for the paper. This release includes only the EMMA scripts required by the public workflow."
   },
   "runtime_directory": "emms-scientific-runtime-v1-adbd99b82822467dc326",
   "tree_sha256": "adbd99b82822467dc326ed5e73f9253a594fbab58339765794d140bab498901e",
@@ -13,22 +13,48 @@
     "file_sha256": "d94f1d9c67119b89d93741747ae6a22d3c295bf968610b5745c18fb94986533b",
     "payload_sha256": "300cab08c1df623d9d8168919ba0f8a47264eb5cb759608347ab29a692cd6b69"
   },
-  "analysis_runtime": {
-    "directory": "ga-analysis-runtime-v1-c75962eff199",
-    "entrypoint": "analysis/render_route_maps.py",
-    "sha256": "c75962eff199bd989321ddd94c6bd049486712f25448cb3139a2b474189c172c"
-  },
   "component_trees": {
     "gaussian_avatar_editor": "00097822b490589a18f79e51b6deec5b0becfcf3b098a50824bba30ad8901131",
     "vhap": "3569c0c352b301b2cac4acc4fece1aba5aca3fc09f36b11eef33a03e5b3a3333"
   },
   "required_entrypoints": {
-    "ems4d/optimization/run.py": "a11bbc454bfaf5ca4fb80664c1aa8282e20f2f880819abc92e35585984cfee3d",
     "third_party/GaussianAvatar-Editor/gaussian_renderer/__init__.py": "8320e631a7de471bed4579cbae7389fbbd28a30f4add0493f2bf763955e96d0a",
     "third_party/GaussianAvatar-Editor/optimize_character.py": "0aa0609cabb41cebc71780db837f33223eaad715945c455ff524507786581566",
     "third_party/GaussianAvatar-Editor/optimizer_args.py": "a4844069ae4b6d3972b7c585e420bddb0e7e4e3e3d0dc64f6089ae360536c50f",
-    "third_party/VHAP/vhap/model/flame.py": "cb497159046bcfdddc09b5b3c379e8160519c4a2eb65160ac4cc06256929958f"
+    "third_party/VHAP/vhap/model/flame.py": "cb497159046bcfdddc09b5b3c379e8160519c4a2eb65160ac4cc06256929958f",
+    "ems4d/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ems4d/analysis/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ems4d/analysis/diagnose_front_surface_transmittance.py": "c76f14904e5b408036844f9e87588dd09204ba7ef839a5913651a7fba51bc778",
+    "ems4d/analysis/diagnose_ray_contributor_color_conflict.py": "3ee5bf6660c107b01c355ccb12b986177290ad4c1a5aba6107d43dad9bfc3809",
+    "ems4d/analysis/diagnose_target_surface_capacity.py": "65632b4315ce04c34f62bb098e0716d3d29cccdb517cfb64e48bd8b3239ce170",
+    "ems4d/analysis/mesh_reliability.py": "1540a08c0a65a2afc23b3b0f6cf3f0efe160639014a8c1f980afa3baab2ff081",
+    "ems4d/analysis/render_route_maps.py": "5ecd7fff10e393c42d29cb09a0220aac6bfeb96e60aab5a60e754267aba81a51",
+    "ems4d/analysis/trace_high_loss_contributors.py": "bcdb6f3a6d0e03a14ea3bcf86f76b881b6cae1f4c9db1af608382ceee8f7e8dc",
+    "ems4d/analysis/validate_add_splat_capacity.py": "1d1207d9bda0ffcec3916038b0c2d8e2892b65d8e85cb50c72c2c5b02fdafd98",
+    "ems4d/analysis/validate_front_surface_owner_opacity_floor.py": "f92b75e6893417ac2748a05e11c29ecb98b79d240900462f75d14dcf849e7b85",
+    "ems4d/analysis/validate_parent_footprint_subdivision.py": "dd35ac289ecd31ba01f6c59ee6065277442a402487dcb8bfc2235c7276174a54",
+    "ems4d/analysis/validate_runtime_contributor_subdivision.py": "e4c8876a7fce149450beaeef16f252628c75137465ef101c5f95c1faf05b0c24",
+    "ems4d/analysis/vhap_obj_to_ga_frame_align_v1/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ems4d/optimization/__init__.py": "bf8ddec1a22ec4c549f5fa50f0354b3eccc6a8f32640725a8ea2b3a37b79a0d6",
+    "ems4d/optimization/flame_pose_cache.py": "2bfdc3991d9ca259633417d6add5a692857281ada2f8af516b5db76ecde96e07",
+    "ems4d/paths.py": "2d1ceda29fb74260b3eb2ebea109d8e476034e4503f8e48acab5e29fd856b0f5",
+    "ems4d/tools/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ems4d/tools/align_front_by_landmarks.py": "1ab43b281d0eda312a6c815be16fa197840a3ec6b525b22037b7a3663ad6f7c0",
+    "ems4d/tools/align_front_from_saved_landmarks.py": "8656ce64e88e9b55a79c614da3b35c142f14cb403adf67a7d655b221497f712d",
+    "ems4d/tools/align_front_to_mesh.py": "a95932428416b98197f39c80891bea0862059fcd21d38de327b32f114ec256d1",
+    "ems4d/tools/build_optimizer_route_controls.py": "76a3d558bb67de12dab27790864c50716ed0cc63be788a9da866e52975d040fa",
+    "ems4d/tools/build_uv_consensus_texture.py": "1ed35eac51f132de383272635ef5e81954265c12b1552558781c86a6ab82119a",
+    "ems4d/tools/clean_front_lower.py": "20979d082873112d8b45ca107dbc785b32868bea0ba8d046bacf0b0317316b9f",
+    "ems4d/tools/distill_mesh_texture.py": "38492837c74439b38c02714f60b3f393848df6538b8752f0bcd250f4448d42b7",
+    "ems4d/tools/export_vhap_init_from_ga.py": "9dde3806f91426a5be7bf24ba39db00849a085b760d7c0693deccabfd7c6a052",
+    "ems4d/tools/ga_front_texture_refit.py": "54f2d55027ce20d8bbf62a6549541a9aa89411d488574f2d6d439573a4c0653d",
+    "ems4d/tools/render_mesh_views.py": "de016069dcb37321cd14a043ba250102b94c3bc08bbc689bb2944c6781b42f07",
+    "ems4d/tools/render_optimized_views.py": "4e013f63807dfec465264f2032dc9c0efb9c5bafa55157ecd6b7caca49b73888",
+    "ems4d/tools/render_shape_static_check.py": "f8c4cd01d9fc3cce66e552386b998821c698f3a24a67fc5bd86382fb6b8c322b",
+    "ems4d/tools/reuse_shape_static_check.py": "9d4ee34a87f34d5b827f18d80dcc5407c526747ea2b868082e8d06097d4d9766",
+    "ems4d/tools/vhap_front_render.py": "a8325cde7a9bf536c96ef8022a43b2bde00575350155f60c1f1ced8d19c0b5d9",
+    "ems4d/tools/warp_depth_normal_by_alignment.py": "cb671b8dc2cc17ebca33f6155f1964eea6525af9f9f1c82ca6708aea2e55e7f1"
   },
   "network_fallback": false,
-  "lock_sha256": "f0bec61f45a6eddadf856842fec4826b5fdf74607be89251effcda4aae7d1722"
+  "lock_sha256": "e7255add6a6e82cdff6e89bdd3138d94df7a0527a890552f4285843e69745995"
 }

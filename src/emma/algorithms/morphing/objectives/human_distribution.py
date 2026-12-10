@@ -247,7 +247,6 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         "app_edit_mean": float(app_edit.mean().detach().item()),
         "opacity_edit_mean": float(opacity_edit.mean().detach().item()),
     }
-    denom = w.sum().clamp_min(1e-6)
 
     def _weighted_mean(x, ww=w):
         return (ww * x).sum() / ww.sum().clamp_min(1e-6)

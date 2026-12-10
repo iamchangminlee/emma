@@ -113,8 +113,6 @@ def materialize_warmup_routes(context: OptimizationContext) -> list[str | Path]:
         context.paths.controls_dir,
         "--scale-dir",
         context.paths.scale_dir,
-        "--base-env",
-        context.paths.compatibility_map_env,
     ]
 
 
@@ -328,8 +326,6 @@ def materialize_joint_routes(context: OptimizationContext) -> list[str | Path]:
         context.paths.warmup_routes / "route_lineage_manifest.json",
         "--appended-route-mode",
         "editable-defaults",
-        "--base-env",
-        context.paths.compatibility_map_env,
     ]
 
 

@@ -5,14 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
-import sys
 from pathlib import Path
-from typing import Sequence
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
-from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
 
 
 def load1(path: Path, n: int, default: float = 0.0, *, strict: bool = False) -> np.ndarray:
@@ -32,36 +29,6 @@ def load_rgb(path: Path, n: int, *, strict: bool = False) -> np.ndarray:
     out = np.ones((n, 3), np.float32)
     out[: min(n, src.shape[0])] = src[: min(n, src.shape[0])]
     return np.clip(out, 0.0, 1.0)
-
-
-def save_sheet(path: Path, maps: dict[str, np.ndarray], rgbs: dict[str, np.ndarray]) -> None:
-    tiles: list[tuple[str, Image.Image]] = []
-    for name, arr in maps.items():
-        a = np.clip(np.asarray(arr, np.float32).reshape(-1), 0.0, 1.0)
-        side = int(np.ceil(np.sqrt(a.size)))
-        img = np.zeros((side * side,), np.float32)
-        img[: a.size] = a
-        im = Image.fromarray((img.reshape(side, side) * 255).astype(np.uint8), "L").convert("RGB")
-        tiles.append((name, im.resize((260, 260))))
-    for name, arr in rgbs.items():
-        a = np.clip(np.asarray(arr, np.float32).reshape(-1, 3), 0.0, 1.0)
-        side = int(np.ceil(np.sqrt(a.shape[0])))
-        img = np.ones((side * side, 3), np.float32)
-        img[: a.shape[0]] = a
-        im = Image.fromarray((img.reshape(side, side, 3) * 255).astype(np.uint8), "RGB")
-        tiles.append((name, im.resize((260, 260))))
-
-    cols = 4
-    label_h = 24
-    rows = int(np.ceil(len(tiles) / cols))
-    canvas = Image.new("RGB", (cols * 260, rows * (260 + label_h)), (255, 255, 255))
-    draw = ImageDraw.Draw(canvas)
-    for i, (name, im) in enumerate(tiles):
-        x = (i % cols) * 260
-        y = (i // cols) * (260 + label_h)
-        draw.text((x + 5, y + 5), name, fill=(0, 0, 0))
-        canvas.paste(im, (x, y + label_h))
-    canvas.save(path)
 
 
 def stat(a: np.ndarray) -> dict[str, float]:
@@ -132,7 +99,6 @@ def _parse_args():
         ),
     )
     ap.add_argument("--hair-routing-mode", choices=["normal"], default="normal")
-    ap.add_argument("--save-diagnostics", action="store_true", help="Save non-optimizer diagnostic route maps.")
     ap.add_argument(
         "--strict-source-lengths",
         action="store_true",
@@ -497,46 +463,8 @@ def main() -> None:
     if not args.disable_add_splat:
         updates["add_splat"] = add_splat_new
         updates["action_support"] = add_splat_new
-    diagnostics = {
-        "diag_source_hair_candidate": source_hair_candidate.astype(np.float32),
-        "diag_source_hair_precision": source_hair_precision.astype(np.float32),
-        "diag_source_hair_core": source_hair_core.astype(np.float32),
-        "diag_source_hair_boundary": source_hair_boundary.astype(np.float32),
-        "diag_source_hair_spill": source_hair_spill.astype(np.float32),
-        "diag_source_hair_like": source_hair_like.astype(np.float32),
-        "diag_legacy_source_hair_like": legacy_source_hair_like.astype(np.float32),
-        "diag_target_hair_like": target_hair_like.astype(np.float32),
-        "diag_target_hair_parser_raw": target_hair_parser_raw.astype(np.float32),
-        "diag_target_hair_parser": target_hair_parser.astype(np.float32),
-        "diag_target_hair_parser_rgb_gated": target_hair_rgb_gated.astype(np.float32),
-        "diag_target_visible": (target_visible if target_visible is not None else np.zeros((n,), np.float32)),
-        "diag_target_hair_overlap": (target_hair_overlap if target_hair_overlap is not None else np.zeros((n,), np.float32)),
-    }
-    if args.save_diagnostics:
-        updates.update(diagnostics)
     for name, arr in updates.items():
         np.save(out / f"gaussian_{name}.npy", np.clip(arr, 0.0, 1.0).astype(np.float32))
-
-    comp = np.stack([src_pres, tgt_app, source_volume_new], axis=1)
-    sheet_maps = {
-        "tgt_geo": tgt_geo,
-        "tgt_app": tgt_app,
-        "src_pres": src_pres,
-        "surf_cover": source_volume_new,
-        "hair": hair_keep.astype(np.float32),
-        "hair2skin": hair_convert.astype(np.float32),
-        "uncertain_region": uncertain_new,
-    }
-    if not args.disable_add_splat:
-        sheet_maps["add_splat"] = add_splat_new
-    save_sheet(
-        out / "core_route_summary.png",
-        sheet_maps,
-        {
-            "R src_pres / G tgt_app / B surf_cover": comp,
-            "target_shifted_rgb": target_rgb,
-        },
-    )
 
     summary = {
         "version": "ems4d_core_routing_front_hair_v1",
@@ -637,48 +565,5 @@ def main() -> None:
     print(json.dumps(summary, indent=2))
 
 
-class MapRouteRefinementBackendError(RuntimeError):
-    """Raised when the route-refinement backend cannot bind exactly."""
-
-
-REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
-    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/analysis/"
-    "refine_action_routes.py"
-)
-FUNCTION_NAMES = (
-    "load1",
-    "load_rgb",
-    "save_sheet",
-    "stat",
-    "front_hair_evidence",
-    "_parse_args",
-    "_load_materials",
-    "main",
-)
-
-
-def run(argv: Sequence[str] | None = None) -> int:
-    from emma.algorithms.editability.adapters.stage import (
-        install_exact_stage,
-        load_reference_stage,
-        run_stage,
-    )
-
-    native_stage = sys.modules[__name__]
-    detached, reference_path, stage_argv = load_reference_stage(
-        argv, REFERENCE_SCRIPT, "_emms_detached_route_refinement", MapRouteRefinementBackendError,
-    )
-    dependency_names = (
-        "argparse", "json", "shutil", "Path", "np", "Image", "ImageDraw",
-    )
-    functions = install_exact_stage(
-        native=native_stage,
-        detached=detached,
-        function_names=FUNCTION_NAMES,
-        dependency_names=dependency_names,
-        error_type=MapRouteRefinementBackendError,
-    )
-    return run_stage(functions["main"], reference_path, stage_argv)
-
 if __name__ == "__main__":
-    raise SystemExit(run())
+    main()

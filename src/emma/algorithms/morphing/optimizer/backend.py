@@ -1,70 +1,40 @@
-"""Run EMMA's optimization loop with GaussianAvatar-Editor.
+"""Run EMMA fitting with the pinned GaussianAvatar-Editor runtime."""
 
-Load the renderer first to preserve the original initialization order, then
-verify the release before importing the optimization loop and its adapters.
-"""
-
-from __future__ import annotations
-
-import importlib.util
-import sys
+import argparse
 from pathlib import Path
-from types import ModuleType
-from typing import Sequence
+
+from emma.external.gaussian_avatar import gaussian_avatar_module
+from emma.runtime.integrity import verified_document
+from emma.runtime.release import verify_release
 
 
-class RouteCoreBackendError(RuntimeError):
-    """Raised when the detached/native composition is ambiguous."""
-
-
-def _arguments(values: Sequence[str]) -> tuple[Path, list[str]]:
-    argv = list(values)
-    if len(argv) < 3 or argv[0] != "--optimizer-script":
-        raise RouteCoreBackendError("expected --optimizer-script OPTIMIZER -- optimizer arguments")
-    optimizer = Path(argv[1]).resolve()
-    if argv[2] != "--":
-        raise RouteCoreBackendError("missing optimizer argument separator")
-    if optimizer.name != "optimize_character.py" or not optimizer.is_file() or optimizer.is_symlink():
-        raise RouteCoreBackendError(f"unsafe detached optimizer: {optimizer}")
-    return optimizer, argv[3:]
-
-
-def _load_detached_optimizer(path: Path) -> ModuleType:
-    parent = str(path.parent)
-    if parent not in sys.path:
-        sys.path.insert(0, parent)
-    spec = importlib.util.spec_from_file_location("emms_detached_routecore", path)
-    if spec is None or spec.loader is None:
-        raise RouteCoreBackendError(f"cannot import detached optimizer: {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def _parser(detached: ModuleType):
-    # The external module supplies its argument-group classes while EMMS owns
-    # the final parser composition.
-    from emma.algorithms.morphing.optimizer.options import build_optimizer_parser
-
-    return build_optimizer_parser(detached)
-
-
-def main(argv: Sequence[str] | None = None) -> int:
-    optimizer_path, optimizer_argv = _arguments(sys.argv[1:] if argv is None else argv)
-    detached = _load_detached_optimizer(optimizer_path)
-    from emma.runtime.release import verify_release
+def main(argv=None):
+    launcher = argparse.ArgumentParser(description=__doc__)
+    launcher.add_argument("recipe", type=Path)
+    recipe = launcher.parse_args(argv).recipe
+    document = verified_document(recipe, "manifest_payload_sha256")
+    settings = document["optimizer"]["settings"]
+    if document["schema_version"] != 64 or settings["skip_animation"] is not True:
+        raise ValueError(f"invalid neutral-state optimization settings: {recipe}")
+    if Path(settings["model_path"]) != recipe.parent:
+        raise ValueError(f"optimizer output directory does not match stage: {recipe}")
 
     verify_release()
-    from emma.algorithms.morphing.optimizer.backend_bindings import (
-        install_runtime_overrides,
+    framework = gaussian_avatar_module(
+        "optimize_character",
+        sha256="0aa0609cabb41cebc71780db837f33223eaad715945c455ff524507786581566",
     )
     from emma.algorithms.morphing.optimizer.loop import main_opt
+    from emma.algorithms.morphing.optimizer.options import build_optimizer_parser
 
-    install_runtime_overrides(detached)
-    parser, model, optimization, pipeline = _parser(detached)
-    arguments = parser.parse_args(optimizer_argv)
+    defaults, model, optimization, pipeline = build_optimizer_parser(framework)
+    arguments = defaults.parse_args([
+        "--checkpoint", settings["checkpoint"],
+        "--soap_animation_dir", settings["soap_animation_dir"],
+    ])
+    vars(arguments).update(settings)
     main_opt(
-        detached,
+        framework,
         arguments,
         model.extract(arguments),
         optimization.extract(arguments),
@@ -75,6 +45,3 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-
-__all__ = ["RouteCoreBackendError", "main"]

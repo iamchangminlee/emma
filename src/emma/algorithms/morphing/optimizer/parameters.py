@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import torch
 
+from scene import FlameGaussianModel, GaussianModel
+
 
 def remember_optimizer_base_lrs(gaussians):
     if getattr(gaussians, "optimizer", None) is None:

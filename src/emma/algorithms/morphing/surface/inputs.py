@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import torch
+from emma.runtime.integrity import sha256_file
 
 
 class FirstSurfaceError(RuntimeError):
@@ -44,14 +44,6 @@ def checkpoint_iteration(path: str | Path) -> int:
     if iteration < 0:
         raise FirstSurfaceError(f"checkpoint iteration is negative: {iteration}")
     return iteration
-
-
-def sha256_file(path: str | Path) -> str:
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def file_provenance(path: str | Path) -> dict[str, str]:
