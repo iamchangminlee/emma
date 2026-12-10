@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "kind": "emms.landmark-fallback-policy",
+  "primary_backend": "star",
+  "saved_source_fallback": "automatic_on_star_detection_failure",
+  "known_historical_cases": {
+    "175/alien/2": {
+      "expected_backend": "saved_vhap_star_source_plus_star_target"
+    },
+    "302/clown/2": {
+      "expected_backend": "saved_vhap_source_plus_reference_target_anchors",
+      "reference_target_summary": "configs/preprocessing/landmark_reference_targets_v1/302_clown_v1.json",
+      "reference_target_summary_sha256": "f36223f4f27c805a5859d2c2ddbca715f83b38a0d2fb44439a18be687888a9fb"
+    },
+    "460/clown/2": {
+      "expected_backend": "saved_vhap_source_plus_reference_target_anchors",
+      "reference_target_summary": "configs/preprocessing/landmark_reference_targets_v1/460_clown_v1.json",
+      "reference_target_summary_sha256": "3d20b1a35810e53b2923370bb363e15e013023948dfee60b5b301579a0fa1bea"
+    }
+  }
+}

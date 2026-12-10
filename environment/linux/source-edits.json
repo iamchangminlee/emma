@@ -1,0 +1,1953 @@
+{
+  "star/asset/__init__.py": {
+    "edits": [
+      {
+        "lines": [
+          "import os\n"
+        ],
+        "start": 0,
+        "stop": 0
+      },
+      {
+        "lines": [
+          "predictor_path = Path(os.environ.get(\n",
+          "    'EMMS_STAR_PREDICTOR',\n",
+          "    CACHE_DIR / 'shape_predictor_68_face_landmarks.dat',\n",
+          "))\n"
+        ],
+        "start": 9,
+        "stop": 10
+      },
+      {
+        "lines": [
+          "    raise FileNotFoundError(f'STAR predictor is not available offline: {predictor_path}')\n"
+        ],
+        "start": 12,
+        "stop": 13
+      },
+      {
+        "lines": [
+          "model_path = Path(os.environ.get(\n",
+          "    'EMMS_STAR_MODEL',\n",
+          "    CACHE_DIR / '300W_STARLoss_NME_2_87.pkl',\n",
+          "))\n"
+        ],
+        "start": 15,
+        "stop": 16
+      },
+      {
+        "lines": [
+          "    raise FileNotFoundError(f'STAR model is not available offline: {model_path}')\n"
+        ],
+        "start": 18,
+        "stop": 20
+      },
+      {
+        "lines": [
+          "model_path = str(model_path)\n"
+        ],
+        "start": 22,
+        "stop": 23
+      }
+    ],
+    "upstream_sha256": "adbf9e29244827a08f5220d2db5aca9a0933f9af8314a7ddb8d398b0bd22ecd3"
+  },
+  "star/conf/alignment.py": {
+    "edits": [
+      {
+        "lines": [
+          "import os\n",
+          "import os.path as osp\n"
+        ],
+        "start": 0,
+        "stop": 1
+      },
+      {
+        "lines": [
+          "        self.ckpt_dir = os.environ.get(\n",
+          "            'EMMS_STAR_WORK_ROOT',\n",
+          "            './tmp/apdcephfs_cq3/share_1134483/charlinzhou/ckpts/STAR/',\n",
+          "        )\n"
+        ],
+        "start": 11,
+        "stop": 12
+      }
+    ],
+    "upstream_sha256": "7e2613a8d67478c1769150eca5dd18237b8f4869c69ebb29481990dd21fcc0c3"
+  },
+  "star/lib/backbone/stackedHGNetV1.py": {
+    "edits": [
+      {
+        "lines": [
+          "        # e2h_matrix = torch.from_numpy(e2h_matrix).float()\r\n",
+          "        e2h_matrix = torch.tensor(e2h_matrix, dtype=torch.float32)\r\n"
+        ],
+        "start": 162,
+        "stop": 163
+      }
+    ],
+    "upstream_sha256": "ff34005943b20e3361818660615a77fdedda8da80c557e3f8191b4748a42cad2"
+  },
+  "star/lib/metric/fr_and_auc.py": {
+    "edits": [
+      {
+        "lines": [
+          "import numpy as np\n",
+          "\n",
+          "try:\n",
+          "    from scipy.integrate import simps\n",
+          "except ImportError:  # SciPy >= 1.14 renamed the same integration API.\n",
+          "    from scipy.integrate import simpson as simps\n"
+        ],
+        "start": 0,
+        "stop": 2
+      }
+    ],
+    "upstream_sha256": "0eba6f687dc71f4c116fb3a5e9e3c40a49a58efc338bb98ae7e84eaa5f06e7bc"
+  },
+  "upstream/editor/mesh_renderer/__init__.py": {
+    "edits": [
+      {
+        "lines": [
+          "            'rast': rast_out.flip(1),\n"
+        ],
+        "start": 283,
+        "stop": 283
+      }
+    ],
+    "upstream_sha256": "8bc9c60bf173e62b34aa79f257d3607f34bdc1726e87fe6cecbeeaf7d5def406"
+  },
+  "upstream/editor/scene/flame_gaussian_model.py": {
+    "edits": [
+      {
+        "lines": [
+          "import torch.nn as nn\n"
+        ],
+        "start": 11,
+        "stop": 11
+      },
+      {
+        "lines": [],
+        "start": 20,
+        "stop": 21
+      },
+      {
+        "lines": [
+          "        # -------------------------------------------------\n",
+          "        # Ear region transform params\n",
+          "        # -------------------------------------------------\n",
+          "        self.left_ear_idx = None\n",
+          "        self.right_ear_idx = None\n",
+          "\n",
+          "        # scale delta: actual scale = 1.0 + delta\n",
+          "        self.ear_scale_left = nn.Parameter(torch.tensor(0.15, device=\"cuda\"))\n",
+          "        self.ear_scale_right = nn.Parameter(torch.tensor(0.15, device=\"cuda\"))\n",
+          "\n",
+          "        # translation\n",
+          "        self.ear_trans_left = nn.Parameter(torch.zeros(3, device=\"cuda\"))\n",
+          "        self.ear_trans_right = nn.Parameter(torch.zeros(3, device=\"cuda\"))\n"
+        ],
+        "start": 76,
+        "stop": 76
+      },
+      {
+        "lines": [
+          "            from threestudio.models.prompt_processors.stable_diffusion_prompt_processor import (\n",
+          "                StableDiffusionPromptProcessor,\n",
+          "            )\n",
+          "\n"
+        ],
+        "start": 79,
+        "stop": 79
+      },
+      {
+        "lines": [
+          "                    \"pretrained_model_name_or_path\": \"runwayml/stable-diffusion-v1-5\",\n"
+        ],
+        "start": 84,
+        "stop": 85
+      },
+      {
+        "lines": [
+          "\n",
+          "    def init_template_segmentation_from_flame_mask(self):\n",
+          "        mask = self.flame_model.mask\n",
+          "        faces = self.flame_model.faces.detach().long().cpu()\n",
+          "        V = int(self.flame_model.v_template.shape[0])\n",
+          "\n",
+          "        def _valid_regions(region_names):\n",
+          "            return [r for r in region_names if r in mask.v.keys()]\n",
+          "\n",
+          "        def _get_vids(region_names):\n",
+          "            valid = _valid_regions(region_names)\n",
+          "            if len(valid) == 0:\n",
+          "                return torch.empty(0, dtype=torch.long)\n",
+          "            return mask.get_vid_by_region(valid).long().cpu().unique()\n",
+          "\n",
+          "        # ---------------------------------------------------------\n",
+          "        # 최대한 세분화:\n",
+          "        # - 좌우 분리\n",
+          "        # - upper/lower 분리\n",
+          "        # - inner/outer 성격 분리\n",
+          "        # - 단, 실제 FLAME mask에 없는 region은 자동 skip\n",
+          "        # ---------------------------------------------------------\n",
+          "        seg_groups = [\n",
+          "            # eyes\n",
+          "            (\"eye_left\",        [\"left_eye_region\"]),\n",
+          "            (\"eye_right\",       [\"right_eye_region\"]),\n",
+          "            (\"eyelid_left\",     [\"left_eyelid\"]),\n",
+          "            (\"eyelid_right\",    [\"right_eyelid\"]),\n",
+          "            (\"eye_center\",      [\"eye_region\", \"eyelids\"]),  # generic fallback\n",
+          "\n",
+          "            # mouth / lips\n",
+          "            (\"lip_upper_outer\", [\"lip_outside_ring_upper\"]),\n",
+          "            (\"lip_lower_outer\", [\"lip_outside_ring_lower\"]),\n",
+          "            (\"lip_inner\",       [\"lip_inside\", \"lip_inside_ring\"]),\n",
+          "            (\"lips_main\",       [\"lips\"]),\n",
+          "\n",
+          "            # nose / forehead\n",
+          "            (\"nose\",            [\"nose\"]),\n",
+          "            (\"forehead\",        [\"forehead\"]),\n",
+          "\n",
+          "            # ears\n",
+          "            (\"ear_left\",        [\"left_ear\"]),\n",
+          "            (\"ear_right\",       [\"right_ear\"]),\n",
+          "            (\"ear_center\",      [\"ears\"]),  # generic fallback if both merged mask exists\n",
+          "\n",
+          "            # neck\n",
+          "            (\"neck_upper\",      [\"neck_upper\"]),\n",
+          "            (\"neck_lower\",      [\"neck_lower\"]),\n",
+          "            (\"neck_base\",       [\"neck_base\"]),\n",
+          "            (\"neck\",            [\"neck\"]),  # fallback\n",
+          "\n",
+          "            # scalp / hair / cranium\n",
+          "            (\"scalp\",           [\"scalp\"]),\n",
+          "            (\"hair\",            [\"hair\"]),\n",
+          "\n",
+          "            # broad fallback\n",
+          "            (\"face_rest\",       [\"face\"]),\n",
+          "        ]\n",
+          "\n",
+          "        seg_names = [name for name, _ in seg_groups]\n",
+          "        vert_labels = torch.full((V,), -1, dtype=torch.long)\n",
+          "\n",
+          "        # ---------------------------------------------------------\n",
+          "        # 우선순위 기반으로 먼저 채운 region은 유지\n",
+          "        # => 세부 region이 generic fallback보다 먼저 와야 함\n",
+          "        # ---------------------------------------------------------\n",
+          "        for label_id, (seg_name, region_names) in enumerate(seg_groups):\n",
+          "            vids = _get_vids(region_names)\n",
+          "            if vids.numel() == 0:\n",
+          "                continue\n",
+          "\n",
+          "            new_mask = vert_labels[vids] < 0\n",
+          "            vert_labels[vids[new_mask]] = label_id\n",
+          "\n",
+          "        # ---------------------------------------------------------\n",
+          "        # 좌/우 추가 분할:\n",
+          "        # generic region(face/scalp/hair/forehead/neck 등)이 넓으면\n",
+          "        # x축 기준으로 left/right candidate를 따로 만들 수도 있음.\n",
+          "        # 지금은 일단 mask 기반 라벨을 우선 사용하고,\n",
+          "        # 남은 건 face_rest로 보냄.\n",
+          "        # ---------------------------------------------------------\n",
+          "        face_rest_id = seg_names.index(\"face_rest\")\n",
+          "        vert_labels[vert_labels < 0] = face_rest_id\n",
+          "\n",
+          "        face_labels = torch.mode(vert_labels[faces], dim=1).values\n",
+          "\n",
+          "        # palette는 region 수에 맞게 자동 생성\n",
+          "        base_palette = torch.tensor([\n",
+          "            [0, 0, 255],       # eye_left\n",
+          "            [255, 255, 0],     # eye_right\n",
+          "            [0, 255, 255],     # eyelid_left\n",
+          "            [255, 0, 255],     # eyelid_right\n",
+          "            [150, 200, 255],   # eye_center\n",
+          "\n",
+          "            [255, 0, 0],       # lip_upper_outer\n",
+          "\n",
+          "            [255, 128, 0],     # lip_lower_outer\n",
+          "            [180, 0, 0],       # lip_inner\n",
+          "            [255, 80, 80],     # lips_main\n",
+          "\n",
+          "            [0, 255, 0],       # nose\n",
+          "            [255, 180, 180],   # forehead\n",
+          "\n",
+          "            [255, 0, 128],     # ear_left\n",
+          "            [0, 255, 128],     # ear_right\n",
+          "            [255, 220, 120],   # ear_center\n",
+          "\n",
+          "            [120, 80, 40],     # neck_upper\n",
+          "            [90, 60, 30],      # neck_lower\n",
+          "            [70, 40, 20],      # neck_base\n",
+          "            [110, 80, 50],     # neck\n",
+          "\n",
+          "            [120, 120, 120],   # scalp\n",
+          "            [60, 60, 60],      # hair\n",
+          "            [180, 255, 180],   # face_rest\n",
+          "        ], dtype=torch.float32) / 255.0\n",
+          "\n",
+          "        if base_palette.shape[0] < len(seg_names):\n",
+          "            extra = len(seg_names) - base_palette.shape[0]\n",
+          "            extra_palette = torch.rand(extra, 3, dtype=torch.float32)\n",
+          "            palette = torch.cat([base_palette, extra_palette], dim=0)\n",
+          "        else:\n",
+          "            palette = base_palette[:len(seg_names)]\n",
+          "\n",
+          "        self.seg_names = seg_names\n",
+          "        self.seg_vert_labels = vert_labels.to(self.faces.device)\n",
+          "        self.seg_face_labels = face_labels.to(self.faces.device)\n",
+          "        self.seg_palette = palette.to(self.faces.device)\n",
+          "\n",
+          "        print(f\"[seg] loaded FLAME mask segmentation: {len(seg_names)} regions\")\n",
+          "        print(\"[seg] ===== vertex label counts =====\")\n",
+          "        for i, name in enumerate(seg_names):\n",
+          "            print(f\"[seg] {name:16s} verts={int((vert_labels == i).sum())} faces={int((face_labels == i).sum())}\")\n",
+          "\n",
+          "    def build_region_deform_weights(self):\n",
+          "        device = self.seg_vert_labels.device\n",
+          "        V = self.seg_vert_labels.shape[0]\n",
+          "\n",
+          "        # 기본은 중간 정도\n",
+          "        w = torch.ones(V, device=device, dtype=torch.float32)\n",
+          "\n",
+          "        name_to_id = {name: i for i, name in enumerate(self.seg_names)}\n",
+          "\n",
+          "        def set_w(region_name, value):\n",
+          "            if region_name in name_to_id:\n",
+          "                w[self.seg_vert_labels == name_to_id[region_name]] = value\n",
+          "\n",
+          "        # ---------------------------------------------------------\n",
+          "        # highly flexible regions\n",
+          "        # ---------------------------------------------------------\n",
+          "        set_w(\"ear_left\", 0.02)\n",
+          "        set_w(\"ear_right\", 0.02)\n",
+          "        set_w(\"ear_center\", 0.03)\n",
+          "\n",
+          "        set_w(\"scalp\", 0.08)\n",
+          "        set_w(\"hair\", 0.08)\n",
+          "        set_w(\"forehead\", 0.10)\n",
+          "\n",
+          "        # ---------------------------------------------------------\n",
+          "        # medium\n",
+          "        # ---------------------------------------------------------\n",
+          "        set_w(\"face_rest\", 1.0)\n",
+          "        set_w(\"nose\", 1.5)\n",
+          "\n",
+          "        # ---------------------------------------------------------\n",
+          "        # strongly regularized regions\n",
+          "        # ---------------------------------------------------------\n",
+          "        set_w(\"eye_left\", 5.0)\n",
+          "        set_w(\"eye_right\", 5.0)\n",
+          "        set_w(\"eyelid_left\", 8.0)\n",
+          "        set_w(\"eyelid_right\", 8.0)\n",
+          "        set_w(\"eye_center\", 6.0)\n",
+          "\n",
+          "        set_w(\"lip_upper_outer\", 5.0)\n",
+          "        set_w(\"lip_lower_outer\", 5.0)\n",
+          "        set_w(\"lip_inner\", 6.0)\n",
+          "        set_w(\"lips_main\", 5.0)\n",
+          "\n",
+          "        set_w(\"neck_upper\", 8.0)\n",
+          "        set_w(\"neck_lower\", 10.0)\n",
+          "        set_w(\"neck_base\", 12.0)\n",
+          "        set_w(\"neck\", 10.0)\n",
+          "\n",
+          "        self.static_offset_reg_weight = w\n",
+          "\n",
+          "        print(\"[seg] ===== region deform weights =====\")\n",
+          "        for name in self.seg_names:\n",
+          "            rid = name_to_id[name]\n",
+          "            region_mask = (self.seg_vert_labels == rid)\n",
+          "            if region_mask.any():\n",
+          "                print(f\"[seg] {name:16s} reg_w = {float(w[region_mask][0]):.4f}\")\n",
+          "\n"
+        ],
+        "start": 238,
+        "stop": 239
+      },
+      {
+        "lines": [
+          "            static_offset=self.get_total_static_offset(),\n"
+        ],
+        "start": 261,
+        "stop": 262
+      },
+      {
+        "lines": [
+          "\n"
+        ],
+        "start": 263,
+        "stop": 263
+      },
+      {
+        "lines": [
+          "            static_offset=self.get_total_static_offset(),\n"
+        ],
+        "start": 280,
+        "stop": 281
+      },
+      {
+        "lines": [
+          "\n"
+        ],
+        "start": 283,
+        "stop": 283
+      },
+      {
+        "lines": [
+          "    # def compute_static_offset_loss(self):\n",
+          "    #     return self.flame_param['static_offset'].norm(dim=-1).mean()\n",
+          "\n",
+          "    def get_base_static_offset(self):\n",
+          "        return self.flame_param[\"static_offset\"]\n",
+          "\n",
+          "    def get_delta_static_offset(self):\n",
+          "        if \"delta_static_offset\" not in self.flame_param:\n",
+          "            base = self.get_base_static_offset()\n",
+          "            return torch.zeros_like(base)\n",
+          "        return self.flame_param[\"delta_static_offset\"]\n",
+          "\n",
+          "    def get_total_static_offset(self):\n",
+          "        base = self.get_base_static_offset()\n",
+          "        delta = self.get_delta_static_offset()\n",
+          "        return base + delta\n",
+          "\n",
+          "    def compute_static_offset_loss(self):\n",
+          "        \"\"\"\n",
+          "        Region-aware displacement penalty on delta_static_offset only.\n",
+          "        base static_offset is frozen and should not be regularized.\n",
+          "        \"\"\"\n",
+          "        offset = self.flame_param[\"delta_static_offset\"]\n",
+          "\n",
+          "        if offset.ndim == 3:\n",
+          "            if offset.shape[0] != 1:\n",
+          "                raise ValueError(f\"Unexpected delta_static_offset shape: {offset.shape}\")\n",
+          "            offset = offset[0]\n",
+          "        elif offset.ndim != 2:\n",
+          "            raise ValueError(f\"Unexpected delta_static_offset shape: {offset.shape}\")\n",
+          "\n",
+          "        w = self.static_offset_reg_weight.to(offset.device)  # [V]\n",
+          "        off_sq = (offset ** 2).sum(dim=-1)                   # [V]\n",
+          "\n",
+          "        return (w * off_sq).mean()\n",
+          "\n",
+          "    def compute_static_laplacian_loss(self):\n",
+          "        \"\"\"\n",
+          "        Region-aware Laplacian smoothness on static_offset itself.\n",
+          "\n",
+          "        static_offset shape:\n",
+          "            [V, 3] or [1, V, 3]\n",
+          "        \"\"\"\n",
+          "        offset = self.flame_param['delta_static_offset']\n",
+          "\n",
+          "        # [1, V, 3] -> [V, 3]\n",
+          "        if offset.ndim == 3:\n",
+          "            if offset.shape[0] != 1:\n",
+          "                raise ValueError(f\"Unexpected static_offset shape: {offset.shape}\")\n",
+          "            offset = offset[0]\n",
+          "        elif offset.ndim != 2:\n",
+          "            raise ValueError(f\"Unexpected static_offset shape: {offset.shape}\")\n",
+          "\n",
+          "        faces = self.flame_model.faces.long().to(offset.device)\n",
+          "\n",
+          "        device = offset.device\n",
+          "        dtype = offset.dtype\n",
+          "        V = offset.shape[0]\n",
+          "\n",
+          "        valid = (faces >= 0).all(dim=1) & (faces < V).all(dim=1)\n",
+          "        faces = faces[valid]\n",
+          "\n",
+          "        if faces.numel() == 0:\n",
+          "            print(f\"[lap debug] no valid faces! V={V}, faces.max={int(self.flame_model.faces.max().item())}\")\n",
+          "            return torch.zeros([], device=device, dtype=dtype)\n",
+          "\n",
+          "        neighbors = [[] for _ in range(V)]\n",
+          "        faces_cpu = faces.detach().cpu().tolist()\n",
+          "\n",
+          "        for a, b, c in faces_cpu:\n",
+          "            neighbors[a].extend([b, c])\n",
+          "            neighbors[b].extend([a, c])\n",
+          "            neighbors[c].extend([a, b])\n",
+          "\n",
+          "        lap = []\n",
+          "        for i in range(V):\n",
+          "            if len(neighbors[i]) == 0:\n",
+          "                lap.append(torch.zeros(3, device=device, dtype=dtype))\n",
+          "                continue\n",
+          "\n",
+          "            idx = torch.tensor(sorted(set(neighbors[i])), device=device, dtype=torch.long)\n",
+          "            mean_nb = offset[idx].mean(dim=0)\n",
+          "            lap.append(offset[i] - mean_nb)\n",
+          "\n",
+          "        # 반드시 list -> tensor 변환 먼저\n",
+          "        lap = torch.stack(lap, dim=0)   # [V, 3]\n",
+          "\n",
+          "        # region-aware weighting\n",
+          "        w = self.static_offset_reg_weight.to(device)   # [V]\n",
+          "        lap_sq = (lap ** 2).sum(dim=-1)                # [V]\n",
+          "\n",
+          "        return (w * lap_sq).mean()\n",
+          "\n",
+          "    def compute_region_offset_stats(self):\n",
+          "        offset = self.flame_param[\"delta_static_offset\"]\n",
+          "        if offset.ndim == 3:\n",
+          "            offset = offset[0]\n",
+          "\n",
+          "        stats = {}\n",
+          "        for i, name in enumerate(self.seg_names):\n",
+          "            mask = (self.seg_vert_labels == i)\n",
+          "            if mask.any():\n",
+          "                stats[name] = offset[mask].norm(dim=-1).mean()\n",
+          "            else:\n",
+          "                stats[name] = torch.zeros([], device=offset.device, dtype=offset.dtype)\n",
+          "        return stats\n",
+          "\n",
+          "    def compute_ear_region_reg_loss(self):\n",
+          "        loss_scale = self.ear_scale_left.pow(2) + self.ear_scale_right.pow(2)\n",
+          "        loss_trans = self.ear_trans_left.pow(2).mean() + self.ear_trans_right.pow(2).mean()\n",
+          "        return loss_scale, loss_trans\n",
+          "\n",
+          "    def enable_static_offset_only(self):\n",
+          "        self.flame_param['static_offset'].requires_grad_(True)\n",
+          "        self.flame_param['dynamic_offset'].requires_grad_(False)\n",
+          "\n"
+        ],
+        "start": 335,
+        "stop": 335
+      },
+      {
+        "lines": [
+          "\n",
+          "        # -------------------------------------------------\n",
+          "        # Learnable delta offset for deformation routing\n",
+          "        # base static_offset is frozen and kept as identity/personalized shape\n",
+          "        # -------------------------------------------------\n",
+          "        base_offset = self.flame_param['static_offset'].detach().clone()\n",
+          "\n",
+          "        # base는 고정\n",
+          "        self.flame_param['static_offset'] = base_offset.requires_grad_(False)\n",
+          "        if \"delta_static_offset\" not in self.flame_param:\n",
+          "            self.flame_param['delta_static_offset'] = nn.Parameter(torch.zeros_like(base_offset))\n",
+          "\n",
+          "        # static_offset\n"
+        ],
+        "start": 375,
+        "stop": 376
+      },
+      {
+        "lines": [
+          "        self.mesh_optimizer = torch.optim.Adam(\n",
+          "            [\n",
+          "                {'params': [self.flame_param['delta_static_offset']], 'lr': training_args.flame_static_offset_lr},\n",
+          "            ]\n",
+          "        )\n"
+        ],
+        "start": 380,
+        "stop": 380
+      }
+    ],
+    "upstream_sha256": "59cb44a8074a625eac3094b2d56db0f0d1315ca3d900bc6894e719366256f131"
+  },
+  "upstream/editor/scene/gaussian_model.py": {
+    "edits": [
+      {
+        "lines": [
+          "        if different_data:\n",
+          "            print(\"Not loading optimizer params in the loading ckpt (different_data=True)\")\n",
+          "        else:\n",
+          "            try:\n",
+          "                self.optimizer.load_state_dict(opt_dict)\n",
+          "            except:\n",
+          "                print(\"Not loading optimizer params in the loading ckpt\")\n",
+          "                pass\n"
+        ],
+        "start": 150,
+        "stop": 155
+      },
+      {
+        "lines": [
+          "        optimizable_tensors = self.replace_tensor_to_optimizer(opacities_new, \"opacity\")\n",
+          "        self._opacity = optimizable_tensors[\"opacity\"]\n",
+          "\n",
+          "    def scale_opacity(self, scale):\n",
+          "        scale = float(scale)\n",
+          "        opacities_new = torch.clamp(self.get_opacity * scale, min=1e-6, max=0.999)\n",
+          "        opacities_new = inverse_sigmoid(opacities_new)\n"
+        ],
+        "start": 340,
+        "stop": 340
+      },
+      {
+        "lines": [
+          "        self.denom[update_filter] += 1\n"
+        ],
+        "start": 603,
+        "stop": 604
+      }
+    ],
+    "upstream_sha256": "52fd9fc268ff6b9f3b0d8594db066b82f8fb957ccdde55a8bbdaea94f61dc586"
+  },
+  "upstream/ga/flame_model/flame.py": {
+    "edits": [
+      {
+        "lines": [],
+        "start": 17,
+        "stop": 18
+      },
+      {
+        "lines": [
+          "\n"
+        ],
+        "start": 96,
+        "stop": 96
+      },
+      {
+        "lines": [
+          "            [101, 116, 114],  # 133\n"
+        ],
+        "start": 443,
+        "stop": 444
+      },
+      {
+        "lines": [
+          "        \n",
+          "        # lxy   # True stands is teeth\n",
+          "        teeth_mask = torch.zeros(len(torch.cat([self.faces, f_teeth_upper+num_verts_orig, f_teeth_lower+num_verts_orig], dim=0)), dtype=torch.bool)\n",
+          "        teeth_mask[-(len(f_teeth_upper+num_verts_orig)+len(f_teeth_lower+num_verts_orig)):] = True\n",
+          "        self.teeth_mask = teeth_mask\n",
+          "        \n"
+        ],
+        "start": 479,
+        "stop": 479
+      },
+      {
+        "lines": [
+          "    \n",
+          "\n"
+        ],
+        "start": 928,
+        "stop": 928
+      }
+    ],
+    "upstream_sha256": "09f4052a3df4251539b20af907475dd58ab9a2048d1761703c3d55480de278b5"
+  },
+  "upstream/vhap/vhap/config/base.py": {
+    "edits": [
+      {
+        "lines": [
+          "    use_depth_map: bool = False\n",
+          "    \"\"\"Whether to load depth maps (if available) from the dataset.\"\"\"\n",
+          "    use_normal_map: bool = False\n",
+          "    \"\"\"Whether to load normal maps (if available) from the dataset.\"\"\"\n",
+          "    depth_map_folder: str = \"depth_maps\"\n",
+          "    \"\"\"Directory name for depth maps relative to the sequence folder\"\"\"\n",
+          "    depth_map_suffix: str = \"png\"\n",
+          "    \"\"\"Preferred file extension for depth maps\"\"\"\n",
+          "    normal_map_folder: str = \"normal_maps\"\n",
+          "    normal_map_suffix: str = \"npy\"\n"
+        ],
+        "start": 54,
+        "stop": 54
+      },
+      {
+        "lines": [
+          "    photo_depth: Optional[float] = None\n",
+          "    photo_normal: Optional[float] = None\n",
+          "    photo_vertex_depth: Optional[float] = None\n",
+          "    photo_vertex_depth_power: float = 2.0\n",
+          "    photo_silhouette_missing: Optional[float] = None\n",
+          "    photo_silhouette_outside: Optional[float] = None\n",
+          "    photo_depth_boundary_boost: float = 0.0\n",
+          "    photo_depth_hard_frac: float = 1.0\n",
+          "    photo_vertex_depth_hard_frac: float = 1.0\n",
+          "    photo_depth_pool_kernel: int = 32\n",
+          "    photo_depth_pool_stride: int = 16\n",
+          "    \"\"\"Weight for optional depth term in photometric energy\"\"\"\n"
+        ],
+        "start": 131,
+        "stop": 131
+      }
+    ],
+    "upstream_sha256": "43ec3930d27f954a1c019c99de4c7265d852c3da20cc3f91344eb5132185879d"
+  },
+  "upstream/vhap/vhap/data/image_folder_dataset.py": {
+    "edits": [
+      {
+        "lines": [
+          "        pass"
+        ],
+        "start": 78,
+        "stop": 79
+      }
+    ],
+    "upstream_sha256": "27c997a8b249299413fdce86f6a10dbfb4016e3e528fbbb6da9a262444c78ce2"
+  },
+  "upstream/vhap/vhap/data/nersemble_v2_dataset.py": {
+    "edits": [
+      {
+        "lines": [
+          "            item[\"rgb\"] = (np.clip(rgb, 0, 1) * 255).astype(np.uint8)\n"
+        ],
+        "start": 66,
+        "stop": 67
+      }
+    ],
+    "upstream_sha256": "699a5f3ff92666f1d30a1ef376053ceab6758b7365f9f84a0c81494a0afa6123"
+  },
+  "upstream/vhap/vhap/data/video_dataset.py": {
+    "edits": [
+      {
+        "lines": [],
+        "start": 12,
+        "stop": 13
+      },
+      {
+        "lines": [
+          "        if not isinstance(self.cfg.root_folder, Path):\n",
+          "            self.cfg.root_folder = Path(self.cfg.root_folder)\n",
+          "        self.cfg.root_folder = self.cfg.root_folder.expanduser().resolve()\n"
+        ],
+        "start": 43,
+        "stop": 43
+      },
+      {
+        "lines": [
+          "        self.flat_mode = False\n"
+        ],
+        "start": 45,
+        "stop": 45
+      },
+      {
+        "lines": [
+          "        \n",
+          "        if len(sequence_paths) == 0:\n",
+          "            self.flat_frame_paths = self._collect_flat_frames()\n",
+          "            if len(self.flat_frame_paths) == 0:\n",
+          "                raise ValueError(f\"Cannot find sequence: {cfg.sequence}\")\n",
+          "            self.flat_mode = True\n",
+          "            self.sequence_path = self.cfg.root_folder\n",
+          "            logger.info(f\"[flat] Using files: {len(self.flat_frame_paths)} under {self.sequence_path}\")\n",
+          "        else:\n",
+          "            self.sequence_path = sequence_paths[0]\n",
+          "            logger.info(f\"Initializing dataset from {self.sequence_path}\")\n",
+          "\n",
+          "        # elif len(sequence_paths) == 0:\n",
+          "        #     raise ValueError(f\"Cannot find sequence: {cfg.sequence}\")\n",
+          "        # self.sequence_path = sequence_paths[0]\n",
+          "        # logger.info(f\"Initializing dataset from {self.sequence_path}\")\n"
+        ],
+        "start": 50,
+        "stop": 54
+      },
+      {
+        "lines": [
+          "        if self.flat_mode:\n",
+          "            n = len(self.flat_frame_paths)\n",
+          "            self.timestep_ids = [f\"{i:06d}\" for i in range(n)]\n",
+          "            self.timestep_indices = list(range(n))\n",
+          "        else:\n",
+          "            # timesteps\n",
+          "            self.timestep_ids = set(\n",
+          "                f.split('.')[0].split('_')[-1]\n",
+          "                for f in os.listdir(self.sequence_path / self.properties['rgb']['folder']) if f.endswith(self.properties['rgb']['suffix'])\n",
+          "            )\n",
+          "            self.timestep_ids = sorted(self.timestep_ids)\n",
+          "            self.timestep_indices = list(range(len(self.timestep_ids)))\n"
+        ],
+        "start": 58,
+        "stop": 65
+      },
+      {
+        "lines": [
+          "    def _collect_flat_frames(self):\n",
+          "        root = self.cfg.root_folder  # Path + 절대경로 전제\n",
+          "        seq  = str(self.cfg.sequence)\n",
+          "\n",
+          "        files = []\n",
+          "        if not root.exists():\n",
+          "            logger.warning(f\"[flat] root not exists: {root}\")\n",
+          "            return files\n",
+          "\n",
+          "        for p in sorted(root.iterdir()):\n",
+          "            if not p.is_file():\n",
+          "                continue\n",
+          "            if p.suffix.lower() not in {\".png\", \".jpg\", \".jpeg\"}:\n",
+          "                continue\n",
+          "            st = p.stem\n",
+          "            # RGB 프레임 후보: seed230920.png, seed230920_*.png 단, *_matting 은 제외\n",
+          "            if (st == seq or st.startswith(seq + \"_\")) and (not st.endswith(\"_matting\")):\n",
+          "                files.append(p)\n",
+          "\n",
+          "        if len(files) == 0:\n",
+          "            logger.warning(f\"[flat] no RGB files matched under {root} for '{seq}'\")\n",
+          "        return files\n",
+          "\n"
+        ],
+        "start": 85,
+        "stop": 85
+      },
+      {
+        "lines": [
+          "        root = self.cfg.root_folder\n",
+          "        logger.info(f\"Looking for sequence '{self.cfg.sequence}' at {root} (resolved={root.resolve()})\")\n",
+          "        return [x for x in root.glob(f\"{self.cfg.sequence}*\") if x.is_dir()]\n"
+        ],
+        "start": 86,
+        "stop": 88
+      },
+      {
+        "lines": [
+          "            },\n",
+          "            \"depth_map\": {\n",
+          "                \"folder\": self.cfg.depth_map_folder,\n",
+          "                \"per_timestep\": True,\n",
+          "                \"suffix\": self.cfg.depth_map_suffix,\n"
+        ],
+        "start": 102,
+        "stop": 102
+      },
+      {
+        "lines": [
+          "        if getattr(self, \"flat_mode\", False):\n",
+          "            # 단일 카메라 가정\n",
+          "            self.camera_ids = ['0']\n"
+        ],
+        "start": 165,
+        "stop": 166
+      },
+      {
+        "lines": [
+          "            # 대충 기본 K / extrinsic 세팅 (필요시 cfg로 노출 가능)\n",
+          "            f, h, w = 512, 512, 512\n",
+          "            K = torch.Tensor([\n",
+          "                [f, 0, w],\n",
+          "                [0, f, h],\n",
+          "                [0, 0, 1]\n",
+          "            ])\n",
+          "\n",
+          "            orientation = torch.eye(3)[None, ...]            # (1,3,3)\n",
+          "            location = torch.Tensor([0, 0, 1])[None, ..., None]  # (1,3,1)\n",
+          "            c2w = torch.cat([orientation, location], dim=-1)     # (1,3,4)\n",
+          "\n",
+          "            if self.cfg.target_extrinsic_type == \"w2c\":\n",
+          "                R = orientation.transpose(-1, -2)\n",
+          "                T = orientation.transpose(-1, -2) @ -location\n",
+          "                extrinsic = torch.cat([R, T], dim=-1)            # (1,3,4)\n",
+          "            elif self.cfg.target_extrinsic_type == \"c2w\":\n",
+          "                extrinsic = c2w\n",
+          "            else:\n",
+          "                raise NotImplementedError(f\"Unknown extrinsic type: {self.cfg.target_extrinsic_type}\")\n",
+          "\n",
+          "            self.camera_params = {'0': {\"intrinsic\": K, \"extrinsic\": extrinsic[0]}}\n",
+          "            return self.camera_params\n",
+          "\n",
+          "        # ── 기존 폴더 모드 ───────────────────────────────────────────────\n",
+          "        image_folder = self.sequence_path / self.properties['rgb']['folder']\n",
+          "        filenames = [f for f in os.listdir(image_folder) if f.endswith('.jpg')]\n",
+          "\n",
+          "        camera_ids = set(\n",
+          "            f.split('.')[0].replace(\"cam_\", \"\").rsplit(\"_\", 1)[0] for f in filenames\n",
+          "        )\n",
+          "        self.camera_ids = sorted(camera_ids)\n",
+          "\n"
+        ],
+        "start": 167,
+        "stop": 168
+      },
+      {
+        "lines": [
+          "        orientation = torch.eye(3)[None, ...]\n",
+          "        location = torch.Tensor([0, 0, 1])[None, ..., None]\n",
+          "        c2w = torch.cat([orientation, location], dim=-1)\n"
+        ],
+        "start": 175,
+        "stop": 179
+      },
+      {
+        "lines": [
+          "            w2c = torch.cat([R, T], dim=-1)\n"
+        ],
+        "start": 183,
+        "stop": 184
+      },
+      {
+        "lines": [
+          "        return self.camera_params\n"
+        ],
+        "start": 193,
+        "stop": 193
+      },
+      {
+        "lines": [
+          "        \n",
+          "        # #self.camera_ids =  ['0']\n",
+          "        # image_folder = self.sequence_path / self.properties['rgb']['folder']\n",
+          "        # filenames = [f for f in os.listdir(image_folder) if f.endswith('.jpg')]\n",
+          "\n",
+          "        # # 'cam_222200041_000000.jpg' → '222200041'\n",
+          "        # #camera_ids = set(f.split('.')[0].split('_')[1] for f in filenames)\n",
+          "        # camera_ids = set(\n",
+          "        #     f.split('.')[0].replace(\"cam_\", \"\").rsplit(\"_\", 1)[0] for f in filenames\n",
+          "        # )\n",
+          "        # self.camera_ids = sorted(camera_ids) \n",
+          "\n",
+          "        # # Guessed focal length, height, width. Should be optimized or replaced by real values\n",
+          "        # f, h, w = 512, 512, 512\n",
+          "        # K = torch.Tensor([\n",
+          "        #     [f, 0, w],\n",
+          "        #     [0, f, h],\n",
+          "        #     [0, 0, 1]\n",
+          "        # ])\n",
+          "\n",
+          "        # orientation = torch.eye(3)[None, ...]  # (1, 3, 3)\n",
+          "        # location = torch.Tensor([0, 0, 1])[None, ..., None]  # (1, 3, 1)\n",
+          "\n",
+          "        # c2w = torch.cat([orientation, location], dim=-1)  # camera-to-world transformation\n",
+          "\n",
+          "        # if self.cfg.target_extrinsic_type == \"w2c\":\n",
+          "        #     R = orientation.transpose(-1, -2)\n",
+          "        #     T = orientation.transpose(-1, -2) @ -location\n",
+          "        #     w2c = torch.cat([R, T], dim=-1)  # world-to-camera transformation\n",
+          "        #     extrinsic = w2c\n",
+          "        # elif self.cfg.target_extrinsic_type == \"c2w\":\n",
+          "        #     extrinsic = c2w\n",
+          "        # else:\n",
+          "        #     raise NotImplementedError(f\"Unknown extrinsic type: {self.cfg.target_extrinsic_type}\")\n",
+          "\n",
+          "        # self.camera_params = {}\n",
+          "        # for i, camera_id in enumerate(self.camera_ids):\n",
+          "        #     self.camera_params[camera_id] = {\"intrinsic\": K, \"extrinsic\": extrinsic[i]}\n",
+          "\n",
+          "        # return self.camera_params\n"
+        ],
+        "start": 194,
+        "stop": 195
+      },
+      {
+        "lines": [
+          "            try:\n",
+          "                alpha_path = self.get_property_path(\"alpha_map\", i)\n",
+          "                item[\"alpha_map\"] = np.array(Image.open(alpha_path))\n",
+          "            except FileNotFoundError:\n",
+          "                logger.warning(f\"[alpha_map] not found; skip. (i={i})\")\n",
+          "\n",
+          "        if self.cfg.use_depth_map:\n",
+          "            try:\n",
+          "                depth_path = self.get_depth_map_path(i)\n",
+          "                item[\"depth_map\"] = self.load_depth_map(depth_path)\n",
+          "            except FileNotFoundError:\n",
+          "                logger.warning(f\"[depth_map] not found; skip. (i={i})\")\n",
+          "            try:\n",
+          "                depth_mask_path = self.get_depth_mask_path(i)\n",
+          "                item[\"depth_mask\"] = self.load_depth_mask(depth_mask_path)\n",
+          "            except FileNotFoundError:\n",
+          "                pass\n",
+          "\n",
+          "        if getattr(self.cfg, \"use_normal_map\", False):\n",
+          "            try:\n",
+          "                normal_path = self.get_normal_map_path(i)\n",
+          "                item[\"normal_map\"] = self.load_normal_map(normal_path)\n",
+          "            except FileNotFoundError:\n",
+          "                logger.warning(f\"[normal_map] not found; skip. (i={i})\")\n"
+        ],
+        "start": 219,
+        "stop": 221
+      },
+      {
+        "lines": [
+          "\n",
+          "    def get_depth_map_path(self, i):\n",
+          "        if getattr(self, \"flat_mode\", False):\n",
+          "            ti_orig = self.items[i][\"timestep_index_original\"]\n",
+          "            rgb_path = self.flat_frame_paths[ti_orig]\n",
+          "            root = rgb_path.parent\n",
+          "            stem = rgb_path.stem\n",
+          "\n",
+          "            search_roots = [root / \"depth_maps\", root / \"depth_map\", root / \"depth\", root]\n",
+          "            explicit_stems = [f\"{stem}_depth\", f\"{stem}_depth_map\", \"depth\"]\n",
+          "            suffixes = [self.cfg.depth_map_suffix]\n",
+          "            for extra in (\"npy\", \"npz\", \"png\", \"jpg\", \"jpeg\", \"exr\"):\n",
+          "                if extra not in suffixes:\n",
+          "                    suffixes.append(extra)\n",
+          "            for search_root in search_roots:\n",
+          "                candidate_stems = explicit_stems\n",
+          "                if search_root != root:\n",
+          "                    candidate_stems = [stem] + explicit_stems\n",
+          "                for candidate in candidate_stems:\n",
+          "                    for suffix in suffixes:\n",
+          "                        path = search_root / f\"{candidate}.{suffix}\"\n",
+          "                        if path.exists():\n",
+          "                            return path\n",
+          "\n",
+          "            raise FileNotFoundError(f\"[depth_map] not found; skip. (i={i})\")\n",
+          "\n",
+          "        path = self.get_property_path(\"depth_map\", i)\n",
+          "        if path.exists():\n",
+          "            return path\n",
+          "\n",
+          "        for suffix in (self.cfg.depth_map_suffix, \"png\", \"jpg\", \"jpeg\", \"npy\"):\n",
+          "            p = path.with_suffix(f\".{suffix}\")\n",
+          "            if p.exists():\n",
+          "                return p\n",
+          "\n",
+          "        raise FileNotFoundError(f\"[depth_map] not found; skip. (i={i})\")\n",
+          "\n",
+          "\n",
+          "    def get_normal_map_path(self, i):\n",
+          "        if getattr(self, \"flat_mode\", False):\n",
+          "            ti_orig = self.items[i][\"timestep_index_original\"]\n",
+          "            rgb_path = self.flat_frame_paths[ti_orig]\n",
+          "            root = rgb_path.parent\n",
+          "            stem = rgb_path.stem\n",
+          "            search_roots = [root / \"normal_maps\", root / \"normal_map\", root / \"normals\", root]\n",
+          "            explicit_stems = [f\"{stem}_normal\", f\"{stem}_normal_map\", \"normal\", \"dsine_normal\"]\n",
+          "            suffixes = [getattr(self.cfg, \"normal_map_suffix\", \"npy\")]\n",
+          "            for extra in (\"npy\", \"npz\", \"png\", \"jpg\", \"jpeg\", \"exr\"):\n",
+          "                if extra not in suffixes:\n",
+          "                    suffixes.append(extra)\n",
+          "            for search_root in search_roots:\n",
+          "                candidate_stems = explicit_stems\n",
+          "                if search_root != root:\n",
+          "                    candidate_stems = [stem] + explicit_stems\n",
+          "                for candidate in candidate_stems:\n",
+          "                    for suffix in suffixes:\n",
+          "                        p = search_root / f\"{candidate}.{suffix}\"\n",
+          "                        if p.exists():\n",
+          "                            return p\n",
+          "            raise FileNotFoundError(f\"[normal_map] not found; skip. (i={i})\")\n",
+          "        depth_path = self.get_property_path(\"depth_map\", i)\n",
+          "        roots = [depth_path.parent, depth_path.parent / \"normal_maps\", depth_path.parent / \"normal_map\", depth_path.parent / \"normals\"]\n",
+          "        stems = [depth_path.stem.replace(\"depth\", \"normal\"), \"normal\", \"dsine_normal\"]\n",
+          "        suffixes = [getattr(self.cfg, \"normal_map_suffix\", \"npy\")]\n",
+          "        for extra in (\"npy\", \"npz\", \"png\", \"jpg\", \"jpeg\", \"exr\"):\n",
+          "            if extra not in suffixes:\n",
+          "                suffixes.append(extra)\n",
+          "        for root in roots:\n",
+          "            for stem in stems:\n",
+          "                for suffix in suffixes:\n",
+          "                    p = root / f\"{stem}.{suffix}\"\n",
+          "                    if p.exists():\n",
+          "                        return p\n",
+          "        raise FileNotFoundError(f\"[normal_map] not found; skip. (i={i})\")\n",
+          "\n",
+          "\n",
+          "    @staticmethod\n",
+          "    def load_normal_map(path):\n",
+          "        if path.suffix.lower() == \".npy\":\n",
+          "            normal = np.load(path)\n",
+          "        elif path.suffix.lower() == \".npz\":\n",
+          "            npz = np.load(path, allow_pickle=True)\n",
+          "            normal = npz[\"normal_map\"] if \"normal_map\" in npz else (npz[\"normal\"] if \"normal\" in npz else npz[npz.files[0]])\n",
+          "        else:\n",
+          "            normal = np.array(Image.open(path)).astype(np.float32)\n",
+          "            normal = normal / 255.0 * 2.0 - 1.0\n",
+          "        if normal.ndim == 3 and normal.shape[0] == 3 and normal.shape[-1] != 3:\n",
+          "            normal = np.moveaxis(normal, 0, -1)\n",
+          "        normal = normal.astype(np.float32)\n",
+          "        n = np.linalg.norm(normal, axis=-1, keepdims=True)\n",
+          "        normal = normal / np.maximum(n, 1e-8)\n",
+          "        return normal\n",
+          "\n",
+          "    def get_depth_mask_path(self, i):\n",
+          "        if getattr(self, \"flat_mode\", False):\n",
+          "            ti_orig = self.items[i][\"timestep_index_original\"]\n",
+          "            rgb_path = self.flat_frame_paths[ti_orig]\n",
+          "            root = rgb_path.parent\n",
+          "            stem = rgb_path.stem\n",
+          "\n",
+          "            search_roots = [\n",
+          "                root,\n",
+          "                root / \"depth_masks\",\n",
+          "                root / \"depth_mask\",\n",
+          "                root / \"depth_maps\",\n",
+          "            ]\n",
+          "            stems = [\n",
+          "                f\"{stem}_depth_mask\",\n",
+          "                f\"{stem}_mask\",\n",
+          "                \"depth_mask\",\n",
+          "                \"mask_depth\",\n",
+          "            ]\n",
+          "            for search_root in search_roots:\n",
+          "                for candidate in stems:\n",
+          "                    for suffix in (\"png\", \"jpg\", \"jpeg\", \"npy\"):\n",
+          "                        p = search_root / f\"{candidate}.{suffix}\"\n",
+          "                        if p.exists():\n",
+          "                            return p\n",
+          "\n",
+          "            raise FileNotFoundError(f\"[depth_mask] not found; skip. (i={i})\")\n",
+          "\n",
+          "        depth_path = self.get_property_path(\"depth_map\", i)\n",
+          "        for suffix in (\"png\", \"jpg\", \"jpeg\", \"npy\"):\n",
+          "            p = depth_path.with_name(f\"{depth_path.stem}_mask.{suffix}\")\n",
+          "            if p.exists():\n",
+          "                return p\n",
+          "\n",
+          "        raise FileNotFoundError(f\"[depth_mask] not found; skip. (i={i})\")\n",
+          "\n",
+          "    @staticmethod\n",
+          "    def load_depth_map(path):\n",
+          "        if path.suffix.lower() == \".npy\":\n",
+          "            depth = np.load(path)\n",
+          "        elif path.suffix.lower() == \".npz\":\n",
+          "            npz = np.load(path, allow_pickle=True)\n",
+          "            if \"depth_map\" in npz:\n",
+          "                depth = npz[\"depth_map\"]\n",
+          "            elif \"depth\" in npz:\n",
+          "                depth = npz[\"depth\"]\n",
+          "            else:\n",
+          "                depth = npz[npz.files[0]]\n",
+          "        else:\n",
+          "            depth = np.array(Image.open(path))\n",
+          "\n",
+          "        if depth.ndim == 3 and depth.shape[-1] > 1:\n",
+          "            depth = depth[..., 0]\n",
+          "\n",
+          "        return depth.astype(np.float32)\n",
+          "\n",
+          "    @staticmethod\n",
+          "    def load_depth_mask(path):\n",
+          "        if path.suffix.lower() == \".npy\":\n",
+          "            mask = np.load(path)\n",
+          "        else:\n",
+          "            mask = np.array(Image.open(path))\n",
+          "\n",
+          "        if mask.ndim == 3 and mask.shape[-1] > 1:\n",
+          "            mask = mask[..., 0]\n",
+          "\n",
+          "        return (mask.astype(np.float32) > 0).astype(np.float32)\n"
+        ],
+        "start": 241,
+        "stop": 241
+      },
+      {
+        "lines": [
+          "\n",
+          "            if \"depth_map\" in item:\n",
+          "                depth_map = torch.as_tensor(item[\"depth_map\"], dtype=torch.float32)\n",
+          "                if depth_map.ndim == 2:\n",
+          "                    depth_map = depth_map[None]\n",
+          "                elif depth_map.ndim == 3:\n",
+          "                    if depth_map.shape[0] == 1:\n",
+          "                        depth_map = depth_map[:1]\n",
+          "                    else:\n",
+          "                        depth_map = depth_map[..., 0][None]\n",
+          "                item[\"depth_map\"] = depth_map\n",
+          "\n",
+          "            if \"depth_mask\" in item:\n",
+          "                depth_mask = torch.as_tensor(item[\"depth_mask\"], dtype=torch.float32)\n",
+          "                if depth_mask.ndim == 2:\n",
+          "                    depth_mask = depth_mask[None]\n",
+          "                elif depth_mask.ndim == 3:\n",
+          "                    if depth_mask.shape[0] == 1:\n",
+          "                        depth_mask = depth_mask[:1]\n",
+          "                    else:\n",
+          "                        depth_mask = depth_mask[..., 0][None]\n",
+          "                item[\"depth_mask\"] = depth_mask\n",
+          "\n",
+          "            if \"normal_map\" in item:\n",
+          "                normal_map = torch.as_tensor(item[\"normal_map\"], dtype=torch.float32)\n",
+          "                if normal_map.ndim == 3 and normal_map.shape[0] != 3:\n",
+          "                    normal_map = normal_map.permute(2, 0, 1)\n",
+          "                item[\"normal_map\"] = normal_map\n"
+        ],
+        "start": 263,
+        "stop": 263
+      },
+      {
+        "lines": [
+          "\n",
+          "            if \"depth_map\" in item:\n",
+          "                h, w = item[\"rgb\"].shape[:2]\n",
+          "                depth_map = np.array(item[\"depth_map\"], dtype=np.float32)\n",
+          "                if depth_map.ndim == 3:\n",
+          "                    if depth_map.shape[0] == 1:\n",
+          "                        depth_map = depth_map[0]\n",
+          "                    else:\n",
+          "                        depth_map = depth_map[..., 0]\n",
+          "                depth_img = Image.fromarray(depth_map, mode=\"F\")\n",
+          "                depth_map = np.array(depth_img.resize((w, h), Image.Resampling.BILINEAR), dtype=np.float32)\n",
+          "                item[\"depth_map\"] = depth_map\n",
+          "\n",
+          "            if \"depth_mask\" in item:\n",
+          "                h, w = item[\"rgb\"].shape[:2]\n",
+          "                depth_mask = np.array(item[\"depth_mask\"], dtype=np.float32)\n",
+          "                if depth_mask.ndim == 3:\n",
+          "                    if depth_mask.shape[0] == 1:\n",
+          "                        depth_mask = depth_mask[0]\n",
+          "                    else:\n",
+          "                        depth_mask = depth_mask[..., 0]\n",
+          "                mask_img = Image.fromarray((depth_mask > 0).astype(np.uint8) * 255, mode=\"L\")\n",
+          "                depth_mask = np.array(mask_img.resize((w, h), Image.Resampling.NEAREST), dtype=np.float32) / 255.0\n",
+          "                item[\"depth_mask\"] = depth_mask\n",
+          "\n",
+          "            if \"normal_map\" in item:\n",
+          "                h, w = item[\"rgb\"].shape[:2]\n",
+          "                normal_map = np.array(item[\"normal_map\"], dtype=np.float32)\n",
+          "                if normal_map.ndim == 3 and normal_map.shape[0] == 3 and normal_map.shape[-1] != 3:\n",
+          "                    normal_map = np.transpose(normal_map, (1, 2, 0))\n",
+          "                chans = []\n",
+          "                for c in range(normal_map.shape[-1]):\n",
+          "                    ch_img = Image.fromarray(normal_map[..., c].astype(np.float32), mode=\"F\")\n",
+          "                    chans.append(np.array(ch_img.resize((w, h), Image.Resampling.BILINEAR), dtype=np.float32))\n",
+          "                item[\"normal_map\"] = np.stack(chans, axis=-1)\n"
+        ],
+        "start": 302,
+        "stop": 302
+      },
+      {
+        "lines": [
+          "    def get_property_path(self, name, index: Optional[int] = None,\n",
+          "                        timestep_id: Optional[str] = None,\n",
+          "                        camera_id: Optional[str] = None):\n",
+          "\n",
+          "        # ── FLAT 모드: rgb / alpha_map만 직접 처리 ─────────────────────\n",
+          "        if getattr(self, \"flat_mode\", False):\n",
+          "            if name == \"rgb\":\n",
+          "                assert index is not None, \"index is required in flat mode for 'rgb'.\"\n",
+          "                ti_orig = self.items[index][\"timestep_index_original\"]\n",
+          "                return self.flat_frame_paths[ti_orig]\n",
+          "\n",
+          "            if name == \"alpha_map\":\n",
+          "                assert index is not None, \"index is required in flat mode for 'alpha_map'.\"\n",
+          "                ti_orig = self.items[index][\"timestep_index_original\"]\n",
+          "                rgbp = self.flat_frame_paths[ti_orig]\n",
+          "                parent = rgbp.parent\n",
+          "                stem   = rgbp.stem\n",
+          "                # 후보: <원본>_matting.(png|jpg)\n",
+          "                cands = [\n",
+          "                    parent / f\"{stem}_matting.png\",\n",
+          "                    parent / f\"{stem}_matting.jpg\",\n",
+          "                ]\n",
+          "                # RGB가 이미 *_matting 이면 그 파일도 후보\n",
+          "                if stem.endswith(\"_matting\"):\n",
+          "                    cands.insert(0, rgbp)\n",
+          "                # 시퀀스명 기반 후보\n",
+          "                seq = str(self.cfg.sequence)\n",
+          "                cands += [\n",
+          "                    parent / f\"{seq}_matting.png\",\n",
+          "                    parent / f\"{seq}_matting.jpg\",\n",
+          "                ]\n",
+          "                for c in cands:\n",
+          "                    if c.exists():\n",
+          "                        return c\n",
+          "                # 못 찾으면 기본 후보 리턴(호출부 try/except로 처리)\n",
+          "                return parent / f\"{stem}_matting.png\"\n",
+          "\n",
+          "            if name == \"depth_map\":\n",
+          "                assert index is not None, \"index is required in flat mode for 'depth_map'.\"\n",
+          "                ti_orig = self.items[index][\"timestep_index_original\"]\n",
+          "                rgbp = self.flat_frame_paths[ti_orig]\n",
+          "                parent = rgbp.parent\n",
+          "                stem = rgbp.stem\n",
+          "                cands = [\n",
+          "                    parent / f\"{stem}_depth.png\",\n",
+          "                    parent / f\"{stem}_depth.jpg\",\n",
+          "                    parent / f\"{stem}_depth_map.png\",\n",
+          "                    parent / f\"{stem}_depth_map.jpg\",\n",
+          "                    parent / f\"{stem}.npy\",\n",
+          "                    parent / f\"{stem}_depth.npz\",\n",
+          "                ]\n",
+          "                for c in cands:\n",
+          "                    if c.exists():\n",
+          "                        return c\n",
+          "                for c in [parent / \"depth.png\", parent / \"depth.jpg\", parent / \"depth_map.png\", parent / \"depth_map.jpg\", parent / \"depth.npz\", parent / \"depth.npy\"]:\n",
+          "                    if c.exists():\n",
+          "                        return c\n",
+          "                return parent / f\"{stem}_depth.png\"\n",
+          "\n",
+          "        # ── 나머지 키(예: landmark2d/STAR)는 기존 공통 로직 사용 ─────────\n"
+        ],
+        "start": 324,
+        "stop": 331
+      },
+      {
+        "lines": [
+          "        folder = p.get(\"folder\", None)\n"
+        ],
+        "start": 332,
+        "stop": 333
+      },
+      {
+        "lines": [
+          "        if camera_id is None:\n",
+          "            assert index is not None, \"index is required when camera_id is not provided.\"\n",
+          "            camera_id = self.items[index][\"camera_id\"]\n"
+        ],
+        "start": 340,
+        "stop": 349
+      },
+      {
+        "lines": [
+          "            path /= f\"cam_{camera_id}_{timestep_id}.{suffix}\"\n"
+        ],
+        "start": 354,
+        "stop": 358
+      },
+      {
+        "lines": [
+          "            path /= f\"cam_{camera_id}.{suffix}\"\n"
+        ],
+        "start": 359,
+        "stop": 363
+      },
+      {
+        "lines": [
+          "\n",
+          "    # def get_property_path(\n",
+          "    #     self,\n",
+          "    #     name,\n",
+          "    #     index: Optional[int] = None,\n",
+          "    #     timestep_id: Optional[str] = None,\n",
+          "    #     camera_id: Optional[str] = None,\n",
+          "    # ):\n",
+          "    #     p = self.properties[name]\n",
+          "    #     folder = p[\"folder\"] if \"folder\" in p else None\n",
+          "    #     per_timestep = p[\"per_timestep\"]\n",
+          "    #     suffix = p[\"suffix\"]\n",
+          "\n",
+          "    #     path = self.sequence_path\n",
+          "    #     if folder is not None:\n",
+          "    #         path = path / folder\n",
+          "\n",
+          "    #     if camera_id is None:\n",
+          "    #         assert index is not None, \"index is required when camera_id is not provided.\"\n",
+          "    #         camera_id = self.items[index][\"camera_id\"]\n",
+          "\n",
+          "    #     '''\n",
+          "    #     if self.num_cameras > 1:\n",
+          "    #         if camera_id is None:\n",
+          "    #             assert (\n",
+          "    #                 index is not None), \"index is required when camera_id is not provided.\"\n",
+          "    #             camera_id = self.items[index][\"camera_id\"]\n",
+          "    #         if \"cam_id_prefix\" in p:\n",
+          "    #             camera_id = p[\"cam_id_prefix\"] + camera_id\n",
+          "    #     else:\n",
+          "    #         camera_id = \"\"\n",
+          "    #     '''\n",
+          "\n",
+          "    #     if per_timestep:\n",
+          "    #         if timestep_id is None:\n",
+          "    #             assert index is not None, \"index is required when timestep_id is not provided.\"\n",
+          "    #             timestep_id = self.items[index][\"timestep_id\"]\n",
+          "            \n",
+          "    #         path /= f\"cam_{camera_id}_{timestep_id}.{suffix}\"\n",
+          "            \n",
+          "    #         #if len(camera_id) > 0:\n",
+          "    #         #    path /= f\"cam_{camera_id}_{timestep_id}.{suffix}\"\n",
+          "    #         #else:\n",
+          "    #         #    path /= f\"{timestep_id}.{suffix}\"\n",
+          "    #     else:\n",
+          "    #         path /= f\"cam_{camera_id}.{suffix}\"\n",
+          "\n",
+          "    #         #if len(camera_id) > 0:\n",
+          "    #         #    path /= f\"cam_{camera_id}.{suffix}\"\n",
+          "    #         #else:\n",
+          "    #         #    path = Path(str(path) + f\".{suffix}\")\n",
+          "\n",
+          "    #     return path\n"
+        ],
+        "start": 365,
+        "stop": 365
+      }
+    ],
+    "upstream_sha256": "9a1f20d4f17357285fbbdc6317b4485ef7cfdee6b85fca1397417addc5150de8"
+  },
+  "upstream/vhap/vhap/export_as_nerf_dataset.py": {
+    "edits": [
+      {
+        "lines": [
+          "            print(item.keys())\n",
+          "            print(item['intrinsic'])\n",
+          "            print(item['extrinsic'])\n"
+        ],
+        "start": 68,
+        "stop": 69
+      },
+      {
+        "lines": [
+          "            print(frame_item['transform_matrix'])\n"
+        ],
+        "start": 107,
+        "stop": 107
+      },
+      {
+        "lines": [
+          "            print(\"self.M: \", self.M)\n",
+          "            print(frame['transform_matrix'])\n",
+          "\n"
+        ],
+        "start": 244,
+        "stop": 244
+      },
+      {
+        "lines": [
+          "            print(frame['transform_matrix'])\n"
+        ],
+        "start": 246,
+        "stop": 246
+      }
+    ],
+    "upstream_sha256": "1ae6437618612942d0586d20c10b17e09bb947871800d5a9df0c5c0e507941a2"
+  },
+  "upstream/vhap/vhap/img_track.py": {
+    "edits": [
+      {
+        "lines": [
+          "import torch\n",
+          "\n",
+          "import time\n",
+          "\n"
+        ],
+        "start": 14,
+        "stop": 14
+      },
+      {
+        "lines": [
+          "    start_time = time.time()\n",
+          "    torch.cuda.empty_cache()\n"
+        ],
+        "start": 16,
+        "stop": 16
+      },
+      {
+        "lines": [
+          "    end_time = time.time()\n",
+          "    print(\"time: \", end_time - start_time)\n"
+        ],
+        "start": 21,
+        "stop": 21
+      }
+    ],
+    "upstream_sha256": "3f73a09fa279a4d332f027cd4f8315dc7e43371d71cdca839f352334fb8979e3"
+  },
+  "upstream/vhap/vhap/model/flame.py": {
+    "edits": [
+      {
+        "lines": [
+          "import os\n"
+        ],
+        "start": 26,
+        "stop": 26
+      },
+      {
+        "lines": [
+          "        painted_tex_path = os.environ.get(\"EMS4D_VHAP_PAINTED_TEX\", painted_tex_path)\n",
+          "        # tex_painted = torch.tensor(np.array(Image.open(painted_tex_path))[:, :, :3]) / 255\n",
+          "        img = Image.open(painted_tex_path).convert(\"RGB\")\n",
+          "        tex_painted = torch.ByteTensor(bytearray(img.tobytes()))\n",
+          "        tex_painted = tex_painted.view(img.height, img.width, 3).float() / 255.0\n"
+        ],
+        "start": 654,
+        "stop": 655
+      }
+    ],
+    "upstream_sha256": "43efba068ac2c14a549b6f5d56af4181036c39446884abaca868bf6a77ee39d0"
+  },
+  "upstream/vhap/vhap/model/tracker.py": {
+    "edits": [
+      {
+        "lines": [
+          "from PIL import Image\n"
+        ],
+        "start": 38,
+        "stop": 38
+      },
+      {
+        "lines": [
+          "                self.static_offset_ref = self.static_offset.detach().clone()\n"
+        ],
+        "start": 121,
+        "stop": 121
+      },
+      {
+        "lines": [
+          "            tex_extra_mask = self.get_tex_extra_mask(albedos_res.shape[-2:], albedos_res.device, albedos_res.dtype)\n",
+          "            if tex_extra_mask is not None:\n",
+          "                albedos_res = albedos_res * tex_extra_mask\n"
+        ],
+        "start": 251,
+        "stop": 251
+      },
+      {
+        "lines": [
+          "\n",
+          "    def get_tex_extra_mask(self, hw, device, dtype):\n",
+          "        mask_path = os.environ.get(\"EMS4D_VHAP_TEX_EXTRA_MASK\", \"\")\n",
+          "        if not mask_path:\n",
+          "            return None\n",
+          "        cached_path = getattr(self, \"_ems4d_tex_extra_mask_path\", None)\n",
+          "        cached_mask = getattr(self, \"_ems4d_tex_extra_mask\", None)\n",
+          "        if cached_path != mask_path or cached_mask is None:\n",
+          "            mask = Image.open(mask_path).convert(\"L\")\n",
+          "            mask_np = np.asarray(mask, dtype=np.float32) / 255.0\n",
+          "            mask_t = torch.from_numpy(mask_np)[None, None]\n",
+          "            self._ems4d_tex_extra_mask_path = mask_path\n",
+          "            self._ems4d_tex_extra_mask = mask_t\n",
+          "        mask = self._ems4d_tex_extra_mask.to(device=device, dtype=dtype)\n",
+          "        if mask.shape[-2:] != tuple(hw):\n",
+          "            mask = F.interpolate(mask, size=tuple(hw), mode='bilinear', align_corners=False)\n",
+          "        return mask.clamp(0.0, 1.0)\n"
+        ],
+        "start": 258,
+        "stop": 258
+      },
+      {
+        "lines": [
+          "            confidence[:, 48:68] *= 8\n"
+        ],
+        "start": 379,
+        "stop": 379
+      },
+      {
+        "lines": [
+          "        pred_depth = render_out.get('depth', None)\n",
+          "        gt_depth = sample[\"depth_map\"].to(verts) if \"depth_map\" in sample else None\n",
+          "        gt_depth_mask = sample[\"depth_mask\"].to(verts) if \"depth_mask\" in sample else None\n",
+          "        gt_normal = sample[\"normal_map\"].to(verts) if \"normal_map\" in sample else None\n",
+          "        if gt_depth is not None and gt_depth.ndim == 3:\n",
+          "            gt_depth = gt_depth[:, None]\n",
+          "        if gt_depth_mask is not None and gt_depth_mask.ndim == 3:\n",
+          "            gt_depth_mask = gt_depth_mask[:, None]\n",
+          "\n"
+        ],
+        "start": 434,
+        "stop": 434
+      },
+      {
+        "lines": [
+          "        if pred_depth is not None:\n",
+          "            results_dict[\"pred_depth\"] = pred_depth\n"
+        ],
+        "start": 435,
+        "stop": 435
+      },
+      {
+        "lines": [
+          "\n",
+          "        # ---- optional depth loss ----\n",
+          "        photo_depth_weight = 0.0 if self.cfg.w.photo_depth is None else self.cfg.w.photo_depth\n",
+          "        photo_vertex_depth_weight = 0.0 if self.cfg.w.photo_vertex_depth is None else self.cfg.w.photo_vertex_depth\n",
+          "        photo_normal_weight = 0.0 if getattr(self.cfg.w, \"photo_normal\", None) is None else self.cfg.w.photo_normal\n",
+          "        photo_sil_missing_weight = 0.0 if self.cfg.w.photo_silhouette_missing is None else self.cfg.w.photo_silhouette_missing\n",
+          "        photo_sil_outside_weight = 0.0 if self.cfg.w.photo_silhouette_outside is None else self.cfg.w.photo_silhouette_outside\n",
+          "        depth_loss = gt_rgb.new_tensor(0.0)\n",
+          "        vertex_depth_loss = gt_rgb.new_tensor(0.0)\n",
+          "        normal_loss = gt_rgb.new_tensor(0.0)\n",
+          "        sil_missing_loss = gt_rgb.new_tensor(0.0)\n",
+          "        sil_outside_loss = gt_rgb.new_tensor(0.0)\n",
+          "        if pred_depth is not None and gt_depth is not None and photo_depth_weight > 0:\n",
+          "            depth_mask = (gt_depth > 0) & torch.isfinite(gt_depth) & pred_mask[:, :1]\n",
+          "            if gt_depth_mask is not None:\n",
+          "                depth_mask = depth_mask & (gt_depth_mask > 0.5)\n",
+          "            depth_error = torch.zeros_like(gt_depth)\n",
+          "            depth_err_sum = gt_rgb.new_tensor(0.0)\n",
+          "            depth_cnt = gt_rgb.new_tensor(0.0)\n",
+          "            depth_boundary_boost = float(getattr(self.cfg.w, 'photo_depth_boundary_boost', 0.0) or 0.0)\n",
+          "\n",
+          "            # Compare only very low-frequency relative relief.  Depth Anything is\n",
+          "            # relative, so matching absolute depth is ill-posed; we instead anchor each\n",
+          "            # map by robust low/high percentiles and compare how much each region rises\n",
+          "            # from its own near/far baseline.  The loss is one-sided: it only penalizes\n",
+          "            # places where the image depth says the rendered mesh is missing foreground\n",
+          "            # volume, which avoids pushing already-good facial regions backward/forward.\n",
+          "            eps = 1e-6\n",
+          "            pool_kernel = int(getattr(self.cfg.w, 'photo_depth_pool_kernel', 32) or 32)\n",
+          "            pool_stride = int(getattr(self.cfg.w, 'photo_depth_pool_stride', max(pool_kernel // 2, 1)) or max(pool_kernel // 2, 1))\n",
+          "            valid = depth_mask.float()\n",
+          "            valid_ds = F.avg_pool2d(valid, kernel_size=pool_kernel, stride=pool_stride)\n",
+          "            gt_ds = F.avg_pool2d(gt_depth * valid, kernel_size=pool_kernel, stride=pool_stride) / (valid_ds + eps)\n",
+          "            pred_ds = F.avg_pool2d(pred_depth * valid, kernel_size=pool_kernel, stride=pool_stride) / (valid_ds + eps)\n",
+          "            boost_ds = None\n",
+          "            if depth_boundary_boost > 0:\n",
+          "                # Missing-near boundary boost, fully image/mask driven and region-agnostic.\n",
+          "                # missing = target foreground that rendered alpha does not cover. Dilate it,\n",
+          "                # intersect with current mesh alpha, and boost depth loss there. This makes\n",
+          "                # newly-expanded silhouette boundaries also learn the correct depth relief.\n",
+          "                target_sil_full = (gt_depth_mask > 0.5).to(pred_alpha.dtype) if gt_depth_mask is not None else valid\n",
+          "                missing_full = (target_sil_full - pred_alpha.detach()).clamp_min(0)\n",
+          "                missing_dilate = F.max_pool2d(missing_full, kernel_size=65, stride=1, padding=32)\n",
+          "                near_mesh = missing_dilate * pred_alpha.detach() * valid\n",
+          "                boost_ds = F.avg_pool2d(near_mesh, kernel_size=pool_kernel, stride=pool_stride) / (valid_ds + eps)\n",
+          "                boost_ds = boost_ds.clamp(0, 1)\n",
+          "\n",
+          "            for b in range(gt_ds.shape[0]):\n",
+          "                m = valid_ds[b, 0] > 0.35\n",
+          "                if m.sum() < 16:\n",
+          "                    continue\n",
+          "\n",
+          "                # Keep rendered depth in VHAP's native optimization convention.\n",
+          "                # In visualization, -depth may look like a better closeness display, but\n",
+          "                # using it in the optimization flipped the gradient and pulled the forehead\n",
+          "                # inward for this sequence.  The target depth map is still relative and is\n",
+          "                # normalized independently below.\n",
+          "                gt_b = gt_ds[b, 0][m].view(-1)\n",
+          "                pred_b = pred_ds[b, 0][m].view(-1)\n",
+          "\n",
+          "                gt_lo = torch.quantile(gt_b.detach(), 0.01)\n",
+          "                gt_hi = torch.quantile(gt_b.detach(), 0.99)\n",
+          "                pred_lo = torch.quantile(pred_b.detach(), 0.01)\n",
+          "                pred_hi = torch.quantile(pred_b.detach(), 0.99)\n",
+          "                gt_b_norm = ((gt_b - gt_lo) / (gt_hi - gt_lo + eps)).clamp(0, 1)\n",
+          "                pred_b_norm = ((pred_b - pred_lo) / (pred_hi - pred_lo + eps)).clamp(0, 1)\n",
+          "\n",
+          "                missing = (gt_b_norm - pred_b_norm).clamp_min(0)\n",
+          "                # Charbonnier: L1-like for real residuals, smooth near zero, less spiky\n",
+          "                # than raw absolute pixel loss when Depth Anything has local artifacts.\n",
+          "                charb_eps = 1e-3\n",
+          "                err = torch.sqrt(missing * missing + charb_eps * charb_eps) - charb_eps\n",
+          "                if boost_ds is not None:\n",
+          "                    boost_b = boost_ds[b, 0][m].view(-1).detach()\n",
+          "                    err_weight = 1.0 + depth_boundary_boost * boost_b\n",
+          "                    err = err * err_weight\n",
+          "                else:\n",
+          "                    err_weight = torch.ones_like(err)\n",
+          "\n",
+          "                hard_frac = float(getattr(self.cfg.w, 'photo_depth_hard_frac', 1.0) or 1.0)\n",
+          "                if 0 < hard_frac < 1 and err.numel() > 1:\n",
+          "                    k = max(1, int(err.numel() * hard_frac))\n",
+          "                    hard_idx = torch.topk(err.detach(), k=k, largest=True).indices\n",
+          "                    err = err[hard_idx]\n",
+          "                    err_weight = err_weight[hard_idx]\n",
+          "\n",
+          "                depth_cnt += err_weight.sum().clamp_min(eps)\n",
+          "                depth_err_sum += err.sum()\n",
+          "\n",
+          "                err_img = torch.zeros_like(gt_ds[b, 0])\n",
+          "                err_img[m] = missing.detach()\n",
+          "                err_img = F.interpolate(\n",
+          "                    err_img[None, None],\n",
+          "                    size=gt_depth.shape[-2:],\n",
+          "                    mode='bilinear',\n",
+          "                    align_corners=False,\n",
+          "                )[0, 0]\n",
+          "                depth_error[b, 0] = err_img\n",
+          "\n",
+          "            if depth_cnt > 0:\n",
+          "                depth_loss = depth_err_sum / depth_cnt\n",
+          "\n",
+          "            results_dict.update(\n",
+          "                {\n",
+          "                    \"gt_depth\": gt_depth,\n",
+          "                    \"pred_depth\": pred_depth,\n",
+          "                    \"error_depth\": depth_error,\n",
+          "                }\n",
+          "            )\n",
+          "\n",
+          "\n",
+          "        # ---- optional weak normal loss ----\n",
+          "        if gt_normal is not None and photo_normal_weight > 0 and \"normal\" in render_out:\n",
+          "            pred_normal = render_out[\"normal\"].permute(0, 3, 1, 2) if render_out[\"normal\"].ndim == 4 and render_out[\"normal\"].shape[-1] == 3 else render_out[\"normal\"]\n",
+          "            if gt_normal.ndim == 3:\n",
+          "                gt_normal = gt_normal[None]\n",
+          "            if gt_normal.shape[1] != 3 and gt_normal.shape[-1] == 3:\n",
+          "                gt_normal = gt_normal.permute(0, 3, 1, 2)\n",
+          "            if gt_normal.shape[-2:] != pred_normal.shape[-2:]:\n",
+          "                gt_normal = F.interpolate(gt_normal, size=pred_normal.shape[-2:], mode='bilinear', align_corners=False)\n",
+          "            gt_n = F.normalize(gt_normal, dim=1, eps=1e-6)\n",
+          "            pred_n = F.normalize(pred_normal, dim=1, eps=1e-6)\n",
+          "            normal_mask = pred_alpha.detach() > 0.5\n",
+          "            if gt_depth_mask is not None:\n",
+          "                nm = gt_depth_mask\n",
+          "                if nm.shape[-2:] != pred_normal.shape[-2:]:\n",
+          "                    nm = F.interpolate(nm.float(), size=pred_normal.shape[-2:], mode='nearest')\n",
+          "                normal_mask = normal_mask & (nm > 0.5)\n",
+          "            cos = (gt_n * pred_n).sum(1, keepdim=True).clamp(-1, 1)\n",
+          "            normal_err = (1.0 - cos).clamp_min(0)\n",
+          "            if normal_mask.any():\n",
+          "                normal_loss = normal_err[normal_mask].mean()\n",
+          "            results_dict[\"gt_normal\"] = gt_n\n",
+          "            results_dict[\"error_normal\"] = normal_err\n",
+          "\n",
+          "        # ---- optional vertex-projected depth loss ----\n",
+          "        # Pixel depth loss can have weak or ambiguous gradients near smooth top-cap\n",
+          "        # regions.  This term samples the monocular depth at each projected vertex and\n",
+          "        # directly compares relative vertex depth in the same native VHAP convention.\n",
+          "        # It is still region-agnostic: vertices are weighted by the sampled image depth\n",
+          "        # relief, not by a hand-authored forehead/top mask.\n",
+          "        if gt_depth is not None and photo_vertex_depth_weight > 0:\n",
+          "            vertex_mask = (gt_depth > 0) & torch.isfinite(gt_depth)\n",
+          "            if gt_depth_mask is not None:\n",
+          "                vertex_mask = vertex_mask & (gt_depth_mask > 0.5)\n",
+          "            eps = 1e-6\n",
+          "            img_size = gt_rgb.shape[-2:]\n",
+          "            K = sample[\"intrinsic\"].to(self.device)\n",
+          "            RT = sample[\"extrinsic\"].to(self.device)\n",
+          "            verts_ndc = self.render.world_to_ndc(verts, RT, K, img_size, flip_y=True)\n",
+          "            grid = verts_ndc[:, :, None, :2]\n",
+          "            gt_v = F.grid_sample(gt_depth, grid, mode='bilinear', padding_mode='zeros', align_corners=False)[:, 0, :, 0]\n",
+          "            mask_v = F.grid_sample(vertex_mask.float(), grid, mode='bilinear', padding_mode='zeros', align_corners=False)[:, 0, :, 0] > 0.5\n",
+          "            pred_v = verts_ndc[:, :, 2]\n",
+          "            inside = (grid[:, :, 0, 0].abs() <= 1) & (grid[:, :, 0, 1].abs() <= 1)\n",
+          "            valid_v = mask_v & inside & torch.isfinite(pred_v) & torch.isfinite(gt_v)\n",
+          "            vertex_err_sum = gt_rgb.new_tensor(0.0)\n",
+          "            vertex_cnt = gt_rgb.new_tensor(0.0)\n",
+          "            for b in range(verts.shape[0]):\n",
+          "                m = valid_v[b]\n",
+          "                if m.sum() < 16:\n",
+          "                    continue\n",
+          "                gt_b = gt_v[b][m]\n",
+          "                pred_b = pred_v[b][m]\n",
+          "                gt_lo = torch.quantile(gt_b.detach(), 0.01)\n",
+          "                gt_hi = torch.quantile(gt_b.detach(), 0.99)\n",
+          "                pred_lo = torch.quantile(pred_b.detach(), 0.01)\n",
+          "                pred_hi = torch.quantile(pred_b.detach(), 0.99)\n",
+          "                gt_n = ((gt_b - gt_lo) / (gt_hi - gt_lo + eps)).clamp(0, 1)\n",
+          "                pred_n = ((pred_b - pred_lo) / (pred_hi - pred_lo + eps)).clamp(0, 1)\n",
+          "                missing = (gt_n - pred_n).clamp_min(0)\n",
+          "                depth_power = float(getattr(self.cfg.w, 'photo_vertex_depth_power', 2.0) or 2.0)\n",
+          "                weight = gt_n.detach().clamp(0, 1).pow(depth_power)\n",
+          "                err_v = missing * weight\n",
+          "                hard_frac = float(getattr(self.cfg.w, 'photo_vertex_depth_hard_frac', 1.0) or 1.0)\n",
+          "                if 0 < hard_frac < 1 and err_v.numel() > 1:\n",
+          "                    k = max(1, int(err_v.numel() * hard_frac))\n",
+          "                    hard_idx = torch.topk(err_v.detach(), k=k, largest=True).indices\n",
+          "                    err_v = err_v[hard_idx]\n",
+          "                    weight = weight[hard_idx]\n",
+          "                vertex_err_sum += err_v.sum()\n",
+          "                vertex_cnt += weight.sum().clamp_min(eps)\n",
+          "            if vertex_cnt > 0:\n",
+          "                vertex_depth_loss = vertex_err_sum / vertex_cnt\n",
+          "\n",
+          "        # ---- optional silhouette coverage/containment loss ----\n",
+          "        # Region-agnostic but balanced: missing foreground pulls the mesh outward, while\n",
+          "        # outside-foreground alpha penalizes spilling into background.  Earlier one-sided\n",
+          "        # coverage alone could expand over the background; this containment term prevents it.\n",
+          "        if photo_sil_missing_weight > 0 or photo_sil_outside_weight > 0:\n",
+          "            if gt_depth_mask is not None:\n",
+          "                target_sil = (gt_depth_mask > 0.5).to(pred_alpha.dtype)\n",
+          "            elif gt_depth is not None:\n",
+          "                target_sil = ((gt_depth > 0) & torch.isfinite(gt_depth)).to(pred_alpha.dtype)\n",
+          "            else:\n",
+          "                target_sil = None\n",
+          "            if target_sil is not None:\n",
+          "                pool_kernel = 16\n",
+          "                pool_stride = 4\n",
+          "                target_ds = F.avg_pool2d(target_sil, kernel_size=pool_kernel, stride=pool_stride)\n",
+          "                alpha_ds = F.avg_pool2d(pred_alpha, kernel_size=pool_kernel, stride=pool_stride)\n",
+          "                missing = (target_ds - alpha_ds).clamp_min(0)\n",
+          "                outside = (alpha_ds - target_ds).clamp_min(0)\n",
+          "                missing_valid = target_ds > 0.05\n",
+          "                outside_valid = target_ds < 0.95\n",
+          "                if missing_valid.any():\n",
+          "                    sil_missing_loss = missing[missing_valid].mean()\n",
+          "                if outside_valid.any():\n",
+          "                    sil_outside_loss = outside[outside_valid].mean()\n",
+          "                results_dict[\"target_silhouette\"] = target_sil\n",
+          "                results_dict[\"error_silhouette_missing\"] = F.interpolate(missing, size=gt_rgb.shape[-2:], mode='bilinear', align_corners=False)\n",
+          "                results_dict[\"error_silhouette_outside\"] = F.interpolate(outside, size=gt_rgb.shape[-2:], mode='bilinear', align_corners=False)\n"
+        ],
+        "start": 439,
+        "stop": 439
+      },
+      {
+        "lines": [
+          "        photo_loss = color_loss + photo_depth_weight * depth_loss + photo_vertex_depth_weight * vertex_depth_loss + photo_normal_weight * normal_loss + photo_sil_missing_weight * sil_missing_loss + photo_sil_outside_weight * sil_outside_loss\n"
+        ],
+        "start": 475,
+        "stop": 476
+      },
+      {
+        "lines": [
+          "                offset_ref = 0\n"
+        ],
+        "start": 555,
+        "stop": 555
+      },
+      {
+        "lines": [
+          "                    if getattr(self, \"static_offset_ref\", None) is not None:\n",
+          "                        offset_ref += self.static_offset_ref.to(self.static_offset.device)\n"
+        ],
+        "start": 557,
+        "stop": 557
+      },
+      {
+        "lines": [
+          "                offset_delta = offset - offset_ref\n",
+          "\n"
+        ],
+        "start": 560,
+        "stop": 560
+      },
+      {
+        "lines": [
+          "                    # laplacian loss. When a tracked baseline static_offset is loaded,\n",
+          "                    # preserve that mesh and smooth only the depth-refinement delta.\n"
+        ],
+        "start": 561,
+        "stop": 562
+      },
+      {
+        "lines": [
+          "                    vert_ref = (vert_wo_offset + offset_ref).detach()\n"
+        ],
+        "start": 563,
+        "stop": 563
+      },
+      {
+        "lines": [
+          "                        vert_ref, vert_ref + offset_delta\n"
+        ],
+        "start": 564,
+        "stop": 565
+      },
+      {
+        "lines": [
+          "                    # norm loss on the refinement delta, not on the loaded baseline offset.\n",
+          "                    # reg_offset = offset_delta.norm(dim=-1, keepdim=True)\n",
+          "                    reg_offset = offset_delta.abs()\n"
+        ],
+        "start": 576,
+        "stop": 579
+      },
+      {
+        "lines": [
+          "                        reg_offset_rigid += offset_delta[:, vids, :].var(dim=-2).mean()\n"
+        ],
+        "start": 592,
+        "stop": 593
+      },
+      {
+        "lines": [
+          "        if \"pred_depth\" in output_dict:\n",
+          "            def _save_depth_debug(name, tensor):\n",
+          "                depth_path = prepare_output_path(folder_name=f\"depth_debug/{name}\", file_type=\"png\")\n",
+          "                raw_path = prepare_output_path(folder_name=f\"depth_debug/{name}\", file_type=\"npy\")\n",
+          "                depth = tensor[0, :1].detach().float().cpu()\n",
+          "                np.save(raw_path, depth.numpy())\n",
+          "                valid = torch.isfinite(depth) & (depth != 0)\n",
+          "                vis = torch.zeros_like(depth)\n",
+          "                if valid.any():\n",
+          "                    vals = depth[valid]\n",
+          "                    lo = torch.quantile(vals, 0.02)\n",
+          "                    hi = torch.quantile(vals, 0.98)\n",
+          "                    vis = torch.clamp((depth - lo) / (hi - lo + 1e-6), 0, 1)\n",
+          "                torchvision.utils.save_image(vis, depth_path)\n",
+          "\n",
+          "            _save_depth_debug(\"pred_depth\", output_dict[\"pred_depth\"])\n",
+          "            if \"gt_depth\" in output_dict:\n",
+          "                _save_depth_debug(\"gt_depth\", output_dict[\"gt_depth\"])\n",
+          "            if \"error_depth\" in output_dict:\n",
+          "                _save_depth_debug(\"error_depth\", output_dict[\"error_depth\"].abs())\n",
+          "\n",
+          "        if \"rast_out\" in output_dict:\n",
+          "            rast_path = prepare_output_path(folder_name=\"depth_debug/rast_out\", file_type=\"npy\")\n",
+          "            np.save(rast_path, output_dict[\"rast_out\"][0].detach().float().cpu().numpy())\n",
+          "\n"
+        ],
+        "start": 873,
+        "stop": 873
+      },
+      {
+        "lines": [
+          "            max_num_views = getattr(self.cfg.log, \"max_num_views\", 1)\n",
+          "            if num_views > 1 and max_num_views > 1:\n",
+          "                step = max(1, (num_views - 1) // (max_num_views - 1))\n"
+        ],
+        "start": 926,
+        "stop": 928
+      }
+    ],
+    "upstream_sha256": "052abb0c160f147f538fe6b8a7eb1761622bf747c1d79146f64870dfa9347e75"
+  },
+  "upstream/vhap/vhap/preprocess_video.py": {
+    "edits": [
+      {
+        "lines": [
+          "            video2frames(video_path, image_dir_, keep_video_name=len(videos) >= 1, target_fps=target_fps, n_downsample=n_downsample)\n"
+        ],
+        "start": 183,
+        "stop": 184
+      }
+    ],
+    "upstream_sha256": "022a658cc23857ac9ae290def0f4d1a9ce4e0dd5b1f705c18ef5f6b68003b7fd"
+  },
+  "upstream/vhap/vhap/track.py": {
+    "edits": [
+      {
+        "lines": [
+          "import torch\n",
+          "\n",
+          "import time\n"
+        ],
+        "start": 14,
+        "stop": 14
+      },
+      {
+        "lines": [
+          "    start = time.time()\n",
+          "    torch.cuda.empty_cache()\n"
+        ],
+        "start": 16,
+        "stop": 16
+      },
+      {
+        "lines": [
+          "    end = time.time()\n",
+          "    print(\"time: \", end - start)\n"
+        ],
+        "start": 21,
+        "stop": 21
+      }
+    ],
+    "upstream_sha256": "3f73a09fa279a4d332f027cd4f8315dc7e43371d71cdca839f352334fb8979e3"
+  },
+  "upstream/vhap/vhap/util/landmark_detector_fa.py": {
+    "edits": [
+      {
+        "lines": [],
+        "start": 17,
+        "stop": 18
+      },
+      {
+        "lines": [
+          "            face_alignment.LandmarksType.TWO_D, \n"
+        ],
+        "start": 43,
+        "stop": 44
+      }
+    ],
+    "upstream_sha256": "3884fe141afd59145db45933e06c30f2cf0405cfcbf3bb45df1f6c9ece2e5ac5"
+  },
+  "upstream/vhap/vhap/util/landmark_detector_star.py": {
+    "edits": [
+      {
+        "lines": [
+          "        # input_tensor = self.transformPerspective.process(image, matrix)\n",
+          "        if not isinstance(image, np.ndarray):\n",
+          "            image = np.array(image)\n",
+          "\n",
+          "        image = image.astype(np.uint8)\n",
+          "\n"
+        ],
+        "start": 161,
+        "stop": 161
+      }
+    ],
+    "upstream_sha256": "5a1b5939a4e6f40e25d563c887c37898a503fe87cf6e2dc3ff6060392b651949"
+  },
+  "upstream/vhap/vhap/util/render_nvdiffrast.py": {
+    "edits": [
+      {
+        "lines": [
+          "\n",
+          "        # ---- depth ----\n",
+          "        depth, _ = dr.interpolate(verts_camera[:, :, 2:].contiguous(), rast_out.contiguous(), faces.int().contiguous())\n",
+          "        depth = depth[..., :1]\n",
+          "\n"
+        ],
+        "start": 406,
+        "stop": 406
+      },
+      {
+        "lines": [
+          "            'depth': depth.flip(1),\n",
+          "            'rast_out': rast_out.flip(1),\n"
+        ],
+        "start": 480,
+        "stop": 480
+      }
+    ],
+    "upstream_sha256": "f3c45eff20c89cd48c18bd319cc85ad62fb6d54d3035434e826fb9e29e5e39cd"
+  }
+}

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+environment/linux/*.tar.gz binary
+# Preserve the legal texts exactly as published.
+LICENSE -text -whitespace
+LICENSES/*.txt -text -whitespace
+LICENSES/gaussian-splatting.md -text -whitespace

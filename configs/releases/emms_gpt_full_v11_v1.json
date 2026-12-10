@@ -1,0 +1,97 @@
+{
+  "kind": "emms.scientific-release-seal",
+  "migration_baseline": {
+    "commit": "a99667399c4cc54fa6946d25c389d88b204e6a34",
+    "git_tag": "emms-v217-migration-baseline"
+  },
+  "qualification_summary": {
+    "routecore_active_line_count": 1062,
+    "routecore_active_slice_status": "qualified_inventory_candidate_pending",
+    "routecore_batch_phase_next_refactor_authorized": true,
+    "routecore_batch_phase_production_authorized": false,
+    "routecore_batch_phase_status": "qualified_batch_phase_candidate",
+    "routecore_camera_phase_next_refactor_authorized": true,
+    "routecore_camera_phase_production_authorized": false,
+    "routecore_camera_phase_status": "qualified_camera_phase_candidate",
+    "routecore_candidate_production_authorized": false,
+    "routecore_candidate_status": "qualified_active_only_warmup_candidate",
+    "routecore_candidate_warmup_authorized": true,
+    "routecore_diagnostics_phase_next_refactor_authorized": true,
+    "routecore_diagnostics_phase_production_authorized": false,
+    "routecore_diagnostics_phase_status": "qualified_diagnostics_phase_candidate",
+    "routecore_explicit_phase_refactor_authorized": true,
+    "routecore_explicit_production_authorized": false,
+    "routecore_explicit_status": "qualified_explicit_source_phase_candidate",
+    "routecore_inactive_line_count": 2108,
+    "routecore_iteration_phase_next_refactor_authorized": true,
+    "routecore_iteration_phase_production_authorized": false,
+    "routecore_iteration_phase_status": "qualified_iteration_phase_candidate",
+    "routecore_main_opt_sha256": "556349bc4d1605410a29a564f88349430b24ae1850568e3f139c0ee07762ce86",
+    "routecore_map_phase_next_refactor_authorized": true,
+    "routecore_map_phase_production_authorized": false,
+    "routecore_map_phase_status": "qualified_map_phase_candidate",
+    "routecore_optional_phase_next_refactor_authorized": true,
+    "routecore_optional_phase_production_authorized": false,
+    "routecore_optional_phase_status": "qualified_optional_phase_candidate",
+    "routecore_ordered_anchor_count": 15,
+    "routecore_phased_next_refactor_authorized": true,
+    "routecore_phased_production_authorized": false,
+    "routecore_phased_status": "qualified_setup_phase_candidate",
+    "routecore_runtime_phase_full_production_authorized": true,
+    "routecore_runtime_phase_full_qualified": true,
+    "routecore_runtime_phase_full_status": "qualified_runtime_phase_full_pipeline",
+    "routecore_runtime_phase_next_refactor_authorized": true,
+    "routecore_runtime_phase_production_authorized": false,
+    "routecore_runtime_phase_status": "qualified_runtime_phase_candidate",
+    "routecore_runtime_trace_calibration_status": "reference_calibrated_candidate_pending",
+    "routecore_runtime_trace_policy": "routecore_loop_trace_policy_v1",
+    "routecore_runtime_trace_policy_status": "specified_reference_pending",
+    "routecore_runtime_trace_reference_count": 2,
+    "routecore_runtime_trace_status": "pending",
+    "routecore_schedule_phase_next_refactor_authorized": true,
+    "routecore_schedule_phase_production_authorized": false,
+    "routecore_schedule_phase_status": "qualified_schedule_phase_candidate",
+    "routecore_stage_coverage_count": 4,
+    "routecore_stage_coverage_status": "qualified_four_stage_active_slice_inventory",
+    "routecore_stage_union_active_line_count": 1062,
+    "routecore_state_phase_next_refactor_authorized": true,
+    "routecore_state_phase_production_authorized": false,
+    "routecore_state_phase_status": "qualified_state_phase_candidate",
+    "routecore_target_phase_next_refactor_authorized": true,
+    "routecore_target_phase_production_authorized": false,
+    "routecore_target_phase_status": "qualified_target_phase_candidate"
+  },
+  "qualification_summary_sha256": "a7d9e7c721d145ee46cf943aefa5c8fe880609c1f0e2220b1e0113ff26971edb",
+  "qualified_sources": {
+    "routecore_backend": {
+      "path": "src/emms/algorithms/routecore_backend.py",
+      "sha256": "4350b68f2e7d888e1eb5e8c6a06a73197e25e91444bf93d0a49efde6dcfc6bfc",
+      "size_bytes": 3350
+    },
+    "routecore_loop": {
+      "path": "src/emms/algorithms/routecore_loop_runtime_phase.py",
+      "sha256": "6b1c383953829cce82fd8f5e5d826a1461e6dc7815747475864a426bc212109e",
+      "size_bytes": 70340
+    },
+    "routecore_loop_installation": {
+      "path": "src/emms/algorithms/routecore_loop_installation.py",
+      "sha256": "a261b232c4fcbc2e5e31908c790a5eb7a3aaf910362baa96452ac1dad336797b",
+      "size_bytes": 3354
+    },
+    "routecore_runtime_installation": {
+      "path": "src/emms/algorithms/routecore_runtime_installation.py",
+      "sha256": "39aa722728ef285e935ae3c6ce1ad8ee4e4f2cfd7a6e15ae57420d29daa9f85e",
+      "size_bytes": 66229
+    }
+  },
+  "recipe": {
+    "fingerprint": "2fb1a5f304350585b22b01656010e2cee0b9829e16488e841a732afcf71e6b87",
+    "recipe_id": "emms_gpt_full_v11"
+  },
+  "release_id": "emms_gpt_full_v11_v1",
+  "schema_version": 1,
+  "scientific_dependency": {
+    "tree_sha256": "adbd99b82822467dc326ed5e73f9253a594fbab58339765794d140bab498901e"
+  },
+  "seal_sha256": "8d6481af3bd5e825f54d998c8f671e97cf654ea9a2cc83db603bb47baca3259e"
+}

@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+work/
+.venv/
+.ipynb_checkpoints/
+/examples/demo/
+/examples/306/*.png
+!/examples/306/clown.png
+!/examples/306/mr-incredible.png
+/configs/preprocessing/historical_landmark_affines_v1.json
+/configs/preprocessing/landmark_reference_targets_v1/
+*.pth
+*.pt
+*.ply
+/runtime-install/
+/emma-downloads/

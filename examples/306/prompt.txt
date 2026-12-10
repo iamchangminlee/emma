@@ -1,0 +1,9 @@
+Turn the provided head-only frontal portrait into the requested character style: "{STYLE}." The input image is the reference for identity, pose, camera, framing, lighting, visible non-face regions, and background. Generate exactly one front-facing portrait of the same person.
+
+Primary goals. Preserve the same identity as much as possible. Preserve the camera pose, viewpoint, head pose, gaze, expression, framing, lighting, white background, and composition. Preserve visible non-face regions exactly. If clothing, shoulders, neckline, or body regions are absent, keep them absent. Apply the requested style only to the face and head.
+
+Allowed morphology. The edit may change the nose, jaw, chin, brow, forehead, cheeks, ears, skin material, facial texture, wrinkles, facial hair, eyebrows, or hairline when required by the style. Distinctive morphology should be clearly visible while remaining compatible with the original identity and frontal alignment.
+
+Rendering requirements. Produce a high-detail, sharp, realistic 3D portrait on a clean white background with the same image size and aspect ratio.
+
+Negative constraints. Do not create a grid, collage, multi-panel image, or multiple portraits. Do not change the camera, viewpoint, head pose, expression, gaze, framing, zoom, crop, composition, background, lighting, or portrait scale. Do not add clothing, body regions, accessories, or hidden content absent from the input. Do not replace the person with an unrelated subject or erase the identity. Do not introduce unrelated deformation or asymmetry. Avoid blur, noise, artifacts, low contrast, flat shading, plastic appearance, and low resolution. If the requested style is cartoon-derived, render it as a high-detail realistic 3D portrait rather than a flat drawing.

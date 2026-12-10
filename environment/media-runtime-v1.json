@@ -1,0 +1,30 @@
+{
+  "ffmpeg": {
+    "relative_path": "imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2",
+    "sha256": "e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99",
+    "size_bytes": 79826272,
+    "version_line": "ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers"
+  },
+  "kind": "emms.media-runtime-lock",
+  "lock_payload_sha256": "823dfeeb807b76ff64b4966c4a38b6ce3d392e142ae3bd59c62684e6ced9910a",
+  "network_fallback": false,
+  "package": {
+    "name": "imageio-ffmpeg",
+    "version": "0.6.0"
+  },
+  "runtime": {
+    "file_count": 13,
+    "root": "/data2/changmin/EMMS/runtime/media/imageio-ffmpeg-0.6.0-c7e46fcec401",
+    "size_bytes": 79870441,
+    "tree_sha256": "f6fbb3211dfb27104b75b53f444d46708867b2e16e382c3b4f817b6bf66e0c6e"
+  },
+  "schema_version": 1,
+  "status": "qualified_artifact_input",
+  "wheel": {
+    "filename": "imageio_ffmpeg-0.6.0-py3-none-manylinux2014_x86_64.whl",
+    "path": "/data2/changmin/EMMS/staging/media-runtime-v1/wheelhouse/imageio_ffmpeg-0.6.0-py3-none-manylinux2014_x86_64.whl",
+    "sha256": "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282",
+    "size_bytes": 29498237,
+    "url": "https://files.pythonhosted.org/packages/a0/2d/43c8522a2038e9d0e7dbdf3a61195ecc31ca576fb1527a528c877e87d973/imageio_ffmpeg-0.6.0-py3-none-manylinux2014_x86_64.whl"
+  }
+}

@@ -1,0 +1,1310 @@
+{
+ "directory": "emms-vhap-preprocess-v1-9cc566bfe91830c608ba",
+ "conda": [
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/_libgcc_mutex-0.1-main.conda",
+   "sha256": "476626712f60e5ef0fe04c354727152b1ee5285d57ccd3575c7be930122bd051",
+   "md5": "c3473ff8bdb3d124ed5ff11ec380d6f9"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/_openmp_mutex-5.1-1_gnu.conda",
+   "sha256": "576011048d23f2e03372263493c5529f802286ff53e8426df99a5b11cc2572f3",
+   "md5": "71d281e9c2192cb3fa425655a8defb85"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/bzip2-1.0.8-h5eee18b_6.conda",
+   "sha256": "235f266d5f9c3c61748bb1af0eff21bc7ed2a2a356b97ff28d9c1135039b08b0",
+   "md5": "f21a3ff51c1b271977f53ce956a69297"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/c-ares-1.34.6-hd44998d_0.conda",
+   "sha256": "a5bdd98c8c2ef2bbe52b0fb018ddda3e62f91b2f96089e66e903052e1e91498e",
+   "md5": "e16f3bb02771b2e37ea421a3f8ee1ebb"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.4.22-hbd8a1cb_0.conda",
+   "sha256": "c9dbcc8039a52023660d6d1bbf87594a93dd69c6ac5a2a44323af2c92976728d",
+   "md5": "e18ad67cf881dcadee8b8d9e2f8e5f73"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/cmake-4.2.3-h8f6b806_0.conda",
+   "sha256": "baa01dc92bc7226fe63081b507b445dba33365f5847f03544823ce46ef04650b",
+   "md5": "3222d784ec2418389cc5124033a8cd8a"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-cccl-12.1.109-0.tar.bz2",
+   "sha256": "b3aacf23055a5b0a2b8e52adbb59933775209e14274457dfb8673a3cf5f60ccb",
+   "md5": "9423b7c1cdaae4bc066eccd4059d833b"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-command-line-tools-12.1.1-0.tar.bz2",
+   "sha256": "3d070cf01cc89bb193bbc0b97770f1e2d3513f9b2f2d548f3ac9ab7f1c7fc12f",
+   "md5": "638ae22f7ab22136e8a7544121467979"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-compiler-12.1.1-0.tar.bz2",
+   "sha256": "82832b0b790db8b2c72d202cd38293fc09a1a76d48536c2480381595af7936e6",
+   "md5": "052dc1b29f1281067e109afd90396588"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/cuda-cudart-12.9.79-h5888daf_0.conda",
+   "sha256": "57d1294ecfaf9dc8cdb5fc4be3e63ebc7614538bddb5de53cfd9b1b7de43aed5",
+   "md5": "cb15315d19b58bd9cd424084e58ad081"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-cudart-dev-12.1.105-0.tar.bz2",
+   "sha256": "eaf9ea2d6a606eb2883a356a24afe04c0075d802054524d9c4c6c10bbeef40de",
+   "md5": "accec90e42a0c11db1dd946031f3842f"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-cudart-static-12.1.105-0.tar.bz2",
+   "sha256": "401e8db46ceb02199cd0373fe46af76fc1f8340e6370473b4b4607ba858b104e",
+   "md5": "f05e2f83beeb8425a7e25ee2fefeb6c7"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/noarch/cuda-cudart_linux-64-12.9.79-h3f2d84a_0.conda",
+   "sha256": "6cde0ace2b995b49d0db2eefb7bc30bf00ffc06bb98ef7113632dec8f8907475",
+   "md5": "64508631775fbbf9eca83c84b1df0cae"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-cuobjdump-12.1.111-0.tar.bz2",
+   "sha256": "cc36dd4a10f86f9aa405a843b0a39199c0abaadd950ed8f3fdfbfe34fae56bdf",
+   "md5": "45b84e748da989312dc1dfed51550c3a"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-cupti-12.1.105-0.tar.bz2",
+   "sha256": "b7d23bb1cf1f8e47c097ecbdb7fae8edc845a6b0d26a222ca1559bdae41ce8ad",
+   "md5": "c0bfa9a714fd8099e085c70ab2ebe6ec"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-cupti-static-12.1.105-0.tar.bz2",
+   "sha256": "cac2330e176ad1654da30a792dc0d8ab526196d364cdd0d75ffae5d6083aad42",
+   "md5": "dc7e268daa45bac51b318fcc209a5e8f"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-cuxxfilt-12.1.105-0.tar.bz2",
+   "sha256": "d0f93d716e7a67fa381d47a911d7abc8692068d618efde21b1da2689afe3fdb3",
+   "md5": "c5b4dc0acde38460c797d225b265d1b6"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-documentation-12.1.105-0.tar.bz2",
+   "sha256": "0e318663107100933ed423870f6763dc7834ca56b0e3b27302ffb7ca48fe7fcf",
+   "md5": "bc4138bf9d728688628b9f8e45887147"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-driver-dev-12.1.105-0.tar.bz2",
+   "sha256": "143dfeeaecbb9c5f3ce410ed59304a769f851a08246530ccf7d09ffd5754e702",
+   "md5": "f7cd9e75e19b79c077ec180526455fb4"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-gdb-12.1.105-0.tar.bz2",
+   "sha256": "f1dc15be4108eedfc241ff1c952bb55545a6d55e351c213f66c502f1f67071c4",
+   "md5": "86dbf2e9ea1f5fdf75a1b0269eff1fd0"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-libraries-12.1.1-0.tar.bz2",
+   "sha256": "308840c626defbbf7b780a7fed4c088431b20a9ad98670e67ab220c074a2d139",
+   "md5": "78f134413f8ecc7b34154982bc3724e1"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-libraries-dev-12.1.1-0.tar.bz2",
+   "sha256": "29d4ab0254443e15fb073180f8c83d0dc0081a268ba1c00f55e61500c4fe26b2",
+   "md5": "2be0b140cd61da7c9298aa36d40c0c75"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-libraries-static-12.1.1-0.tar.bz2",
+   "sha256": "222ce124610d6b5cc5b04a2cd23790776c7240c5d874b1264c0ef2cf6d1b547a",
+   "md5": "9cdaf1d5046cadef726e156ca12d29dc"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nsight-12.1.105-0.tar.bz2",
+   "sha256": "5c503a3e1bbd43a80b228c661ade9af0c02610d94d392c25ab866f3a2a057820",
+   "md5": "48f584ea8c67ab9b16380c626792d4a5"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nsight-compute-12.1.1-0.tar.bz2",
+   "sha256": "e0f074f8b118e89fe4c7edde0160ff671c96e4150c06081a96ceb7b443e13c68",
+   "md5": "5f9bfd52fee54bee25c807876f478907"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nvcc-12.1.105-0.tar.bz2",
+   "sha256": "bb8176dd6595206ac393c03a54d10643bdfa2101af8285f3e48caa73be0ef4d7",
+   "md5": "2dadb744089a5326480060bdd7d0c045"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nvdisasm-12.1.105-0.tar.bz2",
+   "sha256": "160ac65b8888a13f5fd9de3277af6f4295cda3e05a2e9192643c1469c775bb83",
+   "md5": "582905c0cf90ec42ec568ee81b030842"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nvml-dev-12.1.105-0.tar.bz2",
+   "sha256": "178f0b5844a330880cf5b17da5bda3f926ebcb37ed2aa4e21db6c05b8f5b208e",
+   "md5": "3e6fe1b4185eff4a57c4dc66b4ccdac3"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nvprof-12.1.105-0.tar.bz2",
+   "sha256": "bff3989ff962031d7ab0b386100d92db6914c5fd3d23a89819365099fe83beca",
+   "md5": "0e5a527aa64424fafe046277e4ec2169"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nvprune-12.1.105-0.tar.bz2",
+   "sha256": "108cd85b1871b43d27c9adc3a7eb3bd864d955960c615b1fd44b837de310d8be",
+   "md5": "fe28c9c9ec70ac516dfda69d7411ffe5"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nvrtc-12.1.105-0.tar.bz2",
+   "sha256": "33866252ee8515a30211ac8792fec628de1e9ead7f8e54deac5fe330b2e9a44c",
+   "md5": "12c15423c4eeb41fee6df3a2e5ab53ab"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nvrtc-dev-12.1.105-0.tar.bz2",
+   "sha256": "bebe8dfdb8baebd00e6508095c81f2477e5581bc9b84601bc1738780061db66f",
+   "md5": "efd34c7e894b08088f367853741d7716"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nvrtc-static-12.1.105-0.tar.bz2",
+   "sha256": "9b910cf09a17f246e7788029248feb46ceb276b59d77e0998e4930edf43d3e66",
+   "md5": "02888028f633b77901842f685a651399"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nvtx-12.1.105-0.tar.bz2",
+   "sha256": "ea28adfbbaaeb4e35a8af9f312ff37d7da6480b35134843f8c69704905ec4c81",
+   "md5": "813ed3c0b687b8bb5daebf43889d8317"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-nvvp-12.1.105-0.tar.bz2",
+   "sha256": "3bdb2ba5304ba296fc4b1523d0664fab3b4ffec4eaa255a5d78f5eb71f026c42",
+   "md5": "0a82e12fa44edc6eddf529ff815d776f"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-opencl-12.1.105-0.tar.bz2",
+   "sha256": "52f547aa4b2e923ae13638e0ae8a7f95cf1ae9c10e9ab84bb2fb08669aa3c1b8",
+   "md5": "541174a880d7a83246b49b46d3264bd7"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-opencl-dev-12.1.105-0.tar.bz2",
+   "sha256": "94eac4e03579d16eace975bc7ab5e5dc154bedb8785b0b1c0f446e7c1ff164c1",
+   "md5": "fd39b1276ef4103ae82a46fcb3b08bfc"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-profiler-api-12.1.105-0.tar.bz2",
+   "sha256": "e507f2b51b18e2da5490781b20c7346071d4ca41fd87d8c757dba3a3dba25a39",
+   "md5": "e30b475710a65c5a767c3a8d54d809e2"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-sanitizer-api-12.1.105-0.tar.bz2",
+   "sha256": "f69accc46f0680dcbd2b4e32f0a613011aac1f66c0e21407bf8e2ff7990be72e",
+   "md5": "b84468d6c211e2ce27ec5b814fd75cb5"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-toolkit-12.1.1-0.tar.bz2",
+   "sha256": "49a6e52aa3f253be12395bbc0dac305def07d87b11188658216ee4c9ee36c659",
+   "md5": "ad75eeb28d497d711dc9a175cbf0e7ed"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-tools-12.1.1-0.tar.bz2",
+   "sha256": "be68ddd163e7651dcf978bd42aac6d9800ec53cf61bba7d91a8aa8804e51bd9a",
+   "md5": "1296be3d3ef63e9c60574ee244942282"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/noarch/cuda-version-12.9-h4f385c5_3.conda",
+   "sha256": "5f5f428031933f117ff9f7fcc650e6ea1b3fef5936cf84aa24af79167513b656",
+   "md5": "b6d5d7f1c171cbd228ea06b556cfa859"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/cuda-visual-tools-12.1.1-0.tar.bz2",
+   "sha256": "601c876f5c69502fb44ba5e3ad991583ff9cce0e570c9638f012fb45ee37fb61",
+   "md5": "cc1597f709c0e22803272a42c8faec2f"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/cudnn-9.10.2.21-hbcb9cd8_0.conda",
+   "sha256": "5760ad9de2ecff210b018503168d26996497604608cf59f93df90f01ea4eb982",
+   "md5": "c8168e26c0a9f50425ac05d6a5201c12"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/dlib-20.0.1-cuda129py310h3b8affa_0.conda",
+   "sha256": "364d7ff955395c4d8441c293f52fb4b3fec463132536397618a9e72366421fd1",
+   "md5": "9e60bf0d30bae87c6b1cdce523004bda"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/expat-2.7.5-h7354ed3_0.conda",
+   "sha256": "ca2c5e649f35a9bdf6af0db5c596ebe060f5f6136417285348ab8e1eaa2f1dfa",
+   "md5": "26ee2ccb746d7d06dfc5f83f906bd650"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/gds-tools-1.6.1.9-0.tar.bz2",
+   "sha256": "66ccefc91b6f2c7209569398a1a0a5e9b5253ff13b75a41500cec30d26ce3c82",
+   "md5": "91d83b752f0460207c26a04f8a6e1728"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/gettext-0.25.1-hd8bbc44_1.conda",
+   "sha256": "0d062cb0d64c7cc02d21fd2c278c790b95f57b58e712366b65904e5599a40835",
+   "md5": "a8ff03da2fae0dbdd3c7186c2948878f"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/gettext-tools-0.25.1-hecf7c64_1.conda",
+   "sha256": "be4cdd7c3628d481853673e621ce682db2e41d1e7ff3cd0366bca44eab321920",
+   "md5": "43ec7ed01f8092d01142c2dc81865cf1"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/icu-73.1-h6a678d5_0.conda",
+   "sha256": "f60e8a4b965ba50214f5a7a24308c060860fa5062d9d69d581287a520006abba",
+   "md5": "6d09df641fc23f7d277a04dc7ea32dd4"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/jansson-2.14-h5eee18b_1.conda",
+   "sha256": "e76928987010e8d60fe7e2edbbf733643ed16f17eb9cbcd96bc4dcb2d823dec2",
+   "md5": "852537d568f5ed410a100d65424039dc"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/ld_impl_linux-64-2.44-h9e0c5a2_3.conda",
+   "sha256": "4a4875ab4354d4a1bf1695850efad8787d7063387ed6b5aec5ecb659869e2590",
+   "md5": "c563bb71f4df90fc3b92cde204827564"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libasprintf-0.25.1-ha6c9436_1.conda",
+   "sha256": "03fb8012c683175522f5c785a7e79a5da1987021d9250c6e9203b04acea61de7",
+   "md5": "c375d3a76b315acc9d3ce58a4899dacc"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libasprintf-devel-0.25.1-ha6c9436_1.conda",
+   "sha256": "3b489817af4c93594df36e97e75cba5df114437eff97d0b80ef0438c11c185f4",
+   "md5": "93c02f28690f0bc0a57d72b6e5b97a79"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libblas-3.11.0-6_h4a7cf45_openblas.conda",
+   "sha256": "7bfe936dbb5db04820cf300a9cc1f5ee8d5302fc896c2d66e30f1ee2f20fbfd6",
+   "md5": "6d6d225559bfa6e2f3c90ee9c03d4e2e"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libbrotlicommon-1.2.0-h32cd6e7_0.conda",
+   "sha256": "a389948434028846cd8a844a0fda48e2dbff9d639563c8cee643f754d30a90cd",
+   "md5": "cdc0bbfec0c99b30d435b22341a716b0"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libbrotlidec-1.2.0-ha2c5f68_0.conda",
+   "sha256": "475bcf1824c93184cd4f2091481a5e6da5d593c5fc466a53c449e14aa30e850d",
+   "md5": "7cad8348df1c96bf2f0a697806d1b3b5"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libbrotlienc-1.2.0-h2e96acb_0.conda",
+   "sha256": "31c153a8165bef6673fb460b9dd4cb6ed4904585cc455ab827282044fcfcce95",
+   "md5": "854af1d6af8b3565fa8c7edb2141a2de"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libcblas-3.11.0-6_h0358290_openblas.conda",
+   "sha256": "57edafa7796f6fa3ebbd5367692dd4c7f552be42109c2dd1a7c89b55089bf374",
+   "md5": "36ae340a916635b97ac8a0655ace2a35"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libcublas-12.9.1.4-h676940d_1.conda",
+   "sha256": "671a5204ae983c775d17b3f55b2b0f8ee8cb73b8f0c8b6036070dfadc2770707",
+   "md5": "af0df9bc982b5ed2c67e8f5062d1f8c1"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcublas-dev-12.1.3.1-0.tar.bz2",
+   "sha256": "8ef2656ee6dc7b596f31a2149881e3bcc9e23d72574a00fbae0aa65542be324f",
+   "md5": "f78c810de4f7ef96938c85cd7b3411fb"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcublas-static-12.1.3.1-0.tar.bz2",
+   "sha256": "6281c778acb9938f8d21dcd486d7150cfc5721e615706c32e556ee4cb6b7843e",
+   "md5": "9587c29a7ed8731e9527ca5c269d1099"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libcudnn-9.10.2.21-hf7e9902_0.conda",
+   "sha256": "dc6b89e874867b2cdf08224059bd1543cbb72ed646da177c1454596469c9a4bb",
+   "md5": "a178a1f3642521f104ecceeefa138d01"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libcudnn-dev-9.10.2.21-h58dd1b1_0.conda",
+   "sha256": "e9fef18b943a8181427734bc9fada8a594e3a8391fa2a8d59d980acfe1c2cf04",
+   "md5": "7d7a47d067261531c3089dcec326d6fa"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcufft-11.0.2.54-0.tar.bz2",
+   "sha256": "31da3d79d2de680133cddc1c398d831110711507666bee6d25960c5f4243c6d2",
+   "md5": "01564ce268b5cadfc67cab19bbb234e9"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcufft-dev-11.0.2.54-0.tar.bz2",
+   "sha256": "2133bafb2624e3c5982c199139fdf18baf374e701e5b9b516a235b0716c3248d",
+   "md5": "6656651d90d8b6a7267c62bcadc2b209"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcufft-static-11.0.2.54-0.tar.bz2",
+   "sha256": "e20fca466c95bd3bca1e9ee4c3c197683258ce459d20f9b7e5237b3497b26533",
+   "md5": "df36360dc395d268e643328fd228e26f"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcufile-1.6.1.9-0.tar.bz2",
+   "sha256": "aa131313764309edf16cef60267afff4c9b0a558aa9c56ebe3641cf362f76996",
+   "md5": "45b4fa3189d9d326367497cda7ef6ace"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcufile-dev-1.6.1.9-0.tar.bz2",
+   "sha256": "0f85b0188139517b7a2f86b324a37ad7d0acf6e4e7c4084fd02bf795a359aa60",
+   "md5": "e44c1672971781ab70153f561c97572b"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcufile-static-1.6.1.9-0.tar.bz2",
+   "sha256": "cf95bc316f8f118fa396ada836205d09cace774cb3bb75c1798d567abedbd417",
+   "md5": "c411ada7801a73b657eaaa8d52255fe4"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libcurand-10.3.10.19-h676940d_1.conda",
+   "sha256": "3d40daf956b220cc367a6306ede1e259446fb844051bcfed87c46539cc1aaf03",
+   "md5": "2a91559a9345bedf09af8b7903deb6e6"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcurand-dev-10.3.2.106-0.tar.bz2",
+   "sha256": "ccfaf98d796e7b86a3df94fdfafe840832d09afd66bbcfa22f2cfb673285665b",
+   "md5": "5a6faf6a50b4c99a31f408edbb6616f7"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcurand-static-10.3.2.106-0.tar.bz2",
+   "sha256": "d49d81f7516f25b5a56af3c00ecfe220db3baeb60600f1f0463edfd0e661d39a",
+   "md5": "3717858887184107b9269ef0d7f5a8a2"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libcurl-8.19.0-hd8fa685_1.conda",
+   "sha256": "8d8351fe10acdbaf2167f8d683b103ab2f9f844f707e814ecb071a29bbc38e9d",
+   "md5": "1344c38b2e50c74544eee64c19b37d33"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libcusolver-11.7.5.82-h676940d_2.conda",
+   "sha256": "8691cf6b1585cf6251663029e00485da5a912f6ca0ff7e5c31a6d8d604b29253",
+   "md5": "bb6e31a0daa64ede76fe8d3fff01c06f"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcusolver-dev-11.4.5.107-0.tar.bz2",
+   "sha256": "b033ec659a10b265c5725ce4823173b26f632c4d0df06a4c649eaa941d95168c",
+   "md5": "549091f123ae51694cdbef2b56009db7"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcusolver-static-11.4.5.107-0.tar.bz2",
+   "sha256": "c069a044bca3450837781ad620d62a521b711b6447ed97e53a9731f8b689e364",
+   "md5": "230151ad21d07f5aa699d1d4be518ab7"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libcusparse-12.5.10.65-hecca717_2.conda",
+   "sha256": "7b511549a22df408d36dadbeabdfd9c35b124d9d6f000b29ffcbe4b38b7faeb7",
+   "md5": "890ebfaad48c887d3d82847ec9d6bc79"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcusparse-dev-12.1.0.106-0.tar.bz2",
+   "sha256": "da7b401d9e95a73006dc28afdab5985ab14d948eacbdc826fbc6af7cf2fd0d0d",
+   "md5": "6a1d9d59fe791a6c2e2850cf175289fb"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libcusparse-static-12.1.0.106-0.tar.bz2",
+   "sha256": "9fe469e7c7a71b755749dcd503ed81037995d2e85ef4e2b85e833e046907a30d",
+   "md5": "abbf48ca3f7d45c6a42b6b0ba6890905"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libev-4.33-h7f8727e_1.conda",
+   "sha256": "75f04cf201848d58df127caf9f316f71e1103b28e00b5add9b0c8025e52d7569",
+   "md5": "5065620db4393fb549f30114a33897d1"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libexpat-2.7.5-h7354ed3_0.conda",
+   "sha256": "cda922c9f09bfa17933d55849b9232416872b068018ab89580e379d5487a2c14",
+   "md5": "67c73f16b2eb58c1c73d5a3dc1645d14"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libffi-3.4.8-hc5d346e_2.conda",
+   "sha256": "e3fbc1100922e09b9e472ae1e92d0b83438e559f4817a55da34288890e56a087",
+   "md5": "f87fb1388f53485d805e355356566519"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libgcc-15.2.0-h69a1729_7.conda",
+   "sha256": "baf9d8d16e2a8ae7a4d1b80f2c1a932deaca1a87c677a370f6ab4688482db47b",
+   "md5": "01fb1b8725fc7f66312b9d409758917a"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libgcc-ng-15.2.0-h166f726_7.conda",
+   "sha256": "3a3678f17a8916777d03b83f19f673107b4a9bf55366234dcfa42edbd5173123",
+   "md5": "2783efb2502b9caa7f08e25fd54df899"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libgettextpo-0.25.1-h64fc44f_1.conda",
+   "sha256": "a9c6650c5cec37574ca18be3e5971dc253f6784aba46430a097cb32417f6f7b0",
+   "md5": "fa41783974a9149f4d8e1c7bcd57b40a"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libgettextpo-devel-0.25.1-h64fc44f_1.conda",
+   "sha256": "d98e6a3d4182e9703d955dacc6c5de413ba2307e1cae64d28e886302693040a0",
+   "md5": "4259279a56c40a722fb7271c380ecf62"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libgfortran-15.2.0-h69a702a_18.conda",
+   "sha256": "d2c9fad338fd85e4487424865da8e74006ab2e2475bd788f624d7a39b2a72aee",
+   "md5": "9063115da5bc35fdc3e1002e69b9ef6e"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libgfortran5-15.2.0-h68bc16d_18.conda",
+   "sha256": "539b57cf50ec85509a94ba9949b7e30717839e4d694bc94f30d41c9d34de2d12",
+   "md5": "646855f357199a12f02a87382d429b75"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libgomp-15.2.0-h4751f2c_7.conda",
+   "sha256": "835e44371812c91563a00dec8bc98c460f8b9f33f50543244bc8774c446a2172",
+   "md5": "82025ed6da944bd419d42d9b1ff116aa"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libiconv-1.18-h75a1612_0.conda",
+   "sha256": "8852881ce7522ad4b9eb45ba94cd353f6b381ffd3f9fb5d31426ce2abd8c3ab0",
+   "md5": "14e4ca2d3797abc3c78ca0ce0e3d9c17"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libidn2-2.3.8-hf80d704_0.conda",
+   "sha256": "675beb2f9d9c876b87601b043d7e9e3b87cbec6b2172453932602db74e0099d7",
+   "md5": "7ab70b332bb2df9ce90a1567126b5d2a"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libjpeg-turbo-3.1.4.1-hb03c661_0.conda",
+   "sha256": "10056646c28115b174de81a44e23e3a0a3b95b5347d2e6c45cc6d49d35294256",
+   "md5": "6178c6f2fb254558238ef4e6c56fb782"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libkrb5-1.22.1-h869c75e_1.conda",
+   "sha256": "9537c247898fcc6ebc32a7e0454e0b73825e7fd056fc6cdb2d6f3a9333b8bddd",
+   "md5": "3fd122ff074ed6bed89994053feb1fe3"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/liblapack-3.11.0-6_h47877c9_openblas.conda",
+   "sha256": "371f517eb7010b21c6cc882c7606daccebb943307cb9a3bf2c70456a5c024f7d",
+   "md5": "881d801569b201c2e753f03c84b85e15"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libnghttp2-1.69.0-hc59f8b6_0.conda",
+   "sha256": "ef1003b384126778b7d8b88178cf420b2cf15b55e0d9a55ef07166d7a60d48cb",
+   "md5": "20413e902c09e4d6ecb5ee6a3d27daf5"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libnpp-12.1.0.40-0.tar.bz2",
+   "sha256": "a37029deb895efd1bfa5f1708d5c65912f48d049bc90e645f78064b07c09b800",
+   "md5": "ff954ca967dbe789cc72c3adca4883d1"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libnpp-dev-12.1.0.40-0.tar.bz2",
+   "sha256": "f7773782a14df013f78054b1017eb06e8c967783e5453b9e18af004cf2224295",
+   "md5": "5ecf8795487fed9d44cc98a5dc51df38"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libnpp-static-12.1.0.40-0.tar.bz2",
+   "sha256": "6a5ccdaae232b93bb38674bfefa2d99be580f90bf3a5244b7afd144434a173f8",
+   "md5": "24241bd0cbf69fe96d81e70efcc0fb55"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libnsl-2.0.0-h5eee18b_0.conda",
+   "sha256": "34fbadc1e86ee37b19b98799b4f806d8be205e9c0220bdb76598f0295961812e",
+   "md5": "55e3f1b0c2a70454cdf1a5d64fb44752"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libnvjitlink-12.9.86-hecca717_2.conda",
+   "sha256": "3b1c851f4fc42d347ce1c1606bdd195343a47f121e0fceb7a1f1e5aa1d497da9",
+   "md5": "3461b0f2d5cbb7973d361f9e85241d98"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libnvjitlink-dev-12.1.105-0.tar.bz2",
+   "sha256": "ced2fa2fab60606c4d3ddfa5ba6d33394a439672964f206d3fde21380657f1c2",
+   "md5": "9c7cca7e603be28b51c6ec5011478359"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libnvjpeg-12.2.0.2-0.tar.bz2",
+   "sha256": "cdae1b57baf1ad00755559ba6ffb5abb3b70af6cdaf999c822a01639dc7b3d21",
+   "md5": "e984f15ac5194755229c1717ef944e94"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libnvjpeg-dev-12.2.0.2-0.tar.bz2",
+   "sha256": "7d38c195d48c510803a74f66bc2600eabf0b9be2db4263679d550073d23516ba",
+   "md5": "9caf46c540dbc748ea11cc9473919933"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libnvjpeg-static-12.2.0.2-0.tar.bz2",
+   "sha256": "d40e62a367d2cada37b1e180cc8b13cefdbbfa867cb3431e4d482c1e35981f53",
+   "md5": "772483df047a4073f91f238b670a1462"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/libnvvm-samples-12.1.105-0.tar.bz2",
+   "sha256": "dd26e30a17f26597c9389201df90e134a4f13d6c1e48abd93b430f57fc51b88b",
+   "md5": "50b049790eb60933f1dc99a88b3ea1ed"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libopenblas-0.3.32-pthreads_h94d23a6_0.conda",
+   "sha256": "6dc30b28f32737a1c52dada10c8f3a41bc9e021854215efca04a7f00487d09d9",
+   "md5": "89d61bc91d3f39fda0ca10fcd3c68594"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libpng-1.6.58-h421ea60_0.conda",
+   "sha256": "377cfe037f3eeb3b1bf3ad333f724a64d32f315ee1958581fc671891d63d3f89",
+   "md5": "eba48a68a1a2b9d3c0d9511548db85db"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libsqlite-3.53.0-h0c1763c_0.conda",
+   "sha256": "d1688f91c013f9be0ad46492d4ec976ccc1dff5705a0b42be957abb73bf853bf",
+   "md5": "393c8b31bd128e3d979e7ec17e9507c6"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libssh2-1.11.1-h251f7ec_0.conda",
+   "sha256": "57da13c06557d7d6f21a0ac6d1e83a3e990d2217adcc4dc395009eb56ed040a2",
+   "md5": "dd68c24355431c0543339dda1404129d"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libstdcxx-15.2.0-h39759b7_7.conda",
+   "sha256": "747474162ae421d680ab3374d8b11158701206d4a9c4a8f9de557dd6fc13345a",
+   "md5": "7dc7ec61ceea5de17f3e2c4c5f442fc6"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libstdcxx-ng-15.2.0-hc03a8fd_7.conda",
+   "sha256": "7a39becf3c7dd6016d4b6d24587071cda2afefcdf2886ad16572095261c87b90",
+   "md5": "cf200522c0b13d64bf81035358d05f5b"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libunistring-1.3-hb25bd0a_0.conda",
+   "sha256": "7b30c28b4cf48110e983bcee62816c5ac6089379e5aac6f65b8c563430b01754",
+   "md5": "46838e72a11b9934a5e4e40530018ccf"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libuuid-1.41.5-h5eee18b_0.conda",
+   "sha256": "2a401aafabac51b7736cfe12d2ab205d29052640ea8183253c9d0a8e7ed0d49a",
+   "md5": "4a6a2354414c9080327274aa514e5299"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libuv-1.52.0-heb5a705_0.conda",
+   "sha256": "a3ffd81bc60a76c78d1e5be3057874feab6a7b89f1e6f274f84cf5315b840598",
+   "md5": "5c9856df3c68271bf8d0f6eaa1513e3a"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libxcb-1.17.0-h9b100fa_0.conda",
+   "sha256": "f9cd1564fc83261ddba7496404f18143d4f8fda52e42c040005c1b1ad3e47f56",
+   "md5": "fdf0d380fa3809a301e2dbc0d5183883"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/libxml2-2.14.4-h3457413_0.conda",
+   "sha256": "3d23a7ef8313a6f5169f7af53c80ce74b52a1bf8506f250c4210f670ddcf4a7f",
+   "md5": "8b0ac2b5575ed64069b0964ee47a0a27"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/libzlib-1.3.2-h25fd6f3_2.conda",
+   "sha256": "55044c403570f0dc26e6364de4dc5368e5f3fc7ff103e867c487e2b5ab2bcda9",
+   "md5": "d87ff7921124eccd67248aa483c23fec"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/lmdb-0.9.31-hb25bd0a_0.conda",
+   "sha256": "839f0cd7e4a13088dcd9b8ac3213e8992725dd67f8e1a747c54132013b87d4b9",
+   "md5": "1468bc20414b0fa8eb1b18d3a916039f"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/lz4-c-1.9.4-h6a678d5_1.conda",
+   "sha256": "cc19d62a7f2c0af8e1f0e5bf643cf34475a35d5dc82733d679e575daa7b863aa",
+   "md5": "2ee58861f2b92b868ce761abb831819d"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/nccl-2.30.3.1-h4d09622_0.conda",
+   "sha256": "e9779ea7fc26172c2264a5b910c02f6cd90d8c9d0fed984f2ee52584ea617b48",
+   "md5": "4f76723fe649e2b91d4b913e8c591bb7"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/ncurses-6.5-h7934f7d_0.conda",
+   "sha256": "5ab33c1e90efbb3507116ae00d1f6740ec74104bb7028dc017f5f76796cee154",
+   "md5": "0abfc090299da4bb031b84c64309757b"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/ninja-1.13.1-h06a4308_0.conda",
+   "sha256": "777eac4e4a95954c60790579f0055001b4316cf192aaefd059edb25f6649208c",
+   "md5": "9c5963c451fcc7ee1359c9ae83380c44"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/ninja-base-1.13.1-h0f57076_0.conda",
+   "sha256": "bd6d2953c2713514a843042aa7d95538253bc7a1df2838be47845ec9ba13ae43",
+   "md5": "e9059affa874e264d05da67beb100c90"
+  },
+  {
+   "url": "https://conda.anaconda.org/nvidia/label/cuda-12.1.1/linux-64/nsight-compute-2023.1.1.4-0.tar.bz2",
+   "sha256": "ad5e564b0919efdda8e3409fd39e39a2cce7439697e097657670d9d1df15169d",
+   "md5": "d9d87cc85a21563b22afa08f9b7e5677"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/openblas-0.3.32-pthreads_h6ec200e_0.conda",
+   "sha256": "8cefae74fa62bdc69cc16caa91d0ea1a7e97d4de582acfac99fd449b3804bdec",
+   "md5": "2e9cf6ff9a29b98a4faf627f2eb2cdb7"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/openssl-3.6.2-h35e630c_0.conda",
+   "sha256": "c0ef482280e38c71a08ad6d71448194b719630345b0c9c60744a2010e8a8e0cb",
+   "md5": "da1b85b6a87e141f5140bb9924cecab0"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/packaging-26.0-py310h06a4308_0.conda",
+   "sha256": "b4dbda8b969f3186b06b3aff8bba04261c6be20d5ce80a78b0fd4924115749b7",
+   "md5": "6b2b3b3da01e7f9b21e3f073cb7ff350"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/pthread-stubs-0.3-h0ce48e5_1.conda",
+   "sha256": "119c5ad43fb92b2f14a25c53276072ee77ff6b40c72e6617b523b9de0eb0822a",
+   "md5": "973a642312d2a28927aaf5b477c67250"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/python-3.10.20-h741d88c_0.conda",
+   "sha256": "1dcee71dc5cd23b1dfa47c10f7fcd1962b51428a24279f04303852cf10c2a2de",
+   "md5": "f563f9b7d8cd22edc6205ef5be67e057"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/python_abi-3.10-2_cp310.tar.bz2",
+   "sha256": "e7e52aaec7cba6e17e45d731f9d38ede007aea0d72aee66670ab71016f5783ed",
+   "md5": "9e7160cd0d865e98f6803f1fe15c8b61"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/readline-8.3-hc2a1206_0.conda",
+   "sha256": "0a438fa74f2776bde137017d6c18214b5da65b557f6a59f877fa4e091582f789",
+   "md5": "8578e006d4ef5cb98a6cda232b3490f6"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/rhash-1.4.6-hd199180_1.conda",
+   "sha256": "51f289906106b6f9b76015e63b5fb2d8efd30bf0d201475b020f305fae9ba8cc",
+   "md5": "b44de3bfb2c4f0a6aa2888e1b40bc4ce"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/setuptools-82.0.1-py310h06a4308_0.conda",
+   "sha256": "1ff3dcf85273ca02f4f49883d2b8cd8be25438984101a3d5989056389978c678",
+   "md5": "3e68108ec1d9ba8ec5fb6ee1f24c216a"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/sqlite-3.51.2-h3e8d24a_0.conda",
+   "sha256": "af5dcb4809daf5ab309df062dbdb5df46575743775da9bf1939dae6f61ca36b4",
+   "md5": "c7b847a43363d2d77724b9ea04881088"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/tk-8.6.15-h54e0aa7_0.conda",
+   "sha256": "a3bcd301ddd0bdb2f52f9bd3274fabe3c33d43ed61e58ee657efeac01b4be157",
+   "md5": "1fa91e0c4fc9c9435eda3f1a25a676fd"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/noarch/tzdata-2026a-he532380_0.conda",
+   "sha256": "bab9c667cb352cdbbc895b4aa8c867221e2e98d5310d884e494540c0b5c1efce",
+   "md5": "b46d6837d6e1ceabdf40378de048c581"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/xorg-libx11-1.8.12-h9b100fa_1.conda",
+   "sha256": "e9e6228687c03d1c1318f6d7434e6c54f1a5e821def15d4926a5ce4c0a01a17e",
+   "md5": "6298b27afae6f49f03765b2a03df2fcb"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/xorg-libxau-1.0.12-h9b100fa_0.conda",
+   "sha256": "68acf87da69a0237d5083798a9cc9b89d2887a84a5323aa740006b53cd5159ef",
+   "md5": "a8005a9f6eb903e113cd5363e8a11459"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/xorg-libxdmcp-1.1.5-h9b100fa_0.conda",
+   "sha256": "459c8497d1c22b020404b481fa12011abeb27d8eefde37dd4ac9f5a443fd5ac7",
+   "md5": "c284a09ddfba81d9c4e740110f09ea06"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/xorg-xorgproto-2024.1-h5eee18b_1.conda",
+   "sha256": "aa6d3ab9be5b43d3e8ac0c7e23f2a83c3959f8f30ec758e2fcae91f87a9b23b4",
+   "md5": "412a0d97a7a51d23326e57226189da92"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/xz-5.8.2-h448239c_0.conda",
+   "sha256": "6394c59cbb6ff035f3a5e4d599a32214cb304b362299fd40be39d7ed20bef9d1",
+   "md5": "3cf8f0b9f45cd775a7ee57ede84f827f"
+  },
+  {
+   "url": "https://conda.anaconda.org/conda-forge/linux-64/zlib-1.3.2-h25fd6f3_2.conda",
+   "sha256": "245c9ee8d688e23661b95e3c6dd7272ca936fabc03d423cdb3cdee1bbcf9f2f2",
+   "md5": "c2a01a08fc991620a74b32420e97868a"
+  },
+  {
+   "url": "https://repo.anaconda.com/pkgs/main/linux-64/zstd-1.5.7-h11fc155_0.conda",
+   "sha256": "5d1b1c5041b80b47d2ff06c0ebda0c334f53f521efac824fc79a139cfd9fc4f5",
+   "md5": "93b0e546434bfb874aeefd6bb6cf40bb"
+  }
+ ],
+ "wheels": [
+  {
+   "file": "absl_py-2.4.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/18/a6/907a406bb7d359e6a63f99c313846d9eec4f7e6f7437809e03aa00fa3074/absl_py-2.4.0-py3-none-any.whl",
+   "sha256": "88476fd881ca8aab94ffa78b7b6c632a782ab3ba1cd19c9bd423abc4fb4cd28d"
+  },
+  {
+   "file": "annotated_doc-0.0.4-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/1e/d3/26bf1008eb3d2daa8ef4cacc7f3bfdc11818d111f7e2d0201bc6e3b49d45/annotated_doc-0.0.4-py3-none-any.whl",
+   "sha256": "571ac1dc6991c450b25a9c2d84a3705e2ae7a53467b5d111c24fa8baabbed320"
+  },
+  {
+   "file": "annotated_types-0.7.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/78/b6/6307fbef88d9b5ee7421e68d78a9f162e0da4900bc5f5793f6d3d0e34fb8/annotated_types-0.7.0-py3-none-any.whl",
+   "sha256": "1f02e8b43a8fbbc3f3e0d4f0f4bfc8131bcb4eebe8849b8e5c773f3a1c582a53"
+  },
+  {
+   "file": "anyio-4.14.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/ba/16/9826f089383c593cdfc4a6e5aca94d9e91ae1692c57af82c3b2aa5e810f7/anyio-4.14.0-py3-none-any.whl",
+   "sha256": "dd9b7a2a9799ed6552fde617b2c5df02b7fdd7d88392fc48101e51bae46164d9"
+  },
+  {
+   "file": "attrs-26.1.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl",
+   "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+  },
+  {
+   "file": "beautifulsoup4-4.14.3-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/1a/39/47f9197bdd44df24d67ac8893641e16f386c984a0619ef2ee4c51fbbc019/beautifulsoup4-4.14.3-py3-none-any.whl",
+   "sha256": "0918bfe44902e6ad8d57732ba310582e98da931428d231a5ecb9e7c703a735bb"
+  },
+  {
+   "file": "bs4-0.0.2-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/51/bb/bf7aab772a159614954d84aa832c129624ba6c32faa559dfb200a534e50b/bs4-0.0.2-py2.py3-none-any.whl",
+   "sha256": "abf8742c0805ef7f662dce4b51cca104cffe52b835238afc169142ab9b3fbccc"
+  },
+  {
+   "file": "certifi-2026.4.22-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/22/30/7cd8fdcdfbc5b869528b079bfb76dcdf6056b1a2097a662e5e8c04f42965/certifi-2026.4.22-py3-none-any.whl",
+   "sha256": "3cb2210c8f88ba2318d29b0388d1023c8492ff72ecdde4ebdaddbb13a31b1c4a"
+  },
+  {
+   "file": "charset_normalizer-3.4.7-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/20/e7/bed0024a0f4ab0c8a9c64d4445f39b30c99bd1acd228291959e3de664247/charset_normalizer-3.4.7-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "sha256": "cf29836da5119f3c8a8a70667b0ef5fdca3bb12f80fd06487cfa575b3909b393"
+  },
+  {
+   "file": "click-8.4.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/c7/0d/67e5b4109ea4a837e80daa87c2c696711955e40449a97e8926672534def2/click-8.4.1-py3-none-any.whl",
+   "sha256": "482be17c6991b8c19c5429a1e995d9b0efdbb63172824c41f99965dc0ade8ec2"
+  },
+  {
+   "file": "coloredlogs-15.0.1-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/a7/06/3d6badcf13db419e25b07041d9c7b4a2c331d3f4e7134445ec5df57714cd/coloredlogs-15.0.1-py2.py3-none-any.whl",
+   "sha256": "612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934"
+  },
+  {
+   "file": "contourpy-1.3.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/32/5c/1ee32d1c7956923202f00cf8d2a14a62ed7517bdc0ee1e55301227fc273c/contourpy-1.3.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "ad687a04bc802cbe8b9c399c07162a3c35e227e2daccf1668eb1f278cb698631"
+  },
+  {
+   "file": "cycler-0.12.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb316b96de511b418c53d245aae6/cycler-0.12.1-py3-none-any.whl",
+   "sha256": "85cef7cff222d8644161529808465972e51340599459b8ac3ccbac5a854e0d30"
+  },
+  {
+   "file": "distro-1.9.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/12/b3/231ffd4ab1fc9d679809f356cebee130ac7daa00d6d6f3206dd4fd137e9e/distro-1.9.0-py3-none-any.whl",
+   "sha256": "7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2"
+  },
+  {
+   "file": "docstring_parser-0.18.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/a7/5f/ed01f9a3cdffbd5a008556fc7b2a08ddb1cc6ace7effa7340604b1d16699/docstring_parser-0.18.0-py3-none-any.whl",
+   "sha256": "b3fcbed555c47d8479be0796ef7e19c2670d428d72e96da63f3a40122860374b"
+  },
+  {
+   "file": "exceptiongroup-1.3.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/8a/0e/97c33bf5009bdbac74fd2beace167cab3f978feb69cc36f1ef79360d6c4e/exceptiongroup-1.3.1-py3-none-any.whl",
+   "sha256": "a7a39a3bd276781e98394987d3a5701d0c4edffb633bb7a5144577f82c773598"
+  },
+  {
+   "file": "ffmpeg_python-0.2.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/d7/0c/56be52741f75bad4dc6555991fabd2e07b432d333da82c11ad701123888a/ffmpeg_python-0.2.0-py3-none-any.whl",
+   "sha256": "ac441a0404e053f8b6a1113a77c0f452f1cfc62f6344a769475ffdc0f56c23c5"
+  },
+  {
+   "file": "filelock-3.25.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/a4/a5/842ae8f0c08b61d6484b52f99a03510a3a72d23141942d216ebe81fefbce/filelock-3.25.2-py3-none-any.whl",
+   "sha256": "ca8afb0da15f229774c9ad1b455ed96e85a81373065fb10446672f64444ddf70"
+  },
+  {
+   "file": "flatbuffers-25.12.19-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/e8/2d/d2a548598be01649e2d46231d151a6c56d10b964d94043a335ae56ea2d92/flatbuffers-25.12.19-py2.py3-none-any.whl",
+   "sha256": "7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4"
+  },
+  {
+   "file": "fonttools-4.62.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/42/09/7dbe3d7023f57d9b580cfa832109d521988112fd59dddfda3fddda8218f9/fonttools-4.62.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "sha256": "7bca7a1c1faf235ffe25d4f2e555246b4750220b38de8261d94ebc5ce8a23c23"
+  },
+  {
+   "file": "fsspec-2026.2.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/e6/ab/fb21f4c939bb440104cc2b396d3be1d9b7a9fd3c6c2a53d98c45b3d7c954/fsspec-2026.2.0-py3-none-any.whl",
+   "sha256": "98de475b5cb3bd66bedd5c4679e87b4fdfe1a3bf4d707b151b3c07e58c9a2437"
+  },
+  {
+   "file": "future-1.0.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/da/71/ae30dadffc90b9006d77af76b393cb9dfbfc9629f339fc1574a1c52e6806/future-1.0.0-py3-none-any.whl",
+   "sha256": "929292d34f5872e70396626ef385ec22355a1fae8ad29e1a734c3e43f9fbc216"
+  },
+  {
+   "file": "gdown-6.0.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/91/fd/a382bb6684b1fdbe5cd19aa980a04a67f6c91efd0e1e627f93614fe2d24e/gdown-6.0.0-py3-none-any.whl",
+   "sha256": "c82d39a6b09ed7778012515c2fa4ab4dc36d7789300cd0b16b87d3a3e4a09955"
+  },
+  {
+   "file": "grpcio-1.80.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/f9/96/f28660fe2fe0f153288bf4a04e4910b7309d442395135c88ed4f5b3b8b40/grpcio-1.80.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "sha256": "c51bf8ac4575af2e0678bccfb07e47321fc7acb5049b4482832c5c195e04e13a"
+  },
+  {
+   "file": "h11-0.16.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl",
+   "sha256": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86"
+  },
+  {
+   "file": "hf_xet-1.5.1-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/de/cc/f99f4bc7295023d7bd9ebbfd51f75cc530ca262c1227666268b8208f4b77/hf_xet-1.5.1-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "sha256": "892e3a3a3aecc12aded8b93cf4f9cd059282c7de0732f7d55026f3abdf474350"
+  },
+  {
+   "file": "httpcore-1.0.9-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl",
+   "sha256": "2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55"
+  },
+  {
+   "file": "httpx-0.28.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/2a/39/e50c7c3a983047577ee07d2a9e53faf5a69493943ec3f6a384bdc792deb2/httpx-0.28.1-py3-none-any.whl",
+   "sha256": "d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad"
+  },
+  {
+   "file": "huggingface_hub-1.19.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/b2/a5/558da89f66464d8d0229ff497e8b8666977de2d8cf48c28a2862ecf1250f/huggingface_hub-1.19.0-py3-none-any.whl",
+   "sha256": "1dc72e1f6b4d6df6b30eb72e57d00514ef453d660f04af2b87f0e67267f31ee0"
+  },
+  {
+   "file": "humanfriendly-10.0-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/f0/0f/310fb31e39e2d734ccaa2c0fb981ee41f7bd5056ce9bc29b2248bd569169/humanfriendly-10.0-py2.py3-none-any.whl",
+   "sha256": "1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477"
+  },
+  {
+   "file": "idna-3.13-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/5d/13/ad7d7ca3808a898b4612b6fe93cde56b53f3034dcde235acb1f0e1df24c6/idna-3.13-py3-none-any.whl",
+   "sha256": "892ea0cde124a99ce773decba204c5552b69c3c67ffd5f232eb7696135bc8bb3"
+  },
+  {
+   "file": "imageio-2.37.3-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/49/fa/391e437a34e55095173dca5f24070d89cbc233ff85bf1c29c93248c6588d/imageio-2.37.3-py3-none-any.whl",
+   "sha256": "46f5bb8522cd421c0f5ae104d8268f569d856b29eb1a13b92829d1970f32c9f0"
+  },
+  {
+   "file": "imgaug-0.4.0-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/66/b1/af3142c4a85cba6da9f4ebb5ff4e21e2616309552caca5e8acefe9840622/imgaug-0.4.0-py2.py3-none-any.whl",
+   "sha256": "ce61e65b4eb7405fc62c1b0a79d2fa92fd47f763aaecb65152d29243592111f9"
+  },
+  {
+   "file": "jinja2-3.1.6-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl",
+   "sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"
+  },
+  {
+   "file": "jiter-0.15.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/c3/2e/5d37abe2be0e819c21e2338bebd410e481763ce526a9138c8c3652fa0123/jiter-0.15.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "2fd73e3da91a0a722d67165e849ce2cdc10de0e0d48738c142be8c6c5f310f4c"
+  },
+  {
+   "file": "joblib-1.5.3-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/7b/91/984aca2ec129e2757d1e4e3c81c3fcda9d0f85b74670a094cc443d9ee949/joblib-1.5.3-py3-none-any.whl",
+   "sha256": "5fc3c5039fc5ca8c0276333a188bbd59d6b7ab37fe6632daa76bc7f9ec18e713"
+  },
+  {
+   "file": "jsonschema-4.26.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/69/90/f63fb5873511e014207a475e2bb4e8b2e570d655b00ac19a9a0ca0a385ee/jsonschema-4.26.0-py3-none-any.whl",
+   "sha256": "d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce"
+  },
+  {
+   "file": "jsonschema_specifications-2025.9.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/41/45/1a4ed80516f02155c51f51e8cedb3c1902296743db0bbc66608a0db2814f/jsonschema_specifications-2025.9.1-py3-none-any.whl",
+   "sha256": "98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe"
+  },
+  {
+   "file": "kiwisolver-1.5.0-cp310-cp310-manylinux_2_12_x86_64.manylinux2010_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/f1/0e/ba4ae25d03722f64de8b2c13e80d82ab537a06b30fc7065183c6439357e3/kiwisolver-1.5.0-cp310-cp310-manylinux_2_12_x86_64.manylinux2010_x86_64.whl",
+   "sha256": "62f59da443c4f4849f73a51a193b1d9d258dcad0c41bc4d1b8fb2bcc04bfeb22"
+  },
+  {
+   "file": "lazy_loader-0.5-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/8a/a1/8d812e53a5da1687abb10445275d41a8b13adb781bbf7196ddbcf8d88505/lazy_loader-0.5-py3-none-any.whl",
+   "sha256": "ab0ea149e9c554d4ffeeb21105ac60bed7f3b4fd69b1d2360a4add51b170b005"
+  },
+  {
+   "file": "llvmlite-0.47.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/7c/fb/76d88fc05ee1f9c1a6efe39eb493c4a727e5d1690412469017cd23bcb776/llvmlite-0.47.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "sha256": "f9d118bc1dd7623e0e65ca9ac485ec6dd543c3b77bc9928ddc45ebd34e1e30a7"
+  },
+  {
+   "file": "lmdb-2.2.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/d6/c5/1ec96f55496b232b9cde99cfebe3dbb41be4d48debd93f1aaadbe89936b3/lmdb-2.2.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "sha256": "dab9b1b0376067ce42c9705065fd4197ddeaf63cda06e2a3988b16ab5a0e5991"
+  },
+  {
+   "file": "lxml-6.1.0-cp310-cp310-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/5d/66/516c79dec8417f3a972327330254c0b5fac93d5c3ecfd8a5b43650a5a4d9/lxml-6.1.0-cp310-cp310-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl",
+   "sha256": "a1d9b99e5b2597e4f5aed2484fef835256fa1b68a19e4265c97628ef4bf8bcf4"
+  },
+  {
+   "file": "markdown-3.10.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/de/1f/77fa3081e4f66ca3576c896ae5d31c3002ac6607f9747d2e3aa49227e464/markdown-3.10.2-py3-none-any.whl",
+   "sha256": "e91464b71ae3ee7afd3017d9f358ef0baf158fd9a298db92f1d4761133824c36"
+  },
+  {
+   "file": "markdown_it_py-4.2.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/b3/81/4da04ced5a082363ecfa159c010d200ecbd959ae410c10c0264a38cac0f5/markdown_it_py-4.2.0-py3-none-any.whl",
+   "sha256": "9f7ebbcd14fe59494226453aed97c1070d83f8d24b6fc3a3bcf9a38092641c4a"
+  },
+  {
+   "file": "markupsafe-3.0.3-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/af/cd/ce6e848bbf2c32314c9b237839119c5a564a59725b53157c856e90937b7a/markupsafe-3.0.3-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "sha256": "f42d0984e947b8adf7dd6dde396e720934d12c506ce84eea8476409563607591"
+  },
+  {
+   "file": "matplotlib-3.8.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/b5/24/aaccf324ce862bb82277e8814d2aebbb2a2c160d04e95aa2b8c9dc3137a9/matplotlib-3.8.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "d670b9348e712ec176de225d425f150dc8e37b13010d85233c539b547da0be39"
+  },
+  {
+   "file": "mdurl-0.1.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl",
+   "sha256": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"
+  },
+  {
+   "file": "mpmath-1.3.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl",
+   "sha256": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c"
+  },
+  {
+   "file": "networkx-3.4.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/b9/54/dd730b32ea14ea797530a4479b2ed46a6fb250f682a9cfb997e968bf0261/networkx-3.4.2-py3-none-any.whl",
+   "sha256": "df5d4365b724cf81b8c6a7312509d0c22386097011ad1abe274afd5e9d3bbc5f"
+  },
+  {
+   "file": "numba-0.65.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/0f/a4/1831836814018a898e7d252aebe09c0f3ce1f26d145b68264b4ae0be6822/numba-0.65.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "sha256": "5f098109f361681e57295f7e84d8ab2426902539a141811de0703ace52826981"
+  },
+  {
+   "file": "numpy-1.26.4-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/4b/d7/ecf66c1cd12dc28b4040b15ab4d17b773b87fa9d29ca16125de01adb36cd/numpy-1.26.4-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "ffa75af20b44f8dba823498024771d5ac50620e6915abac414251bd971b4529f"
+  },
+  {
+   "file": "nvidia_cublas_cu12-12.1.3.1-py3-none-manylinux1_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/37/6d/121efd7382d5b0284239f4ab1fc1590d86d34ed4a4a2fdb13b30ca8e5740/nvidia_cublas_cu12-12.1.3.1-py3-none-manylinux1_x86_64.whl",
+   "sha256": "ee53ccca76a6fc08fb9701aa95b6ceb242cdaab118c3bb152af4e579af792728"
+  },
+  {
+   "file": "nvidia_cuda_cupti_cu12-12.1.105-py3-none-manylinux1_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/7e/00/6b218edd739ecfc60524e585ba8e6b00554dd908de2c9c66c1af3e44e18d/nvidia_cuda_cupti_cu12-12.1.105-py3-none-manylinux1_x86_64.whl",
+   "sha256": "e54fde3983165c624cb79254ae9818a456eb6e87a7fd4d56a2352c24ee542d7e"
+  },
+  {
+   "file": "nvidia_cuda_nvrtc_cu12-12.1.105-py3-none-manylinux1_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/b6/9f/c64c03f49d6fbc56196664d05dba14e3a561038a81a638eeb47f4d4cfd48/nvidia_cuda_nvrtc_cu12-12.1.105-py3-none-manylinux1_x86_64.whl",
+   "sha256": "339b385f50c309763ca65456ec75e17bbefcbbf2893f462cb8b90584cd27a1c2"
+  },
+  {
+   "file": "nvidia_cuda_runtime_cu12-12.1.105-py3-none-manylinux1_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/eb/d5/c68b1d2cdfcc59e72e8a5949a37ddb22ae6cade80cd4a57a84d4c8b55472/nvidia_cuda_runtime_cu12-12.1.105-py3-none-manylinux1_x86_64.whl",
+   "sha256": "6e258468ddf5796e25f1dc591a31029fa317d97a0a94ed93468fc86301d61e40"
+  },
+  {
+   "file": "nvidia_cudnn_cu12-9.1.0.70-py3-none-manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/9f/fd/713452cd72343f682b1c7b9321e23829f00b842ceaedcda96e742ea0b0b3/nvidia_cudnn_cu12-9.1.0.70-py3-none-manylinux2014_x86_64.whl",
+   "sha256": "165764f44ef8c61fcdfdfdbe769d687e06374059fbb388b6c89ecb0e28793a6f"
+  },
+  {
+   "file": "nvidia_cufft_cu12-11.0.2.54-py3-none-manylinux1_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/86/94/eb540db023ce1d162e7bea9f8f5aa781d57c65aed513c33ee9a5123ead4d/nvidia_cufft_cu12-11.0.2.54-py3-none-manylinux1_x86_64.whl",
+   "sha256": "794e3948a1aa71fd817c3775866943936774d1c14e7628c74f6f7417224cdf56"
+  },
+  {
+   "file": "nvidia_curand_cu12-10.3.2.106-py3-none-manylinux1_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/44/31/4890b1c9abc496303412947fc7dcea3d14861720642b49e8ceed89636705/nvidia_curand_cu12-10.3.2.106-py3-none-manylinux1_x86_64.whl",
+   "sha256": "9d264c5036dde4e64f1de8c50ae753237c12e0b1348738169cd0f8a536c0e1e0"
+  },
+  {
+   "file": "nvidia_cusolver_cu12-11.4.5.107-py3-none-manylinux1_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/bc/1d/8de1e5c67099015c834315e333911273a8c6aaba78923dd1d1e25fc5f217/nvidia_cusolver_cu12-11.4.5.107-py3-none-manylinux1_x86_64.whl",
+   "sha256": "8a7ec542f0412294b15072fa7dab71d31334014a69f953004ea7a118206fe0dd"
+  },
+  {
+   "file": "nvidia_cusparse_cu12-12.1.0.106-py3-none-manylinux1_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/65/5b/cfaeebf25cd9fdec14338ccb16f6b2c4c7fa9163aefcf057d86b9cc248bb/nvidia_cusparse_cu12-12.1.0.106-py3-none-manylinux1_x86_64.whl",
+   "sha256": "f3b50f42cf363f86ab21f720998517a659a48131e8d538dc02f8768237bd884c"
+  },
+  {
+   "file": "nvidia_nccl_cu12-2.21.5-py3-none-manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/df/99/12cd266d6233f47d00daf3a72739872bdc10267d0383508b0b9c84a18bb6/nvidia_nccl_cu12-2.21.5-py3-none-manylinux2014_x86_64.whl",
+   "sha256": "8579076d30a8c24988834445f8d633c697d42397e92ffc3f63fa26766d25e0a0"
+  },
+  {
+   "file": "nvidia_nvjitlink_cu12-12.9.86-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/46/0c/c75bbfb967457a0b7670b8ad267bfc4fffdf341c074e0a80db06c24ccfd4/nvidia_nvjitlink_cu12-12.9.86-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl",
+   "sha256": "e3f1171dbdc83c5932a45f0f4c99180a70de9bd2718c1ab77d14104f6d7147f9"
+  },
+  {
+   "file": "nvidia_nvtx_cu12-12.1.105-py3-none-manylinux1_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/da/d3/8057f0587683ed2fcd4dbfbdfdfa807b9160b809976099d36b8f60d08f03/nvidia_nvtx_cu12-12.1.105-py3-none-manylinux1_x86_64.whl",
+   "sha256": "dc21cf308ca5691e7c04d962e213f8a4aa9bbfa23d95412f452254c2caeb09e5"
+  },
+  {
+   "file": "onnxruntime_gpu-1.18.1-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/4d/52/fa9ba5a69cfed82ba1765882f50664b05c26982f55fec6edd1bda700195f/onnxruntime_gpu-1.18.1-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "sha256": "e9de7b8c7c975f7830d1e9323daca2090408df821f2adc10ea267b4f469b59e0"
+  },
+  {
+   "file": "opencv_python_headless-4.8.1.78-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/9d/d7/e2aaf344254292d2046f9984b54212e4e7d69a57d30ae15e7294840710f6/opencv_python_headless-4.8.1.78-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "58e70d2f0915fe23e02c6e405588276c9397844a47d38b9c87fac5f7f9ba2dcc"
+  },
+  {
+   "file": "pandas-2.3.3-cp310-cp310-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/40/a8/4dac1f8f8235e5d25b9955d02ff6f29396191d4e665d71122c3722ca83c5/pandas-2.3.3-cp310-cp310-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+   "sha256": "dd7478f1463441ae4ca7308a70e90b33470fa593429f9d4c578dd00d1fa78838"
+  },
+  {
+   "file": "pillow-12.1.1-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/0c/7b/f9b09a7804ec7336effb96c26d37c29d27225783dc1501b7d62dcef6ae25/pillow-12.1.1-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "sha256": "9f51079765661884a486727f0729d29054242f74b46186026582b4e4769918e4"
+  },
+  {
+   "file": "pip-25.3-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/44/3c/d717024885424591d5376220b5e836c2d5293ce2011523c9de23ff7bf068/pip-25.3-py3-none-any.whl",
+   "sha256": "9655943313a94722b7774661c21049070f6bbb0a1516bf02f7c8d5d9201514cd"
+  },
+  {
+   "file": "platformdirs-4.9.6-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/75/a6/a0a304dc33b49145b21f4808d763822111e67d1c3a32b524a1baf947b6e1/platformdirs-4.9.6-py3-none-any.whl",
+   "sha256": "e61adb1d5e5cb3441b4b7710bea7e4c12250ca49439228cc1021c00dcfac0917"
+  },
+  {
+   "file": "pooch-1.9.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/2a/2d/d4bf65e47cea8ff2c794a600c4fd1273a7902f268757c531e0ee9f18aa58/pooch-1.9.0-py3-none-any.whl",
+   "sha256": "f265597baa9f760d25ceb29d0beb8186c243d6607b0f60b83ecf14078dbc703b"
+  },
+  {
+   "file": "portalocker-3.2.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/4b/a6/38c8e2f318bf67d338f4d629e93b0b4b9af331f455f0390ea8ce4a099b26/portalocker-3.2.0-py3-none-any.whl",
+   "sha256": "3cdc5f565312224bc570c49337bd21428bba0ef363bbcf58b9ef4a9f11779968"
+  },
+  {
+   "file": "protobuf-7.34.1-cp310-abi3-manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/53/1b/3b431694a4dc6d37b9f653f0c64b0a0d9ec074ee810710c0c3da21d67ba7/protobuf-7.34.1-cp310-abi3-manylinux2014_x86_64.whl",
+   "sha256": "8ff40ce8cd688f7265326b38d5a1bed9bfdf5e6723d49961432f83e21d5713e4"
+  },
+  {
+   "file": "pydantic-2.13.4-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/fd/7b/122376b1fd3c62c1ed9dc80c931ace4844b3c55407b6fb2d199377c9736f/pydantic-2.13.4-py3-none-any.whl",
+   "sha256": "45a282cde31d808236fd7ea9d919b128653c8b38b393d1c4ab335c62924d9aba"
+  },
+  {
+   "file": "pydantic_core-2.46.4-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/ba/1e/acc4d70f88a0a277e4a1fa77ebb985ceabaf900430f875bf9338e11c9420/pydantic_core-2.46.4-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "395aebd9183f9d112f569aeb5b2214d1a10a33bec8456447f7fbdfa51d38d4cd"
+  },
+  {
+   "file": "pygments-2.20.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/f4/7e/a72dd26f3b0f4f2bf1dd8923c85f7ceb43172af56d63c7383eb62b332364/pygments-2.20.0-py3-none-any.whl",
+   "sha256": "81a9e26dd42fd28a23a2d169d86d7ac03b46e2f8b59ed4698fb4785f946d0176"
+  },
+  {
+   "file": "pymatting-1.1.15-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/c7/59/87a27f2539b0a9436853484e80f6a3ef96c30caa0316dce85f1f29d9e953/pymatting-1.1.15-py3-none-any.whl",
+   "sha256": "1bd7f04651f1e02b390b88b84cf97c7f4c871ad8568945e4303746bf3ab48ecc"
+  },
+  {
+   "file": "pyparsing-3.3.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/10/bd/c038d7cc38edc1aa5bf91ab8068b63d4308c66c4c8bb3cbba7dfbc049f9c/pyparsing-3.3.2-py3-none-any.whl",
+   "sha256": "850ba148bd908d7e2411587e247a1e4f0327839c40e2e5e6d05a007ecc69911d"
+  },
+  {
+   "file": "python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+   "sha256": "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427"
+  },
+  {
+   "file": "pytz-2026.1.post1-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/10/99/781fe0c827be2742bcc775efefccb3b048a3a9c6ce9aec0cbf4a101677e5/pytz-2026.1.post1-py2.py3-none-any.whl",
+   "sha256": "f2fd16142fda348286a75e1a524be810bb05d444e5a081f37f7affc635035f7a"
+  },
+  {
+   "file": "pyyaml-6.0.3-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/7a/1e/7acc4f0e74c4b3d9531e24739e0ab832a5edf40e64fbae1a9c01941cabd7/pyyaml-6.0.3-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "sha256": "9c7708761fccb9397fe64bbc0395abcae8c4bf7b0eac081e12b809bf47700d0b"
+  },
+  {
+   "file": "referencing-0.37.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/2c/58/ca301544e1fa93ed4f80d724bf5b194f6e4b945841c5bfd555878eea9fcb/referencing-0.37.0-py3-none-any.whl",
+   "sha256": "381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231"
+  },
+  {
+   "file": "regex-2026.5.9-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/55/7f/725a0a2b245a4cf0c4bab29d0e97c74285d94136a65d1b55a6459a583502/regex-2026.5.9-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+   "sha256": "d6b8a143aca6c39b446ea8092cde25cc8fe9304d4f5fecfbc1a9dbb0282703c2"
+  },
+  {
+   "file": "rembg-2.0.69-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/0c/ac/bade7f6ef1694c82c424129f0e35262b1578984ac1f716780fbf4930c9c3/rembg-2.0.69-py3-none-any.whl",
+   "sha256": "39521967e4d2d6fa304ddd1a5df06d523501e6617cc5874f6cbf1256b6696080"
+  },
+  {
+   "file": "requests-2.33.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/d7/8e/7540e8a2036f79a125c1d2ebadf69ed7901608859186c856fa0388ef4197/requests-2.33.1-py3-none-any.whl",
+   "sha256": "4e6d1ef462f3626a1f0a0a9c42dd93c63bad33f9f1c1937509b8c5c8718ab56a"
+  },
+  {
+   "file": "rich-15.0.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl",
+   "sha256": "33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb"
+  },
+  {
+   "file": "rpds_py-0.30.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/61/b5/707f6cf0066a6412aacc11d17920ea2e19e5b2f04081c64526eb35b5c6e7/rpds_py-0.30.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "0c0e95f6819a19965ff420f65578bacb0b00f251fefe2c8b23347c37174271f3"
+  },
+  {
+   "file": "safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/28/50/f203ff3a3ddfe19308efc83c5a3a29ed02bf786732ec35e68bf9162f3365/safetensors-0.8.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "fd6f3f93c9a0a7cc2788ee63fb763353d4bd2e89b0751bc78fcf7dda00bea774"
+  },
+  {
+   "file": "scikit_image-0.25.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/96/08/916e7d9ee4721031b2f625db54b11d8379bd51707afaa3e5a29aecf10bc4/scikit_image-0.25.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "a4c464b90e978d137330be433df4e76d92ad3c5f46a22f159520ce0fdbea8a09"
+  },
+  {
+   "file": "scipy-1.10.1-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/1f/4b/3bacad9a166350cb2e518cea80ab891016933cc1653f15c90279512c5fa9/scipy-1.10.1-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "4c0ff64b06b10e35215abce517252b375e580a6125fd5fdf6421b98efbefb2d2"
+  },
+  {
+   "file": "shapely-2.1.2-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/50/8a/0ab1f7433a2a85d9e9aea5b1fbb333f3b09b309e7817309250b4b7b2cc7a/shapely-2.1.2-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "sha256": "e38a190442aacc67ff9f75ce60aec04893041f16f97d242209106d502486a142"
+  },
+  {
+   "file": "shellingham-1.5.4-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/e0/f9/0595336914c5619e5f28a1fb793285925a8cd4b432c9da0a987836c7f822/shellingham-1.5.4-py2.py3-none-any.whl",
+   "sha256": "7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686"
+  },
+  {
+   "file": "six-1.17.0-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl",
+   "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"
+  },
+  {
+   "file": "sniffio-1.3.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/e9/44/75a9c9421471a6c4805dbf2356f7c181a29c1879239abab1ea2cc8f38b40/sniffio-1.3.1-py3-none-any.whl",
+   "sha256": "2f6da418d1f1e0fddd844478f41680e794e6051915791a034ff65e5f100525a2"
+  },
+  {
+   "file": "soupsieve-2.8.3-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/46/2c/1462b1d0a634697ae9e55b3cecdcb64788e8b7d63f54d923fcd0bb140aed/soupsieve-2.8.3-py3-none-any.whl",
+   "sha256": "ed64f2ba4eebeab06cc4962affce381647455978ffc1e36bb79a545b91f45a95"
+  },
+  {
+   "file": "sympy-1.13.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/b2/fe/81695a1aa331a842b582453b605175f419fe8540355886031328089d840a/sympy-1.13.1-py3-none-any.whl",
+   "sha256": "db36cdc64bf61b9b24578b6f7bab1ecdd2452cf008f34faa33776680c26d66f8"
+  },
+  {
+   "file": "tensorboard-2.20.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/9c/d9/a5db55f88f258ac669a92858b70a714bbbd5acd993820b41ec4a96a4d77f/tensorboard-2.20.0-py3-none-any.whl",
+   "sha256": "9dc9f978cb84c0723acf9a345d96c184f0293d18f166bb8d59ee098e6cfaaba6"
+  },
+  {
+   "file": "tensorboard_data_server-0.7.2-py3-none-manylinux_2_31_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/73/c6/825dab04195756cf8ff2e12698f22513b3db2f64925bdd41671bfb33aaa5/tensorboard_data_server-0.7.2-py3-none-manylinux_2_31_x86_64.whl",
+   "sha256": "ef687163c24185ae9754ed5650eb5bc4d84ff257aabdc33f0cc6f74d8ba54530"
+  },
+  {
+   "file": "tifffile-2025.5.10-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/5d/06/bd0a6097da704a7a7c34a94cfd771c3ea3c2f405dd214e790d22c93f6be1/tifffile-2025.5.10-py3-none-any.whl",
+   "sha256": "e37147123c0542d67bc37ba5cdd67e12ea6fbe6e86c52bee037a9eb6a064e5ad"
+  },
+  {
+   "file": "tokenizers-0.22.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/2e/76/932be4b50ef6ccedf9d3c6639b056a967a86258c6d9200643f01269211ca/tokenizers-0.22.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "369cc9fc8cc10cb24143873a0d95438bb8ee257bb80c71989e3ee290e8d72c67"
+  },
+  {
+   "file": "torch-2.5.1+cu121-cp310-cp310-linux_x86_64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cu121/torch-2.5.1%2Bcu121-cp310-cp310-linux_x86_64.whl",
+   "sha256": "92af92c569de5da937dd1afb45ecfdd598ec1254cf2e49e3d698cb24d71aae14"
+  },
+  {
+   "file": "torchvision-0.20.1+cu121-cp310-cp310-linux_x86_64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cu121/torchvision-0.20.1%2Bcu121-cp310-cp310-linux_x86_64.whl",
+   "sha256": "304937b82c933d5155bd04d771f4b187273f67a76050bb4276b521f7e9b4c4e7"
+  },
+  {
+   "file": "tqdm-4.67.3-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/16/e1/3079a9ff9b8e11b846c6ac5c8b5bfb7ff225eee721825310c91b3b50304f/tqdm-4.67.3-py3-none-any.whl",
+   "sha256": "ee1e4c0e59148062281c49d80b25b67771a127c85fc9676d3be5f243206826bf"
+  },
+  {
+   "file": "transformers-5.12.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/df/56/bbd60dd8668055803bf8ba55a81f9b8a8b31497f620109a9671d26a2076d/transformers-5.12.1-py3-none-any.whl",
+   "sha256": "2a5e109d2021265df7098ffbb738295acaf5ad256f12cbc586db2ea4dcbb1a8a"
+  },
+  {
+   "file": "triton-3.1.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "url": "https://files.pythonhosted.org/packages/98/29/69aa56dc0b2eb2602b553881e34243475ea2afd9699be042316842788ff5/triton-3.1.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "6b0dd10a925263abbe9fa37dcde67a5e9b2383fc269fdf59f5657cac38c5d1d8"
+  },
+  {
+   "file": "typeguard-4.5.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/91/88/b55b3117287a8540b76dbdd87733808d4d01c8067a3b339408c250bb3600/typeguard-4.5.1-py3-none-any.whl",
+   "sha256": "44d2bf329d49a244110a090b55f5f91aa82d9a9834ebfd30bcc73651e4a8cc40"
+  },
+  {
+   "file": "typer-0.25.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/3f/f9/2b3ff4e56e5fa7debfaf9eb135d0da96f3e9a1d5b27222223c7296336e5f/typer-0.25.1-py3-none-any.whl",
+   "sha256": "75caa44ed46a03fb2dab8808753ffacdbfea88495e74c85a28c5eefcf5f39c89"
+  },
+  {
+   "file": "typing_extensions-4.15.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/18/67/36e9267722cc04a6b9f15c7f3441c2363321a3ea07da7ae0c0707beb2a9c/typing_extensions-4.15.0-py3-none-any.whl",
+   "sha256": "f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548"
+  },
+  {
+   "file": "typing_inspection-0.4.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/dc/9b/47798a6c91d8bdb567fe2698fe81e0c6b7cb7ef4d13da4114b41d239f65d/typing_inspection-0.4.2-py3-none-any.whl",
+   "sha256": "4ed1cacbdc298c220f1bd249ed5287caa16f34d44ef4e9c3d0cbad5b521545e7"
+  },
+  {
+   "file": "tyro-1.0.13-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/93/4f/c43a0a8f0c66fd40a1d6cc47332a5a1d1043e9b331f7070ea701b91a7598/tyro-1.0.13-py3-none-any.whl",
+   "sha256": "a0bdb8462c551dd84fc00a76916ce4d37e879c84eefaf34e2165312407cc6c09"
+  },
+  {
+   "file": "tzdata-2026.2-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/ce/e4/dccd7f47c4b64213ac01ef921a1337ee6e30e8c6466046018326977efd95/tzdata-2026.2-py2.py3-none-any.whl",
+   "sha256": "bbe9af844f658da81a5f95019480da3a89415801f6cc966806612cc7169bffe7"
+  },
+  {
+   "file": "urllib3-2.6.3-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/39/08/aaaad47bc4e9dc8c725e68f9d04865dbcb2052843ff09c97b08904852d84/urllib3-2.6.3-py3-none-any.whl",
+   "sha256": "bf272323e553dfb2e87d9bfd225ca7b0f467b919d7bbd355436d3fd37cb0acd4"
+  },
+  {
+   "file": "werkzeug-3.1.8-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/93/8c/2e650f2afeb7ee576912636c23ddb621c91ac6a98e66dc8d29c3c69446e1/werkzeug-3.1.8-py3-none-any.whl",
+   "sha256": "63a77fb8892bf28ebc3178683445222aa500e48ebad5ec77b0ad80f8726b1f50"
+  },
+  {
+   "file": "wheel-0.47.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/87/1b/9e33c09813d65e248f7f773119148a612516a4bea93e9c6f545f78455b7c/wheel-0.47.0-py3-none-any.whl",
+   "sha256": "212281cab4dff978f6cedd499cd893e1f620791ca6ff7107cf270781e587eced"
+  }
+ ],
+ "overlays": [
+  "chumpy-0.71.dist-info",
+  "dlib-20.0.1.dist-info",
+  "iopath-0.1.10.dist-info",
+  "nvdiffrast-0.4.0.dist-info",
+  "python_gflags-3.1.2.dist-info",
+  "pytorch3d-0.7.8.dist-info"
+ ],
+ "interpreter": {
+  "record": "python-3.10.20-h741d88c_0.json",
+  "package_sha256": "1dcee71dc5cd23b1dfa47c10f7fcd1962b51428a24279f04303852cf10c2a2de",
+  "file_sha256": "dc3f1b0946f2d238b4aa14a20ac21f99220ab4871b3953e596b677455f927a0d"
+ }
+}

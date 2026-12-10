@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "kind": "emms.evaluation-protocol",
+  "protocol_id": "emms_paper_evaluation_v1",
+  "status": "frozen",
+  "method_id": "emms",
+  "legacy_method_alias": "EMS4D",
+  "benchmark": {
+    "identity_ids": ["074", "104", "140", "165", "175", "210", "218", "238", "253", "264", "302", "304", "306", "460"],
+    "styles": ["yoda", "Megamind", "gru", "incredible", "na'vi", "clown", "alien", "thanos"],
+    "variants": [1, 2],
+    "paper_case_count": 224,
+    "excluded_styles": ["elf", "werewolf"]
+  },
+  "training_contract": {
+    "ga_camera_ids": "0-15",
+    "synthetic_front_id": 16,
+    "view_count": 17,
+    "ga_timestep": 0,
+    "rendered_animation_supervision": false
+  },
+  "camera_contract": {
+    "camera_set_protocol": "ems4d_interstitial_novel_view_v1",
+    "neutral": {
+      "selection": "all_novel14",
+      "view_count": 14
+    },
+    "animation": {
+      "selection": "n01/n03/n05 upper-third",
+      "view_count": 3,
+      "views": [
+        {"camera_index": 17, "cell": 1, "name": "n01_upper-third", "novel_index": 1},
+        {"camera_index": 19, "cell": 3, "name": "n03_upper-third", "novel_index": 3},
+        {"camera_index": 21, "cell": 5, "name": "n05_upper-third", "novel_index": 5}
+      ]
+    }
+  },
+  "animation_contract": {
+    "role": "test_only",
+    "frame_policy": "all_contiguous_timesteps_in_sequence",
+    "motion_fields": ["translation", "rotation", "neck_pose", "jaw_pose", "eyes_pose", "expr"],
+    "dynamic_offset_policy": "zero_for_unseen_sequence",
+    "identities": {
+      "074": "EMO-4",
+      "104": "EXP-2",
+      "140": "EMO-1",
+      "165": "EMO-4",
+      "175": "EXP-5",
+      "210": "EXP-5",
+      "218": "EXP-9",
+      "238": "EMO-4",
+      "253": "EMO-4",
+      "264": "EXP-9",
+      "302": "EMO-2",
+      "304": "EXP-2",
+      "306": "EXP-2",
+      "460": "EMO-3"
+    }
+  },
+  "metric_contract": {
+    "source_prompt": "a sharp realistic head-only portrait of a real person with natural facial appearance and geometry",
+    "target_prompt_template": "a sharp realistic head-only portrait of the same person with the facial appearance and proportions of {style}-style character",
+    "source_pairing": "same identity source checkpoint rendered at the identical camera and FLAME motion as the edited image",
+    "offline_models_only": true,
+    "network_fallback": false,
+    "ordered_image_inventory_required": true,
+    "same_evaluator_fingerprint_required": true,
+    "neutral": {
+      "metrics": ["clip_s", "clip_c", "styleid", "gcd"],
+      "coverage": false
+    },
+    "animation": {
+      "metrics": ["clip_s", "clip_c", "styleid", "coverage"],
+      "coverage_variants": ["full", "no_anim_loss"]
+    },
+    "forbidden_metrics": ["clip_i", "clip_image"]
+  },
+  "ablation_scope": {
+    "full": ["neutral", "animation"],
+    "source_mesh_retained": ["neutral"],
+    "no_editability_maps": ["neutral"],
+    "no_gradient_modulation": ["neutral"],
+    "no_adaptive_subdivision": ["neutral"],
+    "no_anim_loss": ["animation"],
+    "uniform_target_weights": ["neutral"]
+  }
+}

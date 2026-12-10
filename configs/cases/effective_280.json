@@ -1,0 +1,5104 @@
+{
+  "case_count": 280,
+  "cases": [
+    {
+      "case_id": "emms-case-v1/074/yoda/1",
+      "identity": "074",
+      "legacy_case_key": "074/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/074/yoda/2",
+      "identity": "074",
+      "legacy_case_key": "074/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/074/Megamind/1",
+      "identity": "074",
+      "legacy_case_key": "074/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/074/Megamind/2",
+      "identity": "074",
+      "legacy_case_key": "074/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/074/gru/1",
+      "identity": "074",
+      "legacy_case_key": "074/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/074/gru/2",
+      "identity": "074",
+      "legacy_case_key": "074/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/074/incredible/1",
+      "identity": "074",
+      "legacy_case_key": "074/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/074/incredible/2",
+      "identity": "074",
+      "legacy_case_key": "074/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/074/na'vi/1",
+      "identity": "074",
+      "legacy_case_key": "074/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/074/na'vi/2",
+      "identity": "074",
+      "legacy_case_key": "074/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/074/elf/1",
+      "identity": "074",
+      "legacy_case_key": "074/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/074/elf/2",
+      "identity": "074",
+      "legacy_case_key": "074/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/074/clown/1",
+      "identity": "074",
+      "legacy_case_key": "074/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/074/clown/2",
+      "identity": "074",
+      "legacy_case_key": "074/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/074/alien/1",
+      "identity": "074",
+      "legacy_case_key": "074/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/074/alien/2",
+      "identity": "074",
+      "legacy_case_key": "074/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/074/thanos/1",
+      "identity": "074",
+      "legacy_case_key": "074/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/074/thanos/2",
+      "identity": "074",
+      "legacy_case_key": "074/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/074/werewolf/1",
+      "identity": "074",
+      "legacy_case_key": "074/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/074/werewolf/2",
+      "identity": "074",
+      "legacy_case_key": "074/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/104/yoda/1",
+      "identity": "104",
+      "legacy_case_key": "104/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/104/yoda/2",
+      "identity": "104",
+      "legacy_case_key": "104/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/104/Megamind/1",
+      "identity": "104",
+      "legacy_case_key": "104/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/104/Megamind/2",
+      "identity": "104",
+      "legacy_case_key": "104/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/104/gru/1",
+      "identity": "104",
+      "legacy_case_key": "104/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/104/gru/2",
+      "identity": "104",
+      "legacy_case_key": "104/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/104/incredible/1",
+      "identity": "104",
+      "legacy_case_key": "104/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/104/incredible/2",
+      "identity": "104",
+      "legacy_case_key": "104/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/104/na'vi/1",
+      "identity": "104",
+      "legacy_case_key": "104/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/104/na'vi/2",
+      "identity": "104",
+      "legacy_case_key": "104/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/104/elf/1",
+      "identity": "104",
+      "legacy_case_key": "104/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/104/elf/2",
+      "identity": "104",
+      "legacy_case_key": "104/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/104/clown/1",
+      "identity": "104",
+      "legacy_case_key": "104/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/104/clown/2",
+      "identity": "104",
+      "legacy_case_key": "104/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/104/alien/1",
+      "identity": "104",
+      "legacy_case_key": "104/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/104/alien/2",
+      "identity": "104",
+      "legacy_case_key": "104/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/104/thanos/1",
+      "identity": "104",
+      "legacy_case_key": "104/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/104/thanos/2",
+      "identity": "104",
+      "legacy_case_key": "104/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/104/werewolf/1",
+      "identity": "104",
+      "legacy_case_key": "104/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/104/werewolf/2",
+      "identity": "104",
+      "legacy_case_key": "104/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/140/yoda/1",
+      "identity": "140",
+      "legacy_case_key": "140/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/140/yoda/2",
+      "identity": "140",
+      "legacy_case_key": "140/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/140/Megamind/1",
+      "identity": "140",
+      "legacy_case_key": "140/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/140/Megamind/2",
+      "identity": "140",
+      "legacy_case_key": "140/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 8888
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/140/gru/1",
+      "identity": "140",
+      "legacy_case_key": "140/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/140/gru/2",
+      "identity": "140",
+      "legacy_case_key": "140/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/140/incredible/1",
+      "identity": "140",
+      "legacy_case_key": "140/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/140/incredible/2",
+      "identity": "140",
+      "legacy_case_key": "140/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/140/na'vi/1",
+      "identity": "140",
+      "legacy_case_key": "140/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/140/na'vi/2",
+      "identity": "140",
+      "legacy_case_key": "140/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/140/elf/1",
+      "identity": "140",
+      "legacy_case_key": "140/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/140/elf/2",
+      "identity": "140",
+      "legacy_case_key": "140/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/140/clown/1",
+      "identity": "140",
+      "legacy_case_key": "140/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/140/clown/2",
+      "identity": "140",
+      "legacy_case_key": "140/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/140/alien/1",
+      "identity": "140",
+      "legacy_case_key": "140/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/140/alien/2",
+      "identity": "140",
+      "legacy_case_key": "140/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/140/thanos/1",
+      "identity": "140",
+      "legacy_case_key": "140/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/140/thanos/2",
+      "identity": "140",
+      "legacy_case_key": "140/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/140/werewolf/1",
+      "identity": "140",
+      "legacy_case_key": "140/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/140/werewolf/2",
+      "identity": "140",
+      "legacy_case_key": "140/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/165/yoda/1",
+      "identity": "165",
+      "legacy_case_key": "165/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/165/yoda/2",
+      "identity": "165",
+      "legacy_case_key": "165/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/165/Megamind/1",
+      "identity": "165",
+      "legacy_case_key": "165/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/165/Megamind/2",
+      "identity": "165",
+      "legacy_case_key": "165/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/165/gru/1",
+      "identity": "165",
+      "legacy_case_key": "165/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/165/gru/2",
+      "identity": "165",
+      "legacy_case_key": "165/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/165/incredible/1",
+      "identity": "165",
+      "legacy_case_key": "165/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/165/incredible/2",
+      "identity": "165",
+      "legacy_case_key": "165/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/165/na'vi/1",
+      "identity": "165",
+      "legacy_case_key": "165/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/165/na'vi/2",
+      "identity": "165",
+      "legacy_case_key": "165/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/165/elf/1",
+      "identity": "165",
+      "legacy_case_key": "165/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/165/elf/2",
+      "identity": "165",
+      "legacy_case_key": "165/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/165/clown/1",
+      "identity": "165",
+      "legacy_case_key": "165/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/165/clown/2",
+      "identity": "165",
+      "legacy_case_key": "165/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/165/alien/1",
+      "identity": "165",
+      "legacy_case_key": "165/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/165/alien/2",
+      "identity": "165",
+      "legacy_case_key": "165/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/165/thanos/1",
+      "identity": "165",
+      "legacy_case_key": "165/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/165/thanos/2",
+      "identity": "165",
+      "legacy_case_key": "165/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/165/werewolf/1",
+      "identity": "165",
+      "legacy_case_key": "165/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/165/werewolf/2",
+      "identity": "165",
+      "legacy_case_key": "165/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/175/yoda/1",
+      "identity": "175",
+      "legacy_case_key": "175/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/175/yoda/2",
+      "identity": "175",
+      "legacy_case_key": "175/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/175/Megamind/1",
+      "identity": "175",
+      "legacy_case_key": "175/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/175/Megamind/2",
+      "identity": "175",
+      "legacy_case_key": "175/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/175/gru/1",
+      "identity": "175",
+      "legacy_case_key": "175/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/175/gru/2",
+      "identity": "175",
+      "legacy_case_key": "175/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/175/incredible/1",
+      "identity": "175",
+      "legacy_case_key": "175/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/175/incredible/2",
+      "identity": "175",
+      "legacy_case_key": "175/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/175/na'vi/1",
+      "identity": "175",
+      "legacy_case_key": "175/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/175/na'vi/2",
+      "identity": "175",
+      "legacy_case_key": "175/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/175/elf/1",
+      "identity": "175",
+      "legacy_case_key": "175/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/175/elf/2",
+      "identity": "175",
+      "legacy_case_key": "175/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/175/clown/1",
+      "identity": "175",
+      "legacy_case_key": "175/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/175/clown/2",
+      "identity": "175",
+      "legacy_case_key": "175/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/175/alien/1",
+      "identity": "175",
+      "legacy_case_key": "175/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/175/alien/2",
+      "identity": "175",
+      "legacy_case_key": "175/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/175/thanos/1",
+      "identity": "175",
+      "legacy_case_key": "175/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/175/thanos/2",
+      "identity": "175",
+      "legacy_case_key": "175/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/175/werewolf/1",
+      "identity": "175",
+      "legacy_case_key": "175/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/175/werewolf/2",
+      "identity": "175",
+      "legacy_case_key": "175/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/210/yoda/1",
+      "identity": "210",
+      "legacy_case_key": "210/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/210/yoda/2",
+      "identity": "210",
+      "legacy_case_key": "210/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/210/Megamind/1",
+      "identity": "210",
+      "legacy_case_key": "210/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/210/Megamind/2",
+      "identity": "210",
+      "legacy_case_key": "210/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/210/gru/1",
+      "identity": "210",
+      "legacy_case_key": "210/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/210/gru/2",
+      "identity": "210",
+      "legacy_case_key": "210/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/210/incredible/1",
+      "identity": "210",
+      "legacy_case_key": "210/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/210/incredible/2",
+      "identity": "210",
+      "legacy_case_key": "210/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/210/na'vi/1",
+      "identity": "210",
+      "legacy_case_key": "210/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/210/na'vi/2",
+      "identity": "210",
+      "legacy_case_key": "210/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/210/elf/1",
+      "identity": "210",
+      "legacy_case_key": "210/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/210/elf/2",
+      "identity": "210",
+      "legacy_case_key": "210/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/210/clown/1",
+      "identity": "210",
+      "legacy_case_key": "210/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/210/clown/2",
+      "identity": "210",
+      "legacy_case_key": "210/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/210/alien/1",
+      "identity": "210",
+      "legacy_case_key": "210/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/210/alien/2",
+      "identity": "210",
+      "legacy_case_key": "210/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/210/thanos/1",
+      "identity": "210",
+      "legacy_case_key": "210/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/210/thanos/2",
+      "identity": "210",
+      "legacy_case_key": "210/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/210/werewolf/1",
+      "identity": "210",
+      "legacy_case_key": "210/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/210/werewolf/2",
+      "identity": "210",
+      "legacy_case_key": "210/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/218/yoda/1",
+      "identity": "218",
+      "legacy_case_key": "218/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/218/yoda/2",
+      "identity": "218",
+      "legacy_case_key": "218/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/218/Megamind/1",
+      "identity": "218",
+      "legacy_case_key": "218/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 17
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/218/Megamind/2",
+      "identity": "218",
+      "legacy_case_key": "218/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 424242
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/218/gru/1",
+      "identity": "218",
+      "legacy_case_key": "218/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/218/gru/2",
+      "identity": "218",
+      "legacy_case_key": "218/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 424242
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/218/incredible/1",
+      "identity": "218",
+      "legacy_case_key": "218/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/218/incredible/2",
+      "identity": "218",
+      "legacy_case_key": "218/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/218/na'vi/1",
+      "identity": "218",
+      "legacy_case_key": "218/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/218/na'vi/2",
+      "identity": "218",
+      "legacy_case_key": "218/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/218/elf/1",
+      "identity": "218",
+      "legacy_case_key": "218/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/218/elf/2",
+      "identity": "218",
+      "legacy_case_key": "218/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/218/clown/1",
+      "identity": "218",
+      "legacy_case_key": "218/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/218/clown/2",
+      "identity": "218",
+      "legacy_case_key": "218/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/218/alien/1",
+      "identity": "218",
+      "legacy_case_key": "218/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/218/alien/2",
+      "identity": "218",
+      "legacy_case_key": "218/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/218/thanos/1",
+      "identity": "218",
+      "legacy_case_key": "218/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/218/thanos/2",
+      "identity": "218",
+      "legacy_case_key": "218/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/218/werewolf/1",
+      "identity": "218",
+      "legacy_case_key": "218/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/218/werewolf/2",
+      "identity": "218",
+      "legacy_case_key": "218/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/238/yoda/1",
+      "identity": "238",
+      "legacy_case_key": "238/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/238/yoda/2",
+      "identity": "238",
+      "legacy_case_key": "238/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/238/Megamind/1",
+      "identity": "238",
+      "legacy_case_key": "238/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/238/Megamind/2",
+      "identity": "238",
+      "legacy_case_key": "238/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/238/gru/1",
+      "identity": "238",
+      "legacy_case_key": "238/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/238/gru/2",
+      "identity": "238",
+      "legacy_case_key": "238/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/238/incredible/1",
+      "identity": "238",
+      "legacy_case_key": "238/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/238/incredible/2",
+      "identity": "238",
+      "legacy_case_key": "238/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/238/na'vi/1",
+      "identity": "238",
+      "legacy_case_key": "238/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/238/na'vi/2",
+      "identity": "238",
+      "legacy_case_key": "238/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/238/elf/1",
+      "identity": "238",
+      "legacy_case_key": "238/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/238/elf/2",
+      "identity": "238",
+      "legacy_case_key": "238/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/238/clown/1",
+      "identity": "238",
+      "legacy_case_key": "238/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 7777
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/238/clown/2",
+      "identity": "238",
+      "legacy_case_key": "238/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/238/alien/1",
+      "identity": "238",
+      "legacy_case_key": "238/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/238/alien/2",
+      "identity": "238",
+      "legacy_case_key": "238/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/238/thanos/1",
+      "identity": "238",
+      "legacy_case_key": "238/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/238/thanos/2",
+      "identity": "238",
+      "legacy_case_key": "238/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/238/werewolf/1",
+      "identity": "238",
+      "legacy_case_key": "238/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/238/werewolf/2",
+      "identity": "238",
+      "legacy_case_key": "238/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/253/yoda/1",
+      "identity": "253",
+      "legacy_case_key": "253/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/253/yoda/2",
+      "identity": "253",
+      "legacy_case_key": "253/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/253/Megamind/1",
+      "identity": "253",
+      "legacy_case_key": "253/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "megamind_selected",
+        "seed": 424242
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/253/Megamind/2",
+      "identity": "253",
+      "legacy_case_key": "253/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/253/gru/1",
+      "identity": "253",
+      "legacy_case_key": "253/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/253/gru/2",
+      "identity": "253",
+      "legacy_case_key": "253/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/253/incredible/1",
+      "identity": "253",
+      "legacy_case_key": "253/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/253/incredible/2",
+      "identity": "253",
+      "legacy_case_key": "253/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/253/na'vi/1",
+      "identity": "253",
+      "legacy_case_key": "253/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/253/na'vi/2",
+      "identity": "253",
+      "legacy_case_key": "253/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/253/elf/1",
+      "identity": "253",
+      "legacy_case_key": "253/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/253/elf/2",
+      "identity": "253",
+      "legacy_case_key": "253/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/253/clown/1",
+      "identity": "253",
+      "legacy_case_key": "253/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/253/clown/2",
+      "identity": "253",
+      "legacy_case_key": "253/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/253/alien/1",
+      "identity": "253",
+      "legacy_case_key": "253/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/253/alien/2",
+      "identity": "253",
+      "legacy_case_key": "253/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/253/thanos/1",
+      "identity": "253",
+      "legacy_case_key": "253/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/253/thanos/2",
+      "identity": "253",
+      "legacy_case_key": "253/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/253/werewolf/1",
+      "identity": "253",
+      "legacy_case_key": "253/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/253/werewolf/2",
+      "identity": "253",
+      "legacy_case_key": "253/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/264/yoda/1",
+      "identity": "264",
+      "legacy_case_key": "264/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/264/yoda/2",
+      "identity": "264",
+      "legacy_case_key": "264/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/264/Megamind/1",
+      "identity": "264",
+      "legacy_case_key": "264/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/264/Megamind/2",
+      "identity": "264",
+      "legacy_case_key": "264/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/264/gru/1",
+      "identity": "264",
+      "legacy_case_key": "264/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/264/gru/2",
+      "identity": "264",
+      "legacy_case_key": "264/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/264/incredible/1",
+      "identity": "264",
+      "legacy_case_key": "264/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/264/incredible/2",
+      "identity": "264",
+      "legacy_case_key": "264/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/264/na'vi/1",
+      "identity": "264",
+      "legacy_case_key": "264/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/264/na'vi/2",
+      "identity": "264",
+      "legacy_case_key": "264/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/264/elf/1",
+      "identity": "264",
+      "legacy_case_key": "264/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/264/elf/2",
+      "identity": "264",
+      "legacy_case_key": "264/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/264/clown/1",
+      "identity": "264",
+      "legacy_case_key": "264/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/264/clown/2",
+      "identity": "264",
+      "legacy_case_key": "264/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/264/alien/1",
+      "identity": "264",
+      "legacy_case_key": "264/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/264/alien/2",
+      "identity": "264",
+      "legacy_case_key": "264/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/264/thanos/1",
+      "identity": "264",
+      "legacy_case_key": "264/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/264/thanos/2",
+      "identity": "264",
+      "legacy_case_key": "264/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/264/werewolf/1",
+      "identity": "264",
+      "legacy_case_key": "264/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/264/werewolf/2",
+      "identity": "264",
+      "legacy_case_key": "264/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/302/yoda/1",
+      "identity": "302",
+      "legacy_case_key": "302/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/302/yoda/2",
+      "identity": "302",
+      "legacy_case_key": "302/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/302/Megamind/1",
+      "identity": "302",
+      "legacy_case_key": "302/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/302/Megamind/2",
+      "identity": "302",
+      "legacy_case_key": "302/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 8888
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/302/gru/1",
+      "identity": "302",
+      "legacy_case_key": "302/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/302/gru/2",
+      "identity": "302",
+      "legacy_case_key": "302/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 8888
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/302/incredible/1",
+      "identity": "302",
+      "legacy_case_key": "302/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/302/incredible/2",
+      "identity": "302",
+      "legacy_case_key": "302/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/302/na'vi/1",
+      "identity": "302",
+      "legacy_case_key": "302/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/302/na'vi/2",
+      "identity": "302",
+      "legacy_case_key": "302/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/302/elf/1",
+      "identity": "302",
+      "legacy_case_key": "302/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/302/elf/2",
+      "identity": "302",
+      "legacy_case_key": "302/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/302/clown/1",
+      "identity": "302",
+      "legacy_case_key": "302/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/302/clown/2",
+      "identity": "302",
+      "legacy_case_key": "302/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/302/alien/1",
+      "identity": "302",
+      "legacy_case_key": "302/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/302/alien/2",
+      "identity": "302",
+      "legacy_case_key": "302/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/302/thanos/1",
+      "identity": "302",
+      "legacy_case_key": "302/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/302/thanos/2",
+      "identity": "302",
+      "legacy_case_key": "302/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/302/werewolf/1",
+      "identity": "302",
+      "legacy_case_key": "302/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 17
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/302/werewolf/2",
+      "identity": "302",
+      "legacy_case_key": "302/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 17
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/304/yoda/1",
+      "identity": "304",
+      "legacy_case_key": "304/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/304/yoda/2",
+      "identity": "304",
+      "legacy_case_key": "304/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/304/Megamind/1",
+      "identity": "304",
+      "legacy_case_key": "304/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/304/Megamind/2",
+      "identity": "304",
+      "legacy_case_key": "304/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "bold_selected",
+        "seed": 2026
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/304/gru/1",
+      "identity": "304",
+      "legacy_case_key": "304/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/304/gru/2",
+      "identity": "304",
+      "legacy_case_key": "304/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/304/incredible/1",
+      "identity": "304",
+      "legacy_case_key": "304/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/304/incredible/2",
+      "identity": "304",
+      "legacy_case_key": "304/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/304/na'vi/1",
+      "identity": "304",
+      "legacy_case_key": "304/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/304/na'vi/2",
+      "identity": "304",
+      "legacy_case_key": "304/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/304/elf/1",
+      "identity": "304",
+      "legacy_case_key": "304/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/304/elf/2",
+      "identity": "304",
+      "legacy_case_key": "304/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/304/clown/1",
+      "identity": "304",
+      "legacy_case_key": "304/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/304/clown/2",
+      "identity": "304",
+      "legacy_case_key": "304/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/304/alien/1",
+      "identity": "304",
+      "legacy_case_key": "304/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/304/alien/2",
+      "identity": "304",
+      "legacy_case_key": "304/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/304/thanos/1",
+      "identity": "304",
+      "legacy_case_key": "304/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/304/thanos/2",
+      "identity": "304",
+      "legacy_case_key": "304/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/304/werewolf/1",
+      "identity": "304",
+      "legacy_case_key": "304/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/304/werewolf/2",
+      "identity": "304",
+      "legacy_case_key": "304/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/306/yoda/1",
+      "identity": "306",
+      "legacy_case_key": "306/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/306/yoda/2",
+      "identity": "306",
+      "legacy_case_key": "306/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/306/Megamind/1",
+      "identity": "306",
+      "legacy_case_key": "306/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/306/Megamind/2",
+      "identity": "306",
+      "legacy_case_key": "306/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/306/gru/1",
+      "identity": "306",
+      "legacy_case_key": "306/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/306/gru/2",
+      "identity": "306",
+      "legacy_case_key": "306/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/306/incredible/1",
+      "identity": "306",
+      "legacy_case_key": "306/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/306/incredible/2",
+      "identity": "306",
+      "legacy_case_key": "306/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/306/na'vi/1",
+      "identity": "306",
+      "legacy_case_key": "306/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/306/na'vi/2",
+      "identity": "306",
+      "legacy_case_key": "306/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/306/elf/1",
+      "identity": "306",
+      "legacy_case_key": "306/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/306/elf/2",
+      "identity": "306",
+      "legacy_case_key": "306/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/306/clown/1",
+      "identity": "306",
+      "legacy_case_key": "306/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/306/clown/2",
+      "identity": "306",
+      "legacy_case_key": "306/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/306/alien/1",
+      "identity": "306",
+      "legacy_case_key": "306/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/306/alien/2",
+      "identity": "306",
+      "legacy_case_key": "306/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/306/thanos/1",
+      "identity": "306",
+      "legacy_case_key": "306/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/306/thanos/2",
+      "identity": "306",
+      "legacy_case_key": "306/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/306/werewolf/1",
+      "identity": "306",
+      "legacy_case_key": "306/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/306/werewolf/2",
+      "identity": "306",
+      "legacy_case_key": "306/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/460/yoda/1",
+      "identity": "460",
+      "legacy_case_key": "460/yoda/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/460/yoda/2",
+      "identity": "460",
+      "legacy_case_key": "460/yoda/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "yoda",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/460/Megamind/1",
+      "identity": "460",
+      "legacy_case_key": "460/Megamind/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/460/Megamind/2",
+      "identity": "460",
+      "legacy_case_key": "460/Megamind/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "Megamind",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/460/gru/1",
+      "identity": "460",
+      "legacy_case_key": "460/gru/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/460/gru/2",
+      "identity": "460",
+      "legacy_case_key": "460/gru/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "gru",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/460/incredible/1",
+      "identity": "460",
+      "legacy_case_key": "460/incredible/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/460/incredible/2",
+      "identity": "460",
+      "legacy_case_key": "460/incredible/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "incredible",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/460/na'vi/1",
+      "identity": "460",
+      "legacy_case_key": "460/na'vi/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/460/na'vi/2",
+      "identity": "460",
+      "legacy_case_key": "460/na'vi/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "na'vi",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/460/elf/1",
+      "identity": "460",
+      "legacy_case_key": "460/elf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/460/elf/2",
+      "identity": "460",
+      "legacy_case_key": "460/elf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "elf",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/460/clown/1",
+      "identity": "460",
+      "legacy_case_key": "460/clown/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/460/clown/2",
+      "identity": "460",
+      "legacy_case_key": "460/clown/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "clown",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/460/alien/1",
+      "identity": "460",
+      "legacy_case_key": "460/alien/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/460/alien/2",
+      "identity": "460",
+      "legacy_case_key": "460/alien/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "alien",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/460/thanos/1",
+      "identity": "460",
+      "legacy_case_key": "460/thanos/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/460/thanos/2",
+      "identity": "460",
+      "legacy_case_key": "460/thanos/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "thanos",
+      "variant": 2
+    },
+    {
+      "case_id": "emms-case-v1/460/werewolf/1",
+      "identity": "460",
+      "legacy_case_key": "460/werewolf/1",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 1
+    },
+    {
+      "case_id": "emms-case-v1/460/werewolf/2",
+      "identity": "460",
+      "legacy_case_key": "460/werewolf/2",
+      "protocol_binding": {
+        "camera": "legacy_headonly_camera_set_v1",
+        "motion": "legacy_headonly_motion_set_v1"
+      },
+      "selected_target": {
+        "group": "canonical",
+        "seed": null
+      },
+      "source_binding": {
+        "sequence": "EMO-1"
+      },
+      "style": "werewolf",
+      "variant": 2
+    }
+  ],
+  "content_sha256": "ef5b1bccf466b060842d518fd149126557f8a64314b338f1e90cb1036f6a8132",
+  "description": "Frozen effective EMS4D head-only experiment universe",
+  "dimensions": {
+    "identity_count": 14,
+    "style_count": 10,
+    "variant_count": 2
+  },
+  "identities": [
+    "074",
+    "104",
+    "140",
+    "165",
+    "175",
+    "210",
+    "218",
+    "238",
+    "253",
+    "264",
+    "302",
+    "304",
+    "306",
+    "460"
+  ],
+  "legacy_inputs": [
+    {
+      "legacy_relative_path": "configs/headonly_source_registry_v1.json",
+      "role": "source_registry",
+      "sha256": "7a2c00b3867c0af370c7269b1ab4cea7b53a1f65b640863fc375ec5c6c28a49e"
+    },
+    {
+      "legacy_relative_path": "configs/megamind_selected_flux2_seeds_v1.tsv",
+      "role": "megamind_selected_seeds",
+      "sha256": "e2340122708344ad7c1db75b7b8f27f8373122e96d4f8595770d995992f8e741"
+    },
+    {
+      "legacy_relative_path": "configs/flux2_bold_selected_seeds_v1.tsv",
+      "role": "bold_selected_seeds",
+      "sha256": "b7bdbbef351c7792b56b5ac58164a5ab5e4a8f63b943a19335896492d3e9df73"
+    }
+  ],
+  "schema_id": "emms.case.v1",
+  "schema_version": 1,
+  "styles": [
+    "yoda",
+    "Megamind",
+    "gru",
+    "incredible",
+    "na'vi",
+    "elf",
+    "clown",
+    "alien",
+    "thanos",
+    "werewolf"
+  ],
+  "universe_id": "effective_280_v1",
+  "variants": [
+    1,
+    2
+  ]
+}

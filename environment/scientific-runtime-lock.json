@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "emms.scientific-runtime-lock",
+  "qualification": {
+    "status": "qualified",
+    "evidence": "emms-v119-qualified",
+    "scope": "Detached dependency identity and layout used by the accepted Full-v11 scientific run."
+  },
+  "runtime_directory": "emms-scientific-runtime-v1-adbd99b82822467dc326",
+  "tree_sha256": "adbd99b82822467dc326ed5e73f9253a594fbab58339765794d140bab498901e",
+  "assembly_receipt": {
+    "relative_path": "assembly-receipts/scientific-runtime/4ed1476efd874beda323ac9c889606d4223c4912043ed4ff53d57a0b3b2110e8.json",
+    "file_sha256": "d94f1d9c67119b89d93741747ae6a22d3c295bf968610b5745c18fb94986533b",
+    "payload_sha256": "300cab08c1df623d9d8168919ba0f8a47264eb5cb759608347ab29a692cd6b69"
+  },
+  "analysis_runtime": {
+    "directory": "ga-analysis-runtime-v1-c75962eff199",
+    "entrypoint": "analysis/render_route_maps.py",
+    "sha256": "c75962eff199bd989321ddd94c6bd049486712f25448cb3139a2b474189c172c"
+  },
+  "component_trees": {
+    "gaussian_avatar_editor": "00097822b490589a18f79e51b6deec5b0becfcf3b098a50824bba30ad8901131",
+    "vhap": "3569c0c352b301b2cac4acc4fece1aba5aca3fc09f36b11eef33a03e5b3a3333"
+  },
+  "required_entrypoints": {
+    "ems4d/optimization/run.py": "a11bbc454bfaf5ca4fb80664c1aa8282e20f2f880819abc92e35585984cfee3d",
+    "third_party/GaussianAvatar-Editor/gaussian_renderer/__init__.py": "8320e631a7de471bed4579cbae7389fbbd28a30f4add0493f2bf763955e96d0a",
+    "third_party/GaussianAvatar-Editor/optimize_character.py": "0aa0609cabb41cebc71780db837f33223eaad715945c455ff524507786581566",
+    "third_party/GaussianAvatar-Editor/optimizer_args.py": "a4844069ae4b6d3972b7c585e420bddb0e7e4e3e3d0dc64f6089ae360536c50f",
+    "third_party/VHAP/vhap/model/flame.py": "cb497159046bcfdddc09b5b3c379e8160519c4a2eb65160ac4cc06256929958f"
+  },
+  "network_fallback": false,
+  "lock_sha256": "f0bec61f45a6eddadf856842fec4826b5fdf74607be89251effcda4aae7d1722"
+}

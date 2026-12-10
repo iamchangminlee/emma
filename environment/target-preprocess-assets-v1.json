@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "kind": "emms.target-preprocess-asset-lock",
+  "status": "captured-offline",
+  "asset_directory": "target-preprocess-assets-v1-f37c1765d16837dff7ba",
+  "tree_sha256": "f37c1765d16837dff7bad399a32bbf80d647267d8d321eddb290908b59955690",
+  "file_count": 66,
+  "size_bytes": 965534554,
+  "components": {
+    "depth_anything_v2_small": {
+      "tree_sha256": "f5edfab5b147d3b235a37d0b672b02036fa7f4b933d2b6482bfa05a4e41633e5",
+      "revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+      "model_sha256": "3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70"
+    },
+    "dsine": {
+      "tree_sha256": "99c714b64d39d79645bf423f4ec20e318905d5bae3c4b5e50f980958c7bc3929",
+      "source_revision": "ef0c2afa32b4dd19cb8ca4567c652802cd92591c",
+      "checkpoint_sha256": "629472c66ea9ec83bab6ba7c957ad7d983bb9c91063a54ad74ff5b8229cbf22f",
+      "config_sha256": "1dc9fce689359446570640edbb81f9e48c16a6605e4b64354b6a019c9cc58981",
+      "encoder_checkpoint_sha256": "9e82fae840d76e8d3d64d363b3dca7678a597e1d086b9affdb78eb3f38a3da16"
+    },
+    "star": {
+      "tree_sha256": "3e291cbe86082546f901aeb5b780439c70e90af39e77100fcc0c23502395f0b6",
+      "source_revision": "be3c8605efb03849c23093f12b9bb87908a7a4d6",
+      "scipy_1_14_compatibility_patch": "scipy.integrate.simps fallback to simpson",
+      "write_confinement_patch": "STAR logs routed through EMMS_STAR_WORK_ROOT",
+      "predictor_sha256": "fbdc2cb80eb9aa7a758672cbfdda32ba6300efe9b6e6c7a299ff7e736b11b92f",
+      "model_sha256": "5df84c820c9f8155ec1174252b4361bb9991271e4ffe6d0a203344eaaf95f16e"
+    },
+    "u2net": {
+      "tree_sha256": "4f1c81d3972cf0240d38edabd603794f46f12d3f5d35d8581e338d69c52a6492",
+      "model_sha256": "8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491"
+    }
+  },
+  "shared_assets": {
+    "flux2_root": "scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B",
+    "flux2_tree_sha256": "ff688e5a0cf4f24b4f13cd162d844e3fe7f69ded66e76d8fec71553404e63f97",
+    "vhap_flame_root": "scientific-assets-v1-56b51f65863d218fd3d9/models/vhap/flame",
+    "vhap_flame_tree_sha256": "75f1f651ec4d26ed3b5c20b5a002b32de60b4bd5adcb432143b5457aa108b3df",
+    "uv_masks_sha256": "34b7e9f2a9feb35255ffc539f15209de2d14f1a558d7cd3b8da4dde20194587a"
+  },
+  "preprocess_runtimes": {
+    "geffnet_directory": "geffnet-v1.0.2-27c8455ee4e086d086ab",
+    "geffnet_tree_sha256": "27c8455ee4e086d086ab580eaeb0445787cd539093aa3d39f1305b07cefdca57",
+    "geffnet_file_count": 20,
+    "geffnet_size_bytes": 171148,
+    "vhap_nvdiffrast_directory": "nvdiffrast-v0.3.3-vhap-a81b29cafcb0480dadf8",
+    "vhap_nvdiffrast_tree_sha256": "a81b29cafcb0480dadf87cc991a7f73febccb6dca9287a9d348e010a1676444a",
+    "vhap_nvdiffrast_file_count": 59,
+    "vhap_nvdiffrast_size_bytes": 563931,
+    "vhap_directory": "emms-vhap-preprocess-v1-af6e941ed862d7b41366",
+    "vhap_tree_sha256": "af6e941ed862d7b4136676f5f812739fed12e4e751778d0b68313ef7d649fa71",
+    "vhap_file_count": 55,
+    "vhap_size_bytes": 55220461
+  },
+  "shared_asset_capture_receipt": {
+    "path": "/data2/changmin/EMMS/runtime/asset-capture-receipts/scientific/0cd05cb53d322852031bf5469f3baf6b0303e80e5805d571026bd9b4dce6a55d.json",
+    "sha256": "5c9400e8f3d1c1e9be48d9b689f167bea38948a381a4efcb105906762013d3c9",
+    "receipt_payload_sha256": "2a4aaa6e317f5712ddc12e394acb1c70dbe2bed5b76579e202f24050aed95203"
+  },
+  "network_fallback": false,
+  "lock_payload_sha256": "1df749cbed8677e27e8c0d29e822f85d3f992f5f008857cb549f8b7f1fa3fe9d"
+}

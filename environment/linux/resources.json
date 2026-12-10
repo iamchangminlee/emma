@@ -1,0 +1,875 @@
+{
+  "software_sha256": "c192f3413808c24e582397a4cf0f73ee65842bb041cb5e480c570882f0c99201",
+  "software_files": 5642,
+  "models": [
+    {
+      "source": "upstream/ga/flame_model/flame.py",
+      "sha256": "05cf9ed230bd655c2cc521030391528f5c7362a98be9ec4e613553c07d8f2dc7",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/flame_model/flame.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/GaussianAvatars/29b0021308d45c6dce0b522044a4893e189c7a23/flame_model/flame.py"
+    },
+    {
+      "source": "upstream/ga/flame_model/lbs.py",
+      "sha256": "132c9266bd79d7c68a39e225910ca251bcb9664ae3a8409eb5454b0b9c02afb8",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/flame_model/lbs.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/GaussianAvatars/29b0021308d45c6dce0b522044a4893e189c7a23/flame_model/lbs.py"
+    },
+    {
+      "source": "upstream/editor/mesh_renderer/__init__.py",
+      "sha256": "01bae76263e87ac5ecd7b7fb8b7482015879ab85e7555d5f0f4acb7c5cc43511",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/mesh_renderer/__init__.py"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/mesh_renderer/__init__.py"
+    },
+    {
+      "source": "upstream/editor/scene/flame_gaussian_model.py",
+      "sha256": "6a0added1af840b3fd244301fcea1f1425df104e47c197fbf53e2a18399afcd4",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/scene/flame_gaussian_model.py"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/scene/flame_gaussian_model.py"
+    },
+    {
+      "source": "upstream/editor/scene/gaussian_model.py",
+      "sha256": "67e0340e17b1805bfc81c3813262b477d62562a724582b17587eabc8347dbd8a",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/scene/gaussian_model.py"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/scene/gaussian_model.py"
+    },
+    {
+      "source": "upstream/editor/utils/graphics_utils.py",
+      "sha256": "e508506c5ef0e3eb996fb4b75bfe9a4dac06ae7597dc2e9958534609db0e23d1",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/utils/graphics_utils.py"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/utils/graphics_utils.py"
+    },
+    {
+      "source": "upstream/editor/utils/loss_utils.py",
+      "sha256": "53e4824dd41f847bd9c1ce146162886d1d63460acafbfed9db1f3d84dfe63f5f",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/utils/loss_utils.py"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/utils/loss_utils.py"
+    },
+    {
+      "source": "upstream/editor/utils/thmodel.py",
+      "sha256": "0efc63b310bbaee4c7ecdb4f6fd8164948a1c7d42efe6f8af964a270893815d3",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/utils/thmodel.py"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/utils/thmodel.py"
+    },
+    {
+      "source": "upstream/editor/utils/vector_ops.py",
+      "sha256": "b576e9d1cf247c1246bf1f20256190f5855fa5442d656b1a7e623aa4c9735ff5",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/utils/vector_ops.py"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/utils/vector_ops.py"
+    },
+    {
+      "source": "upstream/editor/utils/viewer_utils.py",
+      "sha256": "fd2751a664dbde14c0a09652eda1882480211e5b6cb85c098fcb7a0a9a51341a",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/utils/viewer_utils.py"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/utils/viewer_utils.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/combine_nerf_datasets.py",
+      "sha256": "2081f7bac2b3fb5ba04fb5a414f68f9b04a20f3df8837f9ae30e3a43f1037a1d",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/combine_nerf_datasets.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/combine_nerf_datasets.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/combine_nerf_datasets.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/config/base.py",
+      "sha256": "4550631ba187c5813bf302bdc8897396f226a56347ce1b129592fb1638ca7d3a",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/config/base.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/config/base.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/config/base.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/config/nersemble.py",
+      "sha256": "7304f49c4701909bd1d435cf255de00adc448dc6e3c82a6c07b815804ebc1561",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/config/nersemble.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/config/nersemble.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/config/nersemble.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/config/nersemble_v2.py",
+      "sha256": "c1b3b30d07b9a22aab7f2d23223b2c0c25cbd1ba0fb7e40f0922c497d14c363e",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/config/nersemble_v2.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/config/nersemble_v2.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/config/nersemble_v2.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/data/image_folder_dataset.py",
+      "sha256": "921b910445639d586117f6fc9dd024ce0e9f4b66acf1f969ad7f18e4b9a7a279",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/data/image_folder_dataset.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/data/image_folder_dataset.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/data/image_folder_dataset.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/data/nerf_dataset.py",
+      "sha256": "845ed1881868a600a1977864bb4a5d88db0d92d917b10662a4611a729da5c080",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/data/nerf_dataset.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/data/nerf_dataset.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/data/nerf_dataset.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/data/nersemble_dataset.py",
+      "sha256": "f04965bb0829284fe2566a2a814f9ee32f2bd113eaf49ee0f2a4ffd54d9df40d",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/data/nersemble_dataset.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/data/nersemble_dataset.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/data/nersemble_dataset.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/data/nersemble_v2_dataset.py",
+      "sha256": "debc532344dc5955a17aafb4eeee558b8706e90f5bcf2ff1b819e7fd769499d2",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/data/nersemble_v2_dataset.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/data/nersemble_v2_dataset.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/data/nersemble_v2_dataset.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/data/video_dataset.py",
+      "sha256": "f80e436bdf4852648d53617d2388503900c5b186d703e8035f7117360a9e0217",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/data/video_dataset.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/data/video_dataset.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/data/video_dataset.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/export_as_nerf_dataset.py",
+      "sha256": "bd9f040f89988aaf61bb6760e5f252e3a155f062436b5942005d7162f5bfac0b",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/export_as_nerf_dataset.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/export_as_nerf_dataset.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/export_as_nerf_dataset.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/flame_editor.py",
+      "sha256": "89b787047284c8224f8e05ffcefaabc38f1c66b980d257e2ec021f8fd49485e0",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/flame_editor.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/flame_editor.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/flame_editor.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/flame_viewer.py",
+      "sha256": "aa814192550660c4cc939e6c86858bb9eec3e13f4d67bbcffb7f33c2c32a57f1",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/flame_viewer.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/flame_viewer.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/flame_viewer.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/generate_flame_uvmask.py",
+      "sha256": "8611042f02002edbbba7dace1d5e4d301d7c2f0a6e1f209944cc441009d12776",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/generate_flame_uvmask.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/generate_flame_uvmask.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/generate_flame_uvmask.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/img_export_as_nerf_dataset.py",
+      "sha256": "1ae6437618612942d0586d20c10b17e09bb947871800d5a9df0c5c0e507941a2",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/img_export_as_nerf_dataset.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/img_export_as_nerf_dataset.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/export_as_nerf_dataset.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/img_track.py",
+      "sha256": "a50fc78ae7ff62ec4bbc478268e552d04828e6e3e7e41e5a68c33302213b4a1b",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/img_track.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/img_track.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/track.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/model/flame.py",
+      "sha256": "cb497159046bcfdddc09b5b3c379e8160519c4a2eb65160ac4cc06256929958f",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/model/flame.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/model/flame.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/model/flame.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/model/lbs.py",
+      "sha256": "132c9266bd79d7c68a39e225910ca251bcb9664ae3a8409eb5454b0b9c02afb8",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/model/lbs.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/model/lbs.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/model/lbs.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/model/tracker.py",
+      "sha256": "9b194419a96213d37862d45ee85db5878961b8f72cf5c7b1225aea06148cdc95",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/model/tracker.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/model/tracker.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/model/tracker.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/preprocess_video.py",
+      "sha256": "ab110c78dd11070d4e378a37015068745885c2b687adb60705a2f534367269b0",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/preprocess_video.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/preprocess_video.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/preprocess_video.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/track.py",
+      "sha256": "fcefac68815255db2a413dc11cd77311450d600eb621d3b792ed657e692f3173",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/track.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/track.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/track.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/track_nersemble.py",
+      "sha256": "e13ec3ff50ca86cccbe883fef32ac32b4934d8ef89d658b206373eb6869489a8",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/track_nersemble.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/track_nersemble.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/track_nersemble.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/track_nersemble_v2.py",
+      "sha256": "360d682d85f85103b148b545fe7a0c86efa408531db4e5c4437542f040ec751d",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/track_nersemble_v2.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/track_nersemble_v2.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/track_nersemble_v2.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/util/camera.py",
+      "sha256": "465b3778f92f4e178bbf040f7740a389e9af880c491c3a52b9722ac360ebc555",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/util/camera.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/util/camera.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/util/camera.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/util/color_correction.py",
+      "sha256": "e4eaad7324d7499a575ac0a87afd9fb942e29071f5098e684315171e23fdabe4",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/util/color_correction.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/util/color_correction.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/util/color_correction.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/util/landmark_detector_fa.py",
+      "sha256": "1e1b59494835189f2e85a409129b59b7e6289dc99c73d8aabfd1924f87f4accc",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/util/landmark_detector_fa.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/util/landmark_detector_fa.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/util/landmark_detector_fa.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/util/landmark_detector_star.py",
+      "sha256": "bd75d0aff6f2d42e5c6d74800a906a917fa8fd822edc85953581a2d7a2180b57",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/util/landmark_detector_star.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/util/landmark_detector_star.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/util/landmark_detector_star.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/util/log.py",
+      "sha256": "f85514999f09d40957caa148ed6c4e576a015ad170ead944689170af75214f34",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/util/log.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/util/log.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/util/log.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/util/mesh.py",
+      "sha256": "ef5145d8d8667cbac812456240335d280d17a204d04b88e34c6a81566e0a5b4d",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/util/mesh.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/util/mesh.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/util/mesh.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/util/render_nvdiffrast.py",
+      "sha256": "53b4b70dfd73b2f062eb16e3bfab7bf0eb2c4155f3c9bf920e2df3686957c5b8",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/util/render_nvdiffrast.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/util/render_nvdiffrast.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/util/render_nvdiffrast.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/util/render_uvmap.py",
+      "sha256": "3c1ea700b1a526fd89a29520b943ff0142b567442e6dceb79937695392356bdd",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/util/render_uvmap.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/util/render_uvmap.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/util/render_uvmap.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/util/vector_ops.py",
+      "sha256": "8fd4b7ac2c00a77e25a227bb3f40d2f62674a1f59fa265ef6cefdd219b060390",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/util/vector_ops.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/util/vector_ops.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/util/vector_ops.py"
+    },
+    {
+      "source": "upstream/vhap/vhap/util/visualization.py",
+      "sha256": "3f317de6ac394ceea05ce8eef33c71318423eded47e1b5bb902d935fbb638bdb",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/util/visualization.py",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/util/visualization.py"
+      ],
+      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/util/visualization.py"
+    },
+    {
+      "source": "upstream/simple-knn/setup.py",
+      "sha256": "7bdd8713863b446f3b1e3c059cb2db8598e51c8fe7f73937a0097f5c047ae841",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/submodules/simple-knn/setup.py"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/submodules/simple-knn/setup.py"
+    },
+    {
+      "source": "upstream/simple-knn/ext.cpp",
+      "sha256": "73fed2a598c6f51bda77a20f108b4495deed93785f19da5ac5f4330d32f0f1be",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/submodules/simple-knn/ext.cpp"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/submodules/simple-knn/ext.cpp"
+    },
+    {
+      "source": "upstream/simple-knn/spatial.cu",
+      "sha256": "a08d56af7b3918c06591ce2f9ae5933c0d62b41f9c26a9a8cdc5a70d116771d1",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/submodules/simple-knn/spatial.cu"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/submodules/simple-knn/spatial.cu"
+    },
+    {
+      "source": "upstream/simple-knn/spatial.h",
+      "sha256": "8b77845eb74106e7a4130af8585b340a4a035425327b97559af250e1de6ae7ee",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/submodules/simple-knn/spatial.h"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/submodules/simple-knn/spatial.h"
+    },
+    {
+      "source": "upstream/simple-knn/simple_knn.cu",
+      "sha256": "1b24c6befe58c159d3d44da3c17edfffb37b5ee2bc39e7fd8970e3ab5573cef3",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/submodules/simple-knn/simple_knn.cu"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/submodules/simple-knn/simple_knn.cu"
+    },
+    {
+      "source": "upstream/simple-knn/simple_knn.h",
+      "sha256": "70bf131948a9af90225ed1c1c1fc6c0cf5164e12eceb781429ee4dafe3a95971",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/submodules/simple-knn/simple_knn.h"
+      ],
+      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/submodules/simple-knn/simple_knn.h"
+    },
+    {
+      "source": "preprocessing/depth-anything-v2-small/model.safetensors",
+      "sha256": "3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/depth-anything-v2-small/model.safetensors"
+      ]
+    },
+    {
+      "source": "preprocessing/dsine/checkpoints/exp001_cvpr2024/dsine.pt",
+      "sha256": "629472c66ea9ec83bab6ba7c957ad7d983bb9c91063a54ad74ff5b8229cbf22f",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/checkpoints/exp001_cvpr2024/dsine.pt"
+      ]
+    },
+    {
+      "source": "upstream/dsine/projects/dsine/experiments/exp001_cvpr2024/dsine.txt",
+      "sha256": "1dc9fce689359446570640edbb81f9e48c16a6605e4b64354b6a019c9cc58981",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/experiments/exp001_cvpr2024/dsine.txt"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/projects/dsine/experiments/exp001_cvpr2024/dsine.txt"
+    },
+    {
+      "source": "upstream/dsine/models/conv_encoder_decoder/__init__.py",
+      "sha256": "89f87247d1f4aedaf595b09087ae887eac3f53bca09a846d6b25d27195e84a87",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/models/conv_encoder_decoder/__init__.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/conv_encoder_decoder/__init__.py"
+    },
+    {
+      "source": "upstream/dsine/models/conv_encoder_decoder/dense_depth.py",
+      "sha256": "0b26575076a2437a80d382b4863347a66fbc133904e8fcc64ed25113a03f3b11",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/models/conv_encoder_decoder/dense_depth.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/conv_encoder_decoder/dense_depth.py"
+    },
+    {
+      "source": "upstream/dsine/models/conv_encoder_decoder/seg_models.py",
+      "sha256": "6c2501c37bd36d3f14fa4078e5c4ca4b65d21b5add5795f08431e1634ac5ed66",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/models/conv_encoder_decoder/seg_models.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/conv_encoder_decoder/seg_models.py"
+    },
+    {
+      "source": "upstream/dsine/models/conv_encoder_decoder/submodules.py",
+      "sha256": "1d174f519d805026a28f2e36331fd674bab63d6b1a18e639f1e3249693ba6c7d",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/models/conv_encoder_decoder/submodules.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/conv_encoder_decoder/submodules.py"
+    },
+    {
+      "source": "upstream/dsine/models/conv_encoder_decoder/unet.py",
+      "sha256": "95c50407ec098c81b481ccff8071077295d9e3944cdfd0c12aa8c3ae2a362221",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/models/conv_encoder_decoder/unet.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/conv_encoder_decoder/unet.py"
+    },
+    {
+      "source": "upstream/dsine/models/dsine/submodules.py",
+      "sha256": "44eafd61b1488125730d2e228188f5022038b3d5c55cdff7d5bb226c1c57240d",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/models/dsine/submodules.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/dsine/submodules.py"
+    },
+    {
+      "source": "upstream/dsine/models/dsine/v00.py",
+      "sha256": "7f62d49a4ae1f6275d486b4fef9c30a69c639efc4685725ef61eef82f917c73a",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/models/dsine/v00.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/dsine/v00.py"
+    },
+    {
+      "source": "upstream/dsine/models/dsine/v01.py",
+      "sha256": "c1f11936ea5eea718f79b77a8cade6f7081be1d718348c78357385581c292266",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/models/dsine/v01.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/dsine/v01.py"
+    },
+    {
+      "source": "upstream/dsine/models/dsine/v02.py",
+      "sha256": "14e99e2769c63b209ddf9a25096f2481a08a81c0196f2a8a8bac80454e125ffb",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/models/dsine/v02.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/dsine/v02.py"
+    },
+    {
+      "source": "upstream/dsine/models/dsine/v02_kappa.py",
+      "sha256": "4b0741a02f3d10cb89fb4739e1b72ef1f2031f736dd8f3ce382a6dfacf10eb81",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/models/dsine/v02_kappa.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/models/dsine/v02_kappa.py"
+    },
+    {
+      "source": "upstream/dsine/utils/d2n/ReadMe.md",
+      "sha256": "8c4b827ccf7af8b491040f296560edd4bcdc12b41a7bb6fd99db45b6905b1527",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/utils/d2n/ReadMe.md"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/utils/d2n/ReadMe.md"
+    },
+    {
+      "source": "upstream/dsine/utils/d2n/cross.py",
+      "sha256": "87a30a1db3ffb599c8fc8e86add12608566ec11fb8ad1eaa5a8bec6eb49a1085",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/utils/d2n/cross.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/utils/d2n/cross.py"
+    },
+    {
+      "source": "upstream/dsine/utils/d2n/plane_svd.py",
+      "sha256": "72df0f0bd68b425d9d9206ec34b77daa7723e17a8923374de66b5115f8885c5c",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/utils/d2n/plane_svd.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/utils/d2n/plane_svd.py"
+    },
+    {
+      "source": "upstream/dsine/utils/demo_data.py",
+      "sha256": "d04c85077232d78701bc777f51675d071c0fb12976f6091b3e331aeede11b2fa",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/utils/demo_data.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/utils/demo_data.py"
+    },
+    {
+      "source": "upstream/dsine/utils/projection.py",
+      "sha256": "7581218060317ca52b13a045984d6c4b4c60d9933e8dbcc4bba27543d6f0f488",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/utils/projection.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/utils/projection.py"
+    },
+    {
+      "source": "upstream/dsine/utils/rotation.py",
+      "sha256": "c2b012204fd1f1efa04d2a9b04a55634fa53a35a8e811df2dc680df7799d3c94",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/utils/rotation.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/utils/rotation.py"
+    },
+    {
+      "source": "upstream/dsine/utils/utils.py",
+      "sha256": "69c0e5ae09b41d070f301b86037af7c71b2464ceca41b63d728e5e93f530a973",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/utils/utils.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/utils/utils.py"
+    },
+    {
+      "source": "upstream/dsine/utils/visualize.py",
+      "sha256": "6c6f2ac1ea72bae65e4a360d1d0ff32b33ca38f1fadb62e5f68efc2de1c7f1c7",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/root/utils/visualize.py"
+      ],
+      "url": "https://raw.githubusercontent.com/baegwangbin/DSINE/ef0c2afa32b4dd19cb8ca4567c652802cd92591c/utils/visualize.py"
+    },
+    {
+      "source": "preprocessing/dsine/torch/hub/checkpoints/tf_efficientnet_b5_ap-9e82fae8.pth",
+      "sha256": "9e82fae840d76e8d3d64d363b3dca7678a597e1d086b9affdb78eb3f38a3da16",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/dsine/torch/hub/checkpoints/tf_efficientnet_b5_ap-9e82fae8.pth"
+      ]
+    },
+    {
+      "source": "preprocessing/star/weights/300W_STARLoss_NME_2_87.pkl",
+      "sha256": "5df84c820c9f8155ec1174252b4361bb9991271e4ffe6d0a203344eaaf95f16e",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/star/weights/300W_STARLoss_NME_2_87.pkl"
+      ]
+    },
+    {
+      "source": "preprocessing/star/weights/shape_predictor_68_face_landmarks.dat",
+      "sha256": "fbdc2cb80eb9aa7a758672cbfdda32ba6300efe9b6e6c7a299ff7e736b11b92f",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/star/weights/shape_predictor_68_face_landmarks.dat"
+      ]
+    },
+    {
+      "source": "preprocessing/u2net/u2net.onnx",
+      "sha256": "8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491",
+      "destinations": [
+        "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/u2net/u2net.onnx"
+      ]
+    },
+    {
+      "source": "flame/FLAME_masks.pkl",
+      "sha256": "ccefbe1ac0774ff78c68caf2c627b4abc067a6555ebeb0be5d5b0812366ab492",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/vhap/flame/FLAME_masks.pkl",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/asset/flame/FLAME_masks.pkl",
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/flame_model/assets/flame/FLAME_masks.pkl"
+      ]
+    },
+    {
+      "source": "flame/flame2023.pkl",
+      "sha256": "8fb1af0db1abb51053ead8fd1f2624a63d01c9602f4a4fb4ea23bd2c82017fa0",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/vhap/flame/flame2023.pkl",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/asset/flame/flame2023.pkl",
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/flame_model/assets/flame/flame2023.pkl"
+      ]
+    },
+    {
+      "source": "flame/head_template_mesh.obj",
+      "sha256": "6e97de16c1059399531888e95434502020048e133272e3e359d709fb59702e07",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/vhap/flame/head_template_mesh.obj",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/asset/flame/head_template_mesh.obj"
+      ]
+    },
+    {
+      "source": "flame/landmark_embedding_with_eyes.npy",
+      "sha256": "a9050103cc98d5505beadca2f9b101acce9a78ebdd5d10cb001fa164ab7d309b",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/vhap/flame/landmark_embedding_with_eyes.npy",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/asset/flame/landmark_embedding_with_eyes.npy",
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/flame_model/assets/flame/landmark_embedding_with_eyes.npy"
+      ]
+    },
+    {
+      "source": "flame/tex_mean_painted.png",
+      "sha256": "0f1059ff049f6f4d237a6dd0c415e5e83963200f7eaf82781794ab02eac623ff",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/vhap/flame/tex_mean_painted.png",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/asset/flame/tex_mean_painted.png"
+      ]
+    },
+    {
+      "source": "flame/uv_masks.npz",
+      "sha256": "34b7e9f2a9feb35255ffc539f15209de2d14f1a558d7cd3b8da4dde20194587a",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/vhap/flame/uv_masks.npz",
+        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/asset/flame/uv_masks.npz"
+      ]
+    },
+    {
+      "source": "ga/head_template_mesh.obj",
+      "sha256": "dd5bfbce75adb99b1963f43bca7ec3557bd4a7321f8fc515f4100599e80d99f2",
+      "destinations": [
+        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/flame_model/assets/flame/head_template_mesh.obj"
+      ]
+    },
+    {
+      "source": "flux2/model_index.json",
+      "sha256": "de1fef01845f0af3e1e2f2581cd5e86f2dfa4a4776f7f0b26b4c77feac4ee70f",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/model_index.json"
+      ]
+    },
+    {
+      "source": "flux2/scheduler/scheduler_config.json",
+      "sha256": "067afb012cef64553a763447d1efd93daeffcc0123ca7e25b09f8de20b90762e",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/scheduler/scheduler_config.json"
+      ]
+    },
+    {
+      "source": "flux2/text_encoder/config.json",
+      "sha256": "57866e90a1d6328a7ed53eca732bce106f86c76ab99d7629e01f0a319fa57998",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/text_encoder/config.json"
+      ]
+    },
+    {
+      "source": "flux2/text_encoder/generation_config.json",
+      "sha256": "4347b1aeed2b2b78bc059920a0b7f5fec71482e1344952b76d7665d638d71f13",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/text_encoder/generation_config.json"
+      ]
+    },
+    {
+      "source": "flux2/text_encoder/model-00001-of-00004.safetensors",
+      "sha256": "c0dc64934ae0f730ddc80d99af44968d01a89e8454df07d762096ea1356446bc",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/text_encoder/model-00001-of-00004.safetensors"
+      ]
+    },
+    {
+      "source": "flux2/text_encoder/model-00002-of-00004.safetensors",
+      "sha256": "d58533b468c31caa0222540a8aefddea1d74dc6e1fee928da8556d3d85729d6e",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/text_encoder/model-00002-of-00004.safetensors"
+      ]
+    },
+    {
+      "source": "flux2/text_encoder/model-00003-of-00004.safetensors",
+      "sha256": "74927fec432e050365bf757bb30348f560a44394efac89f492680b7c910b64fd",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/text_encoder/model-00003-of-00004.safetensors"
+      ]
+    },
+    {
+      "source": "flux2/text_encoder/model-00004-of-00004.safetensors",
+      "sha256": "cb73f466fade5716702bda38d4e3b321c9358c39889e46fb9d613fb038bfcb2f",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/text_encoder/model-00004-of-00004.safetensors"
+      ]
+    },
+    {
+      "source": "flux2/text_encoder/model.safetensors.index.json",
+      "sha256": "e7e4bdc58d3302c97357f27979b270987dd620cf0cd9b1c130e3a51c9d64df95",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/text_encoder/model.safetensors.index.json"
+      ]
+    },
+    {
+      "source": "flux2/tokenizer/added_tokens.json",
+      "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/tokenizer/added_tokens.json"
+      ]
+    },
+    {
+      "source": "flux2/tokenizer/chat_template.jinja",
+      "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/tokenizer/chat_template.jinja"
+      ]
+    },
+    {
+      "source": "flux2/tokenizer/merges.txt",
+      "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/tokenizer/merges.txt"
+      ]
+    },
+    {
+      "source": "flux2/tokenizer/special_tokens_map.json",
+      "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/tokenizer/special_tokens_map.json"
+      ]
+    },
+    {
+      "source": "flux2/tokenizer/tokenizer.json",
+      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/tokenizer/tokenizer.json"
+      ]
+    },
+    {
+      "source": "flux2/tokenizer/tokenizer_config.json",
+      "sha256": "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/tokenizer/tokenizer_config.json"
+      ]
+    },
+    {
+      "source": "flux2/tokenizer/vocab.json",
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/tokenizer/vocab.json"
+      ]
+    },
+    {
+      "source": "flux2/transformer/config.json",
+      "sha256": "e32797b28b9e4ab31712e7b341f81c31e059be5db39f3d74fbbeaa168eb36edd",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/transformer/config.json"
+      ]
+    },
+    {
+      "source": "flux2/transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+      "sha256": "1f63382abfccc0a8cbd034555010ebe9f94c5a33ffcc55ac08900ef2893e57b8",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/transformer/diffusion_pytorch_model-00001-of-00002.safetensors"
+      ]
+    },
+    {
+      "source": "flux2/transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+      "sha256": "d891d8c65a14816e84148cb81d9455acd666f66ef703df497659ff0b1c1516ca",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/transformer/diffusion_pytorch_model-00002-of-00002.safetensors"
+      ]
+    },
+    {
+      "source": "flux2/transformer/diffusion_pytorch_model.safetensors.index.json",
+      "sha256": "96fe598b12bdfa266f54c2a6027dedc6e87016cce7e19cb2821a8b7deaf9deb9",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/transformer/diffusion_pytorch_model.safetensors.index.json"
+      ]
+    },
+    {
+      "source": "flux2/vae/config.json",
+      "sha256": "0d6dfb69ae95a5e2ac9836284bbb63d8b38ce67b25ba2dff380752b2a10ab948",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/vae/config.json"
+      ]
+    },
+    {
+      "source": "flux2/vae/diffusion_pytorch_model.safetensors",
+      "sha256": "ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04",
+      "destinations": [
+        "staging/assets/scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B/vae/diffusion_pytorch_model.safetensors"
+      ]
+    }
+  ],
+  "star": {
+    "url": "https://codeload.github.com/ShenhanQian/STAR/tar.gz/be3c8605efb03849c23093f12b9bb87908a7a4d6",
+    "sha256": "1f1c3e779efbb9a3825ef9b2bb8ba46f83b3d2bb44dc8a79adafdac94aa235c7",
+    "file": "star-source.tar.gz",
+    "destination": "staging/assets/target-preprocess-assets-v1-f37c1765d16837dff7ba/models/star/root",
+    "files": {
+      "star/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "star/asset/__init__.py": "8d4b3e80bf4e86e35dbc57cb8b0caca78b1ef8c9fa568e1412808e1e5006c423",
+      "star/conf/__init__.py": "dcebb8e3219b9669d47da5c9a5ded85a4d0e49bb070a11717c0162ca53a7092b",
+      "star/conf/alignment.py": "1e403ef638dd4db4bf9c766e8bee7fc2f63844c9cbf00f7e0a073f97b32a5d69",
+      "star/conf/base.py": "8dcd98c2c4106d6822b7a7453e82416701c4b9f61ea0b621e65d098e851ec4a3",
+      "star/lib/__init__.py": "c0053467b40d23b3be32d0b8f3ab4fb87be1afc72b934e20ac3e14a97b08e13e",
+      "star/lib/backbone/__init__.py": "c9b36f5120e43853636576cc976abd22806f731e6caae31fb1ab3586f3313aa2",
+      "star/lib/backbone/core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "star/lib/backbone/core/coord_conv.py": "9294df32e2c5fe4e50e8d72a957c09136514a987558b3e7d3102281694d88f0e",
+      "star/lib/backbone/stackedHGNetV1.py": "2dcfef78945bcfd24a3291334c2f90a911781364c2237b016102ee3fca520950",
+      "star/lib/dataset/__init__.py": "f158329591b3f75a7bf0c3f6adf4be459e6f6f25ab70ff394e7f70dd402cea4e",
+      "star/lib/dataset/alignmentDataset.py": "a1b9d791de8cd76f4b73b498cb0cca2f72cf2e3e35baf31478ec801b9b905084",
+      "star/lib/dataset/augmentation.py": "d6ad499ba7d418a9d3470abf60a8ce9c06a5628cf3e46e05bd323ebf7530c21f",
+      "star/lib/dataset/decoder/__init__.py": "49b987d2707e1e3383025ed2a3ed741dfd0c802db356ff16cb0ee31825586765",
+      "star/lib/dataset/decoder/decoder_default.py": "5a3bfc254c49563cc7555149117c95bbec7e4d0c1bd1b8ce7fec749ea5a75293",
+      "star/lib/dataset/encoder/__init__.py": "69349d8aa3e4b42f010f1fc4836c34519c1c75cf92bf78b605e2d355a02302f1",
+      "star/lib/dataset/encoder/encoder_default.py": "81390329cdebcb4c5db7c8d8bd2d2612157116eb54326c2c5558029a68d6c9b0",
+      "star/lib/loss/__init__.py": "d15b2bb5c7a0a54d6bf89e57935b11bc605ab818a99c1ed6979d2068f6cbb8cd",
+      "star/lib/loss/awingLoss.py": "ea0b74f66c563821befbd851e862e69cae99bb9ca92bc0998fbecc5a6b2b20fd",
+      "star/lib/loss/smoothL1Loss.py": "9cb92c5b69b882443af37da6756b365f1f52e1883fbcbe23ff4fe5d198b9fe25",
+      "star/lib/loss/starLoss.py": "2dcbd88121921bba55fd09994edb6168dd020619a8632b95ce6536982f80268e",
+      "star/lib/loss/starLoss_v2.py": "cfed9dbd67ca557e07901bb2d0a2edb6221ae26a8eeb488b3ec510986443d77a",
+      "star/lib/loss/wingLoss.py": "4f6d798a78cbb502afc239ea0f629339e75ec5e855955c419cd31a694af189be",
+      "star/lib/metric/__init__.py": "109bc32373c2d19e9797efa46fa498001b98ee4f1b3a96e2a96ab6b15f72c725",
+      "star/lib/metric/accuracy.py": "6817274c7eadf18e94e24b285b6757bb76e7a56dbafa2572891f0c671f2009a8",
+      "star/lib/metric/fr_and_auc.py": "b7aa8ee83300199d392a2d714216583c8b0d9e3cec7a55b310d2273990226148",
+      "star/lib/metric/nme.py": "14ad888e79456f1085a9a2e73c672132be408ac3ed7e9aa1afb8e4c717d4e756",
+      "star/lib/metric/params.py": "6ec1df1936bba08ec3ae68b587699fdd56451df5c065e1f11838ed0321b2f8fd",
+      "star/lib/utility.py": "ab0b06a0e1518db36d80ee81fa94bb9ae940f457d7b8c2f39cc19b6ad717d535",
+      "star/lib/utils/__init__.py": "95bedab841ede14c9e95de72483428889d32a4908149464f30d93739bdc69d1f",
+      "star/lib/utils/dist_utils.py": "d498bcd7b9f42ff90c1a03eb489554eeef0f0ef9b46057f027755e45a6a11e2e",
+      "star/lib/utils/meter.py": "15c21a3e8f63c45ef6faca0609062317ce06779f7f1aa4b0d987d10fc033eea5",
+      "star/lib/utils/time_utils.py": "022b87d98688fd850ad3638e9318739db5689f2af126bba4192387b7d859ebf4",
+      "star/lib/utils/vis_utils.py": "1be4b1a89584a45a109960be66c2fc7dad21d9d90cb1199bf140bcf4307424df",
+      "star/tools/analysis_motivation.py": "bb2db258ee28c658e168bff9b7c4eaeb2bee6010bec4085aad0da0aaab89ecaa",
+      "star/tools/infinite_loop.py": "4e6bf4eb93994825e869ef28434a9563c8b277f05ed93835f6db519231455805",
+      "star/tools/infinite_loop_gpu.py": "3376c02af7c1da1ff6362e57a186b746db3d8a389bc1fc15d3da33dbc175b240",
+      "star/tools/split_wflw.py": "8741b5feac1264c148c2358f69ac56c1aba6b9c8cb2bad37ab873df7ec2c6eab",
+      "star/tools/testtime_pca.py": "9070ffd8b11dd64697efa7accc139ecba5c0d8a1678e7a6991fee627b4aeaac7"
+    }
+  }
+}

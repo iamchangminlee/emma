@@ -1,0 +1,26 @@
+{
+  "paper_seal_sha256": "b45fc3beb7001afc596541fdf2ad2438a83788f2446e42b84bf8a9c60fcee125",
+  "recipe": {
+    "fingerprint": "2fb1a5f304350585b22b01656010e2cee0b9829e16488e841a732afcf71e6b87",
+    "recipe_id": "emms_gpt_full_v11"
+  },
+  "release_id": "emma_full_v11_v2",
+  "seal_sha256": "2995cd80f2925eba86076456944b0fca40557cf99ee9aa7130c96520d47551cc",
+  "sources": {
+    "routecore_backend": {
+      "path": "src/emma/algorithms/routecore_backend.py",
+      "sha256": "578f4dc4082b7083accf242ed0b9f69e196de97e9497ba634a03bb1249b8c438",
+      "size_bytes": 2869
+    },
+    "routecore_loop": {
+      "path": "src/emma/algorithms/routecore_loop_runtime_phase.py",
+      "sha256": "59da9321aac2ea92e9140a0ddfef4a7f34dbbcc9f1ee654b795fd97b78238f29",
+      "size_bytes": 35578
+    },
+    "routecore_runtime_installation": {
+      "path": "src/emma/algorithms/routecore_runtime_installation.py",
+      "sha256": "a92809eea378c5327599af48ac996cb3247605e3f3aeb15a411b3760d37b60d7",
+      "size_bytes": 39976
+    }
+  }
+}
