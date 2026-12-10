@@ -3,15 +3,15 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import re
 import shlex
 import sys
+from pathlib import Path
 
 from emma.case import IMAGE_ONLY_STYLE
-from emma.commands import export, render_video
+from emma.commands import export, render
 from emma.commands.prepare import prepare
-from emma.paths import EMMS_DATA_ROOT, EMMA_RESOURCE_ROOT, EMMS_SOURCE_ROOT
+from emma.paths import EMMA_RESOURCE_ROOT, EMMS_DATA_ROOT, EMMS_SOURCE_ROOT
 from emma.pipeline.candidate_case import _RUN_ID
 
 
@@ -129,7 +129,7 @@ def main(argv=None):
         if status:
             return status
         video_args = ["--avatar", str(output), "--gpu", str(args.gpu)]
-        status = render_video.main(video_args)
+        status = render.render_video(video_args)
         if status:
             print("Retry MP4 export:", shlex.join(["python", "emma.py", "render-video", *video_args]), file=sys.stderr)
         return status

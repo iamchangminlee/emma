@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from emma.optimization.paper_recipe import FULL_V11_RECIPE
+from emma.optimization.paper_recipe import FULL_V11_RECIPE, execution_cache_run_id
 from emma.paths import (
     EMMA_RESOURCE_ROOT,
     EMMS_CACHE_ROOT,
@@ -24,20 +24,18 @@ from emma.pipeline.candidate_case import (
     plan_candidate_case,
     prepared_record_paths,
 )
-from emma.pipeline.native_map_overrides import native_map_override_records
 from emma.pipeline.native_map_commands import (
     ROUTE_QA_MAPS,
     NativeMapCommandContext,
     NativeMapInputs,
     NativeMapLayout,
     initial_map_commands,
+    native_map_override_records,
     remaining_map_commands,
 )
-from emma.runtime.profile import fingerprint
-from emma.optimization.paper_recipe import execution_cache_run_id
-from emma.runtime.seeded_python import seeded_argv
+from emma.runtime.integrity import fingerprint
 from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME, scientific_pythonpath
-
+from emma.runtime.seeded_python import seeded_argv
 
 GA_ROOT = SCIENTIFIC_RUNTIME / "third_party" / "GaussianAvatar-Editor"
 PYTHON = EMMS_FINAL_PREFIX / "bin" / "python"

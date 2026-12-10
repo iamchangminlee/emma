@@ -8,11 +8,18 @@ import sys
 import types
 from argparse import ArgumentParser
 from pathlib import Path
+from typing import Sequence
 
 import numpy as np
 import torch
 from PIL import Image, ImageDraw
 
+from emma.algorithms.editability.target.mesh_depth import (
+    cpu_camera_from_minicam,
+    install_mesh_depth_raster,
+    rasterize_mesh_depth_cpu,
+)
+from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
 
 ModelParams = None
 OptimizationParams = None
@@ -23,10 +30,8 @@ CanonicalMVCTextureRenderer = None
 build_ga_scene_multiview_items = None
 canonical_mvc_load_textured_obj = None
 canonical_mvc_render_textured_mesh = None
-cpu_camera_from_minicam = None
 load_checkpoint = None
 load_rgb_tensor_resized = None
-rasterize_mesh_depth_cpu = None
 replace_flame_template_with_obj = None
 save_image = None
 
@@ -392,15 +397,66 @@ def main() -> None:
     print(f"[mesh-flux-input] contact sheet: {out_dir / 'input_contact_sheet.png'}")
 
 
-__all__ = [
-    "apply_single_motion_npz",
-    "build_ga_args",
-    "copy_shape_static_from_vhap",
-    "depth_to_rgb",
-    "install_threestudio_stub",
-    "main",
-    "make_contact_sheet",
-    "parse_args",
-    "pil_from_tensor",
-]
+class MapMeshRenderBackendError(RuntimeError):
+    """Raised when the mesh-render backend cannot bind exactly."""
 
+
+REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
+    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/tools/"
+    "render_mesh_views.py"
+)
+FUNCTION_NAMES = (
+    "install_threestudio_stub",
+    "parse_args",
+    "build_ga_args",
+    "pil_from_tensor",
+    "depth_to_rgb",
+    "copy_shape_static_from_vhap",
+    "apply_single_motion_npz",
+    "make_contact_sheet",
+    "main",
+)
+
+
+def run(argv: Sequence[str] | None = None) -> int:
+    from emma.algorithms.editability.adapters.multiview import (
+        install_canonical_multiview,
+    )
+    from emma.algorithms.editability.adapters.multiview_dependencies import (
+        install_mesh_dependencies,
+        install_multiview_dependencies,
+    )
+    from emma.algorithms.editability.adapters.stage import (
+        install_exact_stage,
+        load_reference_stage,
+        run_stage,
+    )
+
+    native_stage = sys.modules[__name__]
+    detached, reference_path, stage_argv = load_reference_stage(
+        argv, REFERENCE_SCRIPT, "_emms_detached_mesh_render", MapMeshRenderBackendError,
+    )
+    install_multiview_dependencies(detached)
+    install_canonical_multiview(detached)
+    install_mesh_depth_raster(detached)
+    install_mesh_dependencies(detached)
+    dependency_names = (
+        "argparse", "json", "sys", "types", "ArgumentParser", "Path", "np", "torch",
+        "Image", "ImageDraw", "ModelParams", "OptimizationParams", "PipelineParams",
+        "FlameGaussianModel", "Scene", "CanonicalMVCTextureRenderer",
+        "build_ga_scene_multiview_items", "canonical_mvc_load_textured_obj",
+        "canonical_mvc_render_textured_mesh", "cpu_camera_from_minicam", "load_checkpoint",
+        "load_rgb_tensor_resized", "rasterize_mesh_depth_cpu",
+        "replace_flame_template_with_obj", "save_image",
+    )
+    functions = install_exact_stage(
+        native=native_stage,
+        detached=detached,
+        function_names=FUNCTION_NAMES,
+        dependency_names=dependency_names,
+        error_type=MapMeshRenderBackendError,
+    )
+    return run_stage(functions["main"], reference_path, stage_argv)
+
+if __name__ == "__main__":
+    raise SystemExit(run())

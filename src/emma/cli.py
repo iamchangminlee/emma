@@ -6,7 +6,6 @@ import sys
 
 from . import __version__
 
-
 COMMANDS = {
     "train-source": "train a source avatar from a prepared scene",
     "render-front": "render a source portrait and save its camera",
@@ -20,7 +19,12 @@ COMMANDS = {
 def main(argv=None):
     args = sys.argv[1:] if argv is None else list(argv)
     if args and args[0] in COMMANDS:
-        module = importlib.import_module("emma.commands." + args[0].replace("-", "_"))
+        command = args[0].replace("-", "_")
+        if command in {"render_front", "render_video"}:
+            from emma.commands import render
+
+            return getattr(render, command)(args[1:])
+        module = importlib.import_module("emma.commands." + command)
         return module.main(args[1:])
 
     parser = argparse.ArgumentParser(

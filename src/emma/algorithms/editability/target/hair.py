@@ -4,13 +4,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Sequence
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 from PIL import Image, ImageDraw
+
+from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
+
 
 def load_binding(checkpoint: Path) -> np.ndarray:
     model_args, _ = torch.load(str(checkpoint), map_location='cpu')
@@ -615,23 +620,69 @@ def main() -> None:
     print(json.dumps(meta, indent=2))
 
 
-__all__ = [
+class MapTargetHairBackendError(RuntimeError):
+    """Raised when the target-hair backend cannot bind exactly."""
+
+
+REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
+    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/analysis/"
+    "build_front_hair_overlap.py"
+)
+STAGE_FUNCTION_NAMES = (
+    "load_binding",
+    "parse_range",
     "apply_single_motion_npz",
     "cam_id_from_name",
-    "color_overlay",
-    "colorize_parser_label",
-    "detect_front_hair",
-    "detect_front_hair_parser",
-    "detect_hair_parser_loaded",
-    "fit_max_side",
-    "iou_with_alpha",
-    "largest_connected_component",
-    "load_binding",
-    "load_hair_parser",
-    "main",
     "make_contact_sheet",
-    "parse_range",
+    "detect_front_hair",
+    "fit_max_side",
+    "largest_connected_component",
+    "resolve_parser_model",
+    "load_hair_parser",
+    "detect_hair_parser_loaded",
+    "detect_front_hair_parser",
     "project_vertices",
     "rasterize_face_ids",
-    "resolve_parser_model",
-]
+    "iou_with_alpha",
+    "color_overlay",
+    "colorize_parser_label",
+    "main",
+)
+
+
+def run(argv: Sequence[str] | None = None) -> int:
+    from emma.algorithms.editability.adapters.multiview import (
+        install_canonical_multiview,
+    )
+    from emma.algorithms.editability.adapters.multiview_dependencies import (
+        install_multiview_dependencies,
+    )
+    from emma.algorithms.editability.adapters.renderer import install_model_loader
+    from emma.algorithms.editability.adapters.stage import (
+        install_exact_stage,
+        load_reference_stage,
+        run_stage,
+    )
+
+    native_stage = sys.modules[__name__]
+    detached, reference_path, stage_argv = load_reference_stage(
+        argv, REFERENCE_SCRIPT, "_emms_detached_target_hair", MapTargetHairBackendError,
+    )
+    install_model_loader(detached)
+    install_multiview_dependencies(detached)
+    install_canonical_multiview(detached)
+    dependency_names = (
+        "argparse", "json", "SimpleNamespace", "Path", "np", "torch", "F", "Image",
+        "ImageDraw", "EMS4D_ROOT", "load_gaussian_model", "build_ga_scene_multiview_items",
+    )
+    install_exact_stage(
+        native=native_stage,
+        detached=detached,
+        function_names=STAGE_FUNCTION_NAMES,
+        dependency_names=dependency_names,
+        error_type=MapTargetHairBackendError,
+    )
+    return run_stage(detached.main, reference_path, stage_argv)
+
+if __name__ == "__main__":
+    raise SystemExit(run())

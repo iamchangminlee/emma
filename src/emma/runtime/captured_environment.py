@@ -7,16 +7,16 @@ validation is shared here.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import os
 import stat
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence
 
-from emma.paths import EMMS_ENV_ROOT, EMMA_RESOURCE_ROOT, EMMS_SOURCE_ROOT
-from emma.runtime.profile import fingerprint
+from emma.paths import EMMA_RESOURCE_ROOT, EMMS_ENV_ROOT, EMMS_SOURCE_ROOT
+from emma.runtime.integrity import fingerprint
 
 
 class CapturedEnvironmentError(RuntimeError):

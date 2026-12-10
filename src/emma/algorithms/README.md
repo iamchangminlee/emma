@@ -1,23 +1,13 @@
 # EMMA implementation
 
-[Follow one edit](../pipeline/full_workflow.py#L79) from the target portrait to the optimized avatar. The [edit command](../commands/edit.py) then [exports the rig](../commands/export.py#L71) and [renders an MP4](../commands/render_video.py).
+The [edit workflow](../pipeline/full_workflow.py#L79) builds the target supervision, computes editability maps, and optimizes the source avatar. The command then [exports the rig](../commands/export.py#L72) and [renders its animation](../commands/render.py#L138).
 
-## Follow the paper
-
-1. [Target Supervision Construction](../preprocessing/workflow.py#L569) fits a head mesh to the stylized frontal image and completes its texture for supervision across views.
-2. [Per-Gaussian Editability Maps](../pipeline/native_map.py#L434) use evidence from the [source avatar](editability/source) and [target mesh](editability/target) to [make geometry, appearance, and preservation maps](editability/routes).
-3. [Editability Map-Guided Morphing](../pipeline/native_optimization.py#L757) uses those maps to optimize the avatar in a single neutral state. The code follows the [paper settings](../optimization/paper_recipe.py).
-
-## Read the morphing code
-
-| Component | Entry point |
+| Paper stage | Start here |
 | --- | --- |
-| Mesh-guided initialization | [Preblend the source Gaussians toward the fitted surface](morphing/preblend.py#L68). |
-| Gradient modulation | [Apply the per-Gaussian gates](morphing/objectives/route_gradients.py#L262). |
-| Adaptive subdivision | [Select parents](morphing/subdivision/select_parents.py#L199) and [place their children on the surface](morphing/subdivision/surface.py#L28). |
-| Source and animation preservation | [Constrain source details](morphing/objectives/source_anchor.py#L88) and [preserve the Gaussian distribution and motion](morphing/objectives/human_distribution.py#L86). |
-| Final surface refinement | [Refine appearance and first-surface coverage](morphing/surface/optimization.py#L76). |
+| Target Supervision Construction | [Fit the target mesh and complete its texture](../preprocessing/workflow.py#L573). |
+| Per-Gaussian Editability Maps | [Run the map stages](../pipeline/native_map.py#L432), then follow how the [geometry, appearance, and preservation maps are built](editability/routes/build.py#L186) and [refined](editability/routes/refine.py#L210). |
+| Editability Map-Guided Morphing | [Run neutral-state optimization](../pipeline/native_optimization.py#L776) with the [paper settings](../optimization/paper_recipe.py). |
 
-The [optimizer loop](morphing/optimizer/loop.py#L695) uses the same update in warmup and joint refinement. It [samples views](morphing/optimizer/loop.py#L346), [renders and accumulates image losses](morphing/optimizer/loop.py#L356), [adds preservation terms](morphing/optimizer/loop.py#L454), and [gates gradients before the update](morphing/optimizer/loop.py#L518).
+The [optimizer loop](morphing/optimizer/loop.py#L695) samples views, computes image and preservation losses, and [applies the per-Gaussian gradient gates](morphing/objectives/route_gradients.py#L262) before each update. The surrounding stages [initialize the Gaussians from the fitted surface](morphing/preblend.py#L68), [select Gaussians to subdivide](morphing/subdivision/select_parents.py#L199), and [refine first-surface coverage and appearance](morphing/surface/optimization.py#L81).
 
-The [map adapters](editability/adapters) and [optimizer bindings](morphing/optimizer/backend_bindings.py#L614) connect the method to GaussianAvatar-Editor. [Rendering](../rendering) loads the final rig and motion and builds the output cameras.
+The [map adapters](editability/adapters) and [optimizer bindings](morphing/optimizer/backend_bindings.py#L32) connect these stages to GaussianAvatar-Editor.

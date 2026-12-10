@@ -6,13 +6,16 @@ import argparse
 import json
 import pickle
 import shutil
+import sys
 from argparse import ArgumentParser
 from collections import Counter
 from pathlib import Path
+from typing import Sequence
 
 import numpy as np
 import torch
 
+from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
 
 MASKS = Path(".")
 DEFAULT_CKPT = Path(".")
@@ -416,15 +419,55 @@ def main() -> None:
     print(json.dumps(summary, indent=2))
 
 
-__all__ = [
-    "face_labels",
-    "load_binding",
-    "load_human_ga_mesh_zero",
-    "load_mask_dict",
-    "load_material",
-    "main",
+class MapBaseRouteBackendError(RuntimeError):
+    """Raised when the base-route backend cannot bind exactly."""
+
+
+REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
+    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/tools/"
+    "build_base_routes.py"
+)
+FUNCTION_NAMES = (
     "parse_obj",
     "robust01",
+    "load_mask_dict",
+    "face_labels",
     "stats",
-]
+    "load_binding",
+    "load_human_ga_mesh_zero",
+    "load_material",
+    "main",
+)
 
+
+def run(argv: Sequence[str] | None = None) -> int:
+    from emma.algorithms.editability.adapters.stage import (
+        install_exact_stage,
+        load_reference_stage,
+        run_stage,
+    )
+
+    native_stage = sys.modules[__name__]
+    detached, reference_path, stage_argv = load_reference_stage(
+        argv, REFERENCE_SCRIPT, "_emms_detached_base_route", MapBaseRouteBackendError,
+    )
+    dependency_names = (
+        "argparse", "json", "pickle", "shutil", "ArgumentParser", "Counter", "Path", "np",
+        "torch", "MASKS", "DEFAULT_CKPT", "SOURCE_PATH", "EDIT_FACE_LABELS",
+        "SKIN_MATERIAL_IDS", "HAIR_MATERIAL_ID", "EYE_OR_BROW_MATERIAL_ID",
+        "TEETH_MATERIAL_ID", "INNER_LIP_FINE_ID", "SOURCE_HAIR_RGB_WEIGHT",
+        "INNER_LIP_RGB_WEIGHT", "TEETH_RGB_WEIGHT", "SOURCE_ALPHA_WEIGHT", "LABEL_SPECS",
+        "OUTPUT_ROOT", "ModelParams", "OptimizationParams", "PipelineParams",
+        "FlameGaussianModel", "Scene", "load_checkpoint", "load_human_ga_mesh",
+    )
+    functions = install_exact_stage(
+        native=native_stage,
+        detached=detached,
+        function_names=FUNCTION_NAMES,
+        dependency_names=dependency_names,
+        error_type=MapBaseRouteBackendError,
+    )
+    return run_stage(functions["main"], reference_path, stage_argv)
+
+if __name__ == "__main__":
+    raise SystemExit(run())

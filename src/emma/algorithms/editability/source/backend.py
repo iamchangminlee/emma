@@ -5,22 +5,24 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import inspect
-from pathlib import Path
 import sys
+from pathlib import Path
 from types import ModuleType
 from typing import Sequence
 
 import numpy as np
 
-from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
-from emma.algorithms.editability.source import avatar_geometry as native
-from emma.algorithms.editability.source import checkpoint as native_checkpoint
-from emma.algorithms.editability.source import flame_semantics as native_semantics
-from emma.algorithms.editability.source import distribution_prior as native_distribution
-from emma.algorithms.editability.source import material_labels as native_material
-from emma.algorithms.editability.source import material_diagnostics as native_diagnostics
-from emma.algorithms.editability.source import material_remap as native_remap
+from emma.algorithms.editability.source import assets as native_checkpoint
+from emma.algorithms.editability.source import assets as native_distribution
 from emma.algorithms.editability.source import assets as native_main
+from emma.algorithms.editability.source import materials as native
+from emma.algorithms.editability.source import materials as native_diagnostics
+from emma.algorithms.editability.source import materials as native_material
+from emma.algorithms.editability.source import materials as native_remap
+from emma.algorithms.editability.source import materials as native_semantics
+from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
+
+
 class MapSourceAvatarBackendError(RuntimeError):
     """Raised when the source-avatar backend cannot bind exactly."""
 

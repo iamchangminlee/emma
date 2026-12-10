@@ -3,15 +3,14 @@
 import argparse
 import json
 import math
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 from emma.pipeline.candidate_case import plan_candidate_case
-from emma.runtime.integrity import sha256_file
-from emma.runtime.profile import fingerprint
+from emma.runtime.integrity import fingerprint, sha256_file
 
 
 def read_camera(front_camera):
@@ -37,6 +36,7 @@ def read_camera(front_camera):
 
 def front_view(data):
     import torch
+
     from emma.rendering.minicam import MiniCam
 
     return MiniCam(width=data["width"], height=data["height"], fovy=data["fovy"], fovx=data["fovx"],
@@ -47,6 +47,7 @@ def front_view(data):
 
 def render_frame(avatar, camera, timestep):
     import torch
+
     from emma.rendering.gaussian_rgb_render import render
 
     pipe = SimpleNamespace(debug=False, compute_cov3D_python=False, convert_SHs_python=False)
@@ -72,10 +73,14 @@ def export(case_key: str, run_id: str, output: Path, animation: Path | None = No
     import torch
     from torchvision.utils import save_image
 
-    from emma.inputs.animation import EXACT_MOTION_FIELDS, is_demo_portrait, validate_animation
+    from emma.inputs.animation import (
+        EXACT_MOTION_FIELDS,
+        is_demo_portrait,
+        validate_animation,
+    )
     from emma.optimization.context import load_optimization_context
     from emma.pipeline.candidate_case import case_input_paths
-    from emma.rendering.model_loader import load_gaussian_model, zero_dynamic_offsets
+    from emma.rendering.model import load_gaussian_model, zero_dynamic_offsets
 
     optimization = load_optimization_context(case_key=case_key, run_id=run_id)
     plan = optimization.plan

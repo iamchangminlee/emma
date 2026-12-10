@@ -5,10 +5,15 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import sys
 from pathlib import Path
+from typing import Sequence
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
+
 
 def load1(path: Path, n: int, default: float = 0.0, *, strict: bool = False) -> np.ndarray:
     out = np.full((n,), float(default), np.float32)
@@ -631,11 +636,49 @@ def main() -> None:
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
 
-__all__ = [
-    "front_hair_evidence",
+
+class MapRouteRefinementBackendError(RuntimeError):
+    """Raised when the route-refinement backend cannot bind exactly."""
+
+
+REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
+    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/analysis/"
+    "refine_action_routes.py"
+)
+FUNCTION_NAMES = (
     "load1",
     "load_rgb",
-    "main",
     "save_sheet",
     "stat",
-]
+    "front_hair_evidence",
+    "_parse_args",
+    "_load_materials",
+    "main",
+)
+
+
+def run(argv: Sequence[str] | None = None) -> int:
+    from emma.algorithms.editability.adapters.stage import (
+        install_exact_stage,
+        load_reference_stage,
+        run_stage,
+    )
+
+    native_stage = sys.modules[__name__]
+    detached, reference_path, stage_argv = load_reference_stage(
+        argv, REFERENCE_SCRIPT, "_emms_detached_route_refinement", MapRouteRefinementBackendError,
+    )
+    dependency_names = (
+        "argparse", "json", "shutil", "Path", "np", "Image", "ImageDraw",
+    )
+    functions = install_exact_stage(
+        native=native_stage,
+        detached=detached,
+        function_names=FUNCTION_NAMES,
+        dependency_names=dependency_names,
+        error_type=MapRouteRefinementBackendError,
+    )
+    return run_stage(functions["main"], reference_path, stage_argv)
+
+if __name__ == "__main__":
+    raise SystemExit(run())

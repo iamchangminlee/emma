@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from emma.runtime.profile import fingerprint
+from emma.runtime.integrity import fingerprint
 
 
 @dataclass(frozen=True)

@@ -2,18 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from emma.inputs.optimization_supplement import (
-    OptimizationSupplementError,
-    load_optimizer_supplement,
-)
+from emma.inputs.detached import OptimizationSupplementError, load_optimizer_supplement
 from emma.optimization.paper_recipe import FULL_V11_RECIPE, FullV11Recipe
 from emma.pipeline.candidate_case import CandidateCasePlan, plan_candidate_case
-from emma.runtime.profile import fingerprint
+from emma.runtime.integrity import fingerprint
 
 
 class OptimizationContextError(RuntimeError):

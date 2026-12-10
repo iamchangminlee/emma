@@ -7,9 +7,12 @@ from typing import Any, Mapping
 
 from emma.optimization.paper_recipe import resolve_execution_recipe
 from emma.paths import EMMS_SOURCE_ROOT
-from emma.runtime.integrity import IntegrityError, sha256_file, verified_document
-from emma.runtime.profile import fingerprint
-
+from emma.runtime.integrity import (
+    IntegrityError,
+    fingerprint,
+    sha256_file,
+    verified_document,
+)
 
 PAPER_SEAL = EMMS_SOURCE_ROOT / "configs" / "releases" / "paper_record.json"
 RELEASE_SEAL = PAPER_SEAL.with_name("source_lock.json")

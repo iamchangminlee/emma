@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
+import sys
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Sequence
 
 import numpy as np
 import torch
 import torch.nn as nn
 from PIL import Image, ImageDraw, ImageFont
 
+from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
 
 MAP_SPECS = {}
 OUTPUT_ROOT = Path(".")
@@ -364,22 +368,79 @@ def main():
     print(json.dumps(summary, indent=2))
 
 
-__all__ = [
-    "add_label",
-    "apply_route_color",
-    "apply_single_motion_npz",
-    "blend_route_color",
-    "clean_route_render_dir",
-    "composite_colors",
-    "load_gaussian_model",
-    "load_maps",
-    "main",
-    "parse_list",
-    "qstats",
-    "route_item_is_front",
-    "save_grid",
-    "scalar_colors",
-    "tensor_to_pil",
-    "verify_source_timestep_motion",
-]
+class MapRouteRenderBackendError(RuntimeError):
+    """Raised when the route-render backend cannot bind exactly."""
 
+
+REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
+    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/analysis/"
+    "render_route_maps.py"
+)
+FUNCTION_NAMES = (
+    "parse_list",
+    "apply_single_motion_npz",
+    "route_item_is_front",
+    "scalar_colors",
+    "blend_route_color",
+    "composite_colors",
+    "load_maps",
+    "qstats",
+    "load_gaussian_model",
+    "verify_source_timestep_motion",
+    "apply_route_color",
+    "tensor_to_pil",
+    "add_label",
+    "save_grid",
+    "clean_route_render_dir",
+    "main",
+)
+
+
+def run(argv: Sequence[str] | None = None) -> int:
+    from emma.algorithms.editability.adapters.multiview import (
+        install_canonical_multiview,
+    )
+    from emma.algorithms.editability.adapters.multiview_dependencies import (
+        install_multiview_dependencies,
+    )
+    from emma.algorithms.editability.adapters.renderer import install_model_loader
+    from emma.algorithms.editability.adapters.stage import (
+        install_exact_stage,
+        load_reference_stage,
+        run_stage,
+    )
+
+    native_stage = sys.modules[__name__]
+    detached, reference_path, stage_argv = load_reference_stage(
+        argv, REFERENCE_SCRIPT, "_emms_detached_route_render", MapRouteRenderBackendError,
+    )
+    install_multiview_dependencies(detached)
+    install_canonical_multiview(detached)
+    dependency_names = (
+        "argparse", "json", "Path", "SimpleNamespace", "np", "torch", "nn", "Image",
+        "ImageDraw", "ImageFont", "MAP_SPECS", "OUTPUT_ROOT", "render",
+        "apply_external_flame_motion_fields", "build_ga_scene_multiview_items",
+        "load_checkpoint", "replace_flame_shape_static_from_npz",
+        "replace_flame_template_with_obj", "build_dummy_args_for_extract", "Scene",
+        "FlameGaussianModel", "RGB2SH",
+    )
+    functions = install_exact_stage(
+        native=native_stage,
+        detached=detached,
+        function_names=FUNCTION_NAMES,
+        dependency_names=dependency_names,
+        error_type=MapRouteRenderBackendError,
+    )
+    install_model_loader(detached)
+    native_stage.load_gaussian_model = detached.load_gaussian_model
+    if (
+        inspect.unwrap(functions["main"]).__globals__.get("load_gaussian_model")
+        is not detached.load_gaussian_model
+    ):
+        raise MapRouteRenderBackendError(
+            "route-render main model-loader identity mismatch"
+        )
+    return run_stage(functions["main"], reference_path, stage_argv)
+
+if __name__ == "__main__":
+    raise SystemExit(run())

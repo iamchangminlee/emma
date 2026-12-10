@@ -19,16 +19,16 @@ import numpy as np
 import torch
 import torch.nn.functional as functional
 
-from emma.algorithms.morphing.surface.pose_cache import (
-    cached_flame_pose_mesh_state,
-    precompute_flame_pose_mesh_states,
-)
 from emma.algorithms.morphing.subdivision.select_parents import (
     _camera_id,
     _load_gaussian_model,
     _posed_view,
     _render_target_mesh,
     erode_foreground,
+)
+from emma.algorithms.morphing.surface.optimization import (
+    cached_flame_pose_mesh_state,
+    precompute_flame_pose_mesh_states,
 )
 
 

@@ -77,7 +77,7 @@ def derive_identity_lineage(context: OptimizationContext) -> list[str | Path]:
     return [
         PYTHON,
         "-m",
-        "emma.algorithms.morphing.subdivision.lineage",
+        "emma.algorithms.morphing.subdivision.surface",
         "--source-checkpoint",
         context.paths.preblend_checkpoint,
         "--checkpoint",

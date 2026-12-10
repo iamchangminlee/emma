@@ -17,10 +17,13 @@ from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
-from PIL import Image
 import torch
+from PIL import Image
 
-from emma.algorithms.morphing.surface.pose_cache import precompute_flame_pose_mesh_states
+from emma.algorithms.morphing.subdivision.select_parents import (
+    _camera_id,
+    _load_gaussian_model,
+)
 from emma.algorithms.morphing.surface.artifacts import (
     build_summary,
     save_checkpoint,
@@ -29,43 +32,29 @@ from emma.algorithms.morphing.surface.artifacts import (
 from emma.algorithms.morphing.surface.inputs import (
     FirstSurfaceError,
     checkpoint_iteration,
-    load_backend_arguments,
-    validate_arguments,
-)
-from emma.algorithms.morphing.surface.invariants import (
     enforce_invariants,
     freeze_validation_state,
     invariant_report,
+    load_backend_arguments,
     snapshot_invariant_state,
+    validate_arguments,
 )
 from emma.algorithms.morphing.surface.optimization import (
-    project_trainable_state,
-    run_phase,
-    write_history,
-)
-from emma.algorithms.morphing.surface.views import (
     attach_selected_influence,
     build_metrics,
     build_records,
     capture_render_state,
+    precompute_flame_pose_mesh_states,
+    project_trainable_state,
+    run_phase,
     select_surface_stack,
-)
-from emma.algorithms.morphing.subdivision.select_parents import (
-    _camera_id,
-    _load_gaussian_model,
+    write_history,
 )
 
 
 def _backend() -> SimpleNamespace:
     """Resolve the detached GA renderer backend only during scientific runs."""
 
-    from gaussian_renderer import render
-    from local_renderer import Renderer as TexturedMeshRenderer
-    from optimization_full_gs_confidence_canonical_mvc import (
-        apply_view_flame_pose,
-        build_ga_scene_multiview_items,
-        canonical_mvc_load_textured_obj,
-    )
     from ems4d.analysis.diagnose_front_surface_transmittance import (
         classify_gaussian_centers,
         ndc_to_camera_depth,
@@ -81,6 +70,13 @@ def _backend() -> SimpleNamespace:
         detach_fixed_pose,
         erode,
         render_contribution_alpha,
+    )
+    from gaussian_renderer import render
+    from local_renderer import Renderer as TexturedMeshRenderer
+    from optimization_full_gs_confidence_canonical_mvc import (
+        apply_view_flame_pose,
+        build_ga_scene_multiview_items,
+        canonical_mvc_load_textured_obj,
     )
 
     return SimpleNamespace(

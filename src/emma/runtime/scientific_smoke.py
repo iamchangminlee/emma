@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 
 from emma.paths import (
     EMMA_RESOURCE_ROOT,
-    EMMS_DATA_ROOT,
     EMMS_CACHE_ROOT,
+    EMMS_DATA_ROOT,
     EMMS_FINAL_PREFIX,
     EMMS_RUNTIME_ROOT,
     EMMS_SOURCE_ROOT,
@@ -26,8 +26,7 @@ from emma.runtime.dependency_lock import (
     resolve_scientific_dependencies,
     verify_scientific_dependencies,
 )
-from emma.runtime.profile import fingerprint
-
+from emma.runtime.integrity import fingerprint
 
 SCIENTIFIC_DEPENDENCIES = resolve_scientific_dependencies()
 SCIENTIFIC_RUNTIME = SCIENTIFIC_DEPENDENCIES.scientific_runtime
@@ -124,7 +123,7 @@ def run_scientific_smoke(
     command = (
         str(python),
         "-m",
-        "emma.runtime.gpu_check_worker",
+        "emma.runtime.scientific_smoke",
     )
     environment = {
         "PATH": f"{environment_runtime / 'bin'}:/usr/bin:/bin",
@@ -207,4 +206,55 @@ def run_scientific_smoke(
     return receipt
 
 
-__all__ = ["ScientificSmokeError", "run_scientific_smoke", "scientific_pythonpath"]
+def main() -> int:
+    import chumpy
+    import diff_gaussian_rasterization  # noqa: F401
+    import nvdiffrast.torch  # noqa: F401
+    import pytorch3d  # noqa: F401
+    import simple_knn._C  # noqa: F401
+    import tokenizers
+    import torch
+    import transformers
+    from pytorch3d.ops import knn_points
+    from transformers import AutoImageProcessor, SegformerForSemanticSegmentation  # noqa: F401
+
+    source = torch.tensor(
+        [[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]],
+        dtype=torch.float32,
+        device="cuda",
+    )
+    target = torch.tensor(
+        [[[0.0, 0.0, 0.0]]],
+        dtype=torch.float32,
+        device="cuda",
+    )
+    distances = knn_points(source, target, K=1).dists.cpu().tolist()
+
+    import ems4d.analysis.build_front_hair_overlap  # noqa: F401
+    import ems4d.analysis.render_route_maps  # noqa: F401
+    import ems4d.gpt.style_frontal_flux2  # noqa: F401
+    import ems4d.optimization.run  # noqa: F401
+    import vhap.model.flame  # noqa: F401
+    import vhap.model.tracker  # noqa: F401
+
+    print(
+        json.dumps(
+            {
+                "cuda_available": torch.cuda.is_available(),
+                "cuda_device_count": torch.cuda.device_count(),
+                "chumpy": chumpy.__version__,
+                "device_name": torch.cuda.get_device_name(0),
+                "imports": "ok",
+                "knn_distances": distances,
+                "torch": torch.__version__,
+                "torch_cuda": torch.version.cuda,
+                "tokenizers": tokenizers.__version__,
+                "transformers": transformers.__version__,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -5,19 +5,22 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import shutil
 import stat
 import subprocess
+import uuid
+from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.request import Request, urlopen
-import uuid
 from zipfile import ZipFile
 
-from emma.paths import captured_path
-from emma.paths import EMMA_RESOURCE_ROOT, EMMS_RUNTIME_ROOT, EMMS_SOURCE_ROOT
-from emma.runtime.profile import fingerprint
-
+from emma.paths import (
+    EMMA_RESOURCE_ROOT,
+    EMMS_RUNTIME_ROOT,
+    EMMS_SOURCE_ROOT,
+    captured_path,
+)
+from emma.runtime.integrity import fingerprint
 
 LOCK_PATH = EMMS_SOURCE_ROOT / "environment" / "media-runtime-v1.json"
 MEDIA_ROOT = EMMS_RUNTIME_ROOT / "media"

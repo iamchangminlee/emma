@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
-from pathlib import Path
 import stat
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
-from emma.paths import EMMA_RESOURCE_ROOT, captured_path, EMMS_SOURCE_ROOT, EMMS_STAGING_ROOT
-from emma.runtime.profile import fingerprint
-
+from emma.paths import (
+    EMMA_RESOURCE_ROOT,
+    EMMS_SOURCE_ROOT,
+    EMMS_STAGING_ROOT,
+    captured_path,
+)
+from emma.runtime.integrity import fingerprint
 
 LOCK_PATH = EMMS_SOURCE_ROOT / "environment" / "target-preprocess-assets-v1.json"
 ASSET_ROOT = EMMS_STAGING_ROOT / "assets"

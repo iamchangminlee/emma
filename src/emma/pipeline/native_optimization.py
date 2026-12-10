@@ -4,40 +4,28 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
-import shutil
 import shlex
+import shutil
+from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
-from emma.pipeline.native_optimization_inventory import (
-    FIRST_SURFACE_IMPLEMENTATION_MODULES,
-    ROUTECORE_IMPLEMENTATION_FILES,
-)
-from emma.algorithms.editability.routes import (
-    controls as route_controls,
-    materialize as route_materializer,
-    scale as scale_routes,
-)
+from emma.algorithms.editability.routes import controls as route_controls
+from emma.algorithms.editability.routes import materialize as route_materializer
+from emma.algorithms.editability.routes import scale as scale_routes
 from emma.algorithms.morphing import preblend
-from emma.algorithms.morphing.optimizer import (
-    artifacts as optimizer_artifacts,
-    process as optimizer_process,
-    stages as optimizer_stages,
-)
-from emma.algorithms.morphing.subdivision import (
-    create_children as child_birth,
-    lineage as topology_lineage,
-    select_parents as parent_selector,
-    surface as surface_subdivision,
-)
-from emma.algorithms.morphing.surface import (
-    hair_normals as hair_normal_snap,
-    hair_routes,
-    pose_cache as flame_pose_cache,
-    sh0_finish,
-)
+from emma.algorithms.morphing.optimizer import artifacts as optimizer_artifacts
+from emma.algorithms.morphing.optimizer import command as optimizer_command
+from emma.algorithms.morphing.optimizer.artifacts import active_routecore_sources
+from emma.algorithms.morphing.subdivision import create_children as child_birth
+from emma.algorithms.morphing.subdivision import select_parents as parent_selector
+from emma.algorithms.morphing.subdivision import surface as surface_subdivision
+from emma.algorithms.morphing.surface import artifacts as first_surface_artifacts
+from emma.algorithms.morphing.surface import hair_normals as hair_normal_snap
+from emma.algorithms.morphing.surface import hair_routes, sh0_finish
+from emma.algorithms.morphing.surface import inputs as first_surface_contract
+from emma.algorithms.morphing.surface import optimization as surface_optimization
+from emma.algorithms.morphing.surface import refine as first_surface
 from emma.optimization import commands as optimization_commands
-from emma.optimization.environment import build_optimization_environment
 from emma.optimization.context import (
     OptimizationContext,
     OptimizationContextError,
@@ -45,12 +33,35 @@ from emma.optimization.context import (
 )
 from emma.optimization.process import (
     OptimizationProcessError,
+    build_optimization_environment,
     publish_stage_receipt,
     run_command,
-    stage_is_current,
     sha256,
+    stage_is_current,
 )
-from emma.runtime.profile import fingerprint
+from emma.runtime import release
+from emma.runtime.integrity import fingerprint
+
+FIRST_SURFACE_IMPLEMENTATION_MODULES = (
+    first_surface,
+    first_surface_artifacts,
+    first_surface_contract,
+    surface_optimization,
+    parent_selector,
+)
+
+ROUTECORE_IMPLEMENTATION_FILES = tuple(
+    sorted(
+        {
+            *active_routecore_sources(),
+            Path(release.__file__).resolve(),
+            release.PAPER_SEAL.resolve(),
+            release.RELEASE_SEAL.resolve(),
+            Path(__file__).resolve(),
+        },
+        key=lambda path: path.as_posix(),
+    )
+)
 
 
 class NativeOptimizationError(RuntimeError):
@@ -463,7 +474,7 @@ def _run_warmup_pipeline(
         ],
         environment=environment,
         implementation_files=[
-            Path(topology_lineage.__file__).resolve(),
+            Path(surface_subdivision.__file__).resolve(),
             Path(route_materializer.__file__).resolve(),
         ],
     )
@@ -471,7 +482,7 @@ def _run_warmup_pipeline(
     warmup_environment["GSEDIT_ROUTE_LINEAGE_MANIFEST"] = str(
         paths.warmup_routes / "route_lineage_manifest.json"
     )
-    warmup_stage = optimizer_stages.warmup_stage(context)
+    warmup_stage = optimizer_command.warmup_stage(context)
     _run_stage(
         context,
         stage_id="warmup",
@@ -481,7 +492,7 @@ def _run_warmup_pipeline(
             paths.warmup_model / "cfg_args",
         ],
         commands=[
-            optimizer_process.process_command(warmup_stage.command)
+            optimizer_command.process_command(warmup_stage.command)
         ],
         environment=warmup_environment,
         action=lambda: optimizer_artifacts.publish_routecore_recipe(
@@ -564,7 +575,7 @@ def _run_joint_and_sh0_pipeline(
     """Run joint optimization and SH0 finishing for the selected topology."""
 
     paths = context.paths
-    joint_stage = optimizer_stages.joint_stage(context)
+    joint_stage = optimizer_command.joint_stage(context)
     joint_environment = dict(environment)
     joint_environment["GSEDIT_ROUTE_LINEAGE_MANIFEST"] = str(
         paths.joint_route_manifest
@@ -578,7 +589,7 @@ def _run_joint_and_sh0_pipeline(
             paths.joint_model / "cfg_args",
         ],
         commands=[
-            optimizer_process.process_command(joint_stage.command),
+            optimizer_command.process_command(joint_stage.command),
             optimization_commands.validate_routes(
                 context, paths.joint_checkpoint, paths.joint_routes
             ),
@@ -608,7 +619,7 @@ def _run_joint_and_sh0_pipeline(
         dependencies=[paths.stage_receipts / "v11-joint.json"],
         implementation_files=[
             Path(sh0_finish.__file__).resolve(),
-            Path(flame_pose_cache.__file__).resolve(),
+            Path(surface_optimization.__file__).resolve(),
             Path(parent_selector.__file__).resolve(),
         ],
         timeout=10800,
@@ -640,7 +651,7 @@ def _run_hair_and_final_pipeline(
     )
     hair_decision, hair_family_count = _hair_decision(context)
     if hair_decision == "apply":
-        hair_appearance_stage = optimizer_stages.hair_appearance_stage(
+        hair_appearance_stage = optimizer_command.hair_appearance_stage(
             context
         )
         _run_stage(
@@ -652,7 +663,7 @@ def _run_hair_and_final_pipeline(
                 paths.hair_appearance_model / "cfg_args",
             ],
             commands=[
-                optimizer_process.process_command(
+                optimizer_command.process_command(
                     hair_appearance_stage.command
                 )
             ],
@@ -667,7 +678,7 @@ def _run_hair_and_final_pipeline(
             implementation_files=ROUTECORE_IMPLEMENTATION_FILES,
             timeout=10800,
         )
-        hair_surface_stage = optimizer_stages.hair_surface_stage(context)
+        hair_surface_stage = optimizer_command.hair_surface_stage(context)
         _run_stage(
             context,
             stage_id="v11-hair-normal-snap",
@@ -686,7 +697,7 @@ def _run_hair_and_final_pipeline(
                 paths.hair_surface_model / "cfg_args",
             ],
             commands=[
-                optimizer_process.process_command(
+                optimizer_command.process_command(
                     hair_surface_stage.command
                 ),
                 optimization_commands.validate_routes(
@@ -784,9 +795,3 @@ def run_native_optimization(
         context, case_key=case_key, run_id=run_id,
         downstream_environment=downstream_environment,
     )
-
-
-__all__ = [
-    "NativeOptimizationError",
-    "run_native_optimization",
-]

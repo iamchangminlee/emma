@@ -5,11 +5,16 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import sys
 from pathlib import Path
+from typing import Sequence
 
 import numpy as np
 import torch
 from PIL import Image, ImageDraw
+
+from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
+
 
 def sh2rgb(dc: np.ndarray) -> np.ndarray:
     if dc.ndim == 3:
@@ -262,18 +267,55 @@ def main() -> None:
     (out / "character_conditioned_tone_meta.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta, indent=2))
 
-__all__ = [
-    "collect_mesh_tone",
-    "editable_pixel_mask",
-    "fg_bbox",
+
+class MapTargetDistributionBackendError(RuntimeError):
+    """Raised when the target-distribution backend cannot bind exactly."""
+
+
+REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
+    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/analysis/"
+    "build_target_distribution.py"
+)
+FUNCTION_NAMES = (
+    "sh2rgb",
     "load_features_dc",
     "load_map",
     "load_rgb_map",
-    "main",
-    "read_mask",
     "read_rgb",
+    "read_mask",
+    "fg_bbox",
+    "editable_pixel_mask",
     "robust_stats",
-    "save_tone_panel",
-    "sh2rgb",
+    "collect_mesh_tone",
     "weighted_stats",
-]
+    "save_tone_panel",
+    "main",
+)
+
+
+def run(argv: Sequence[str] | None = None) -> int:
+    from emma.algorithms.editability.adapters.stage import (
+        install_exact_stage,
+        load_reference_stage,
+        run_stage,
+    )
+
+    native_stage = sys.modules[__name__]
+    detached, reference_path, stage_argv = load_reference_stage(
+        argv, REFERENCE_SCRIPT, "_emms_detached_target_distribution", MapTargetDistributionBackendError,
+    )
+    dependency_names = (
+        "argparse", "json", "shutil", "Path", "np", "torch", "Image", "ImageDraw", "SH_C0",
+        "DEFAULT_HUMAN_CKPT",
+    )
+    functions = install_exact_stage(
+        native=native_stage,
+        detached=detached,
+        function_names=FUNCTION_NAMES,
+        dependency_names=dependency_names,
+        error_type=MapTargetDistributionBackendError,
+    )
+    return run_stage(functions["main"], reference_path, stage_argv)
+
+if __name__ == "__main__":
+    raise SystemExit(run())

@@ -10,6 +10,8 @@ from __future__ import annotations
 import torch
 import torch.nn.functional as F
 
+from emma.external.gaussian_avatar import gaussian_avatar_module
+
 
 def _aligned_confidence(
     confidence: torch.Tensor, prediction: torch.Tensor
@@ -92,8 +94,25 @@ def weighted_spurious_gradient_loss(
     return 0.5 * (loss_dx + loss_dy)
 
 
-__all__ = [
-    "weighted_image_gradient_loss",
-    "weighted_l1_loss",
-    "weighted_spurious_gradient_loss",
-]
+LOSS_UTILS_SHA256 = (
+    "53e4824dd41f847bd9c1ce146162886d1d63460acafbfed9db1f3d84dfe63f5f"
+)
+_loss_utils = gaussian_avatar_module(
+    "utils.loss_utils", sha256=LOSS_UTILS_SHA256
+)
+
+l1_loss = _loss_utils.l1_loss
+gaussian = _loss_utils.gaussian
+create_window = _loss_utils.create_window
+ssim = _loss_utils.ssim
+_ssim = _loss_utils._ssim
+
+
+def canonical_mvc_sh_smooth_regularization(gaussians, args):
+    weight = float(getattr(args, "canonical_mvc_sh_smooth_weight", 0.0))
+    if weight <= 0.0:
+        return None
+    feats = getattr(gaussians, "_features_rest", None)
+    if feats is None or not torch.is_tensor(feats) or feats.numel() == 0:
+        return None
+    return weight * feats.pow(2).mean()

@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
-from pathlib import Path
 import re
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from emma.case import IMAGE_ONLY_STYLE, Case
 from emma.config.paths import StoragePaths
 from emma.paths import EMMS_DATA_ROOT
-from emma.runtime.profile import fingerprint
-
+from emma.runtime.integrity import fingerprint
 
 RECIPE_ID = "emms_gpt_full_v11"
 _RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -345,13 +344,13 @@ def verify_prepared_candidate_case(plan: CandidateCasePlan) -> Path:
 def _verify_generated_preprocess_records(
     plan: CandidateCasePlan, document: dict[str, Any]
 ) -> None:
+    from emma.preprocessing.context import TARGET_PREPROCESS_RECIPE
     from emma.preprocessing.landmark_alignment import (
         HISTORICAL_AFFINE_POLICY,
         HISTORICAL_AFFINE_POLICY_SHA256,
         POLICY,
         POLICY_SHA256,
     )
-    from emma.preprocessing.recipe import TARGET_PREPROCESS_RECIPE
 
     if (
         document.get("preprocess_recipe_id") != TARGET_PREPROCESS_RECIPE.recipe_id

@@ -8,13 +8,13 @@ final manifest is the only handoff accepted by map construction.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
-from pathlib import Path
-import shutil
 import shlex
+import shutil
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 from PIL import Image
@@ -31,11 +31,15 @@ from emma.preprocessing.context import (
 )
 from emma.preprocessing.landmark_alignment import (
     HISTORICAL_AFFINE_POLICY as HISTORICAL_LANDMARK_AFFINE_POLICY,
-    HISTORICAL_AFFINE_POLICY_SHA256 as HISTORICAL_LANDMARK_AFFINE_POLICY_SHA256,
-    POLICY as LANDMARK_FALLBACK_POLICY,
-    POLICY_SHA256 as LANDMARK_FALLBACK_POLICY_SHA256,
-    run_landmark_alignment,
 )
+from emma.preprocessing.landmark_alignment import (
+    HISTORICAL_AFFINE_POLICY_SHA256 as HISTORICAL_LANDMARK_AFFINE_POLICY_SHA256,
+)
+from emma.preprocessing.landmark_alignment import POLICY as LANDMARK_FALLBACK_POLICY
+from emma.preprocessing.landmark_alignment import (
+    POLICY_SHA256 as LANDMARK_FALLBACK_POLICY_SHA256,
+)
+from emma.preprocessing.landmark_alignment import run_landmark_alignment
 from emma.preprocessing.process import (
     PYTHON,
     build_environment,
@@ -49,7 +53,7 @@ from emma.runtime.captured_environment import (
     verify_ga_preprocess_runtime,
     verify_vhap_preprocess_runtime,
 )
-from emma.runtime.profile import fingerprint
+from emma.runtime.integrity import fingerprint
 
 
 class TargetPreprocessError(RuntimeError):

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
+from emma.paths import EMMS_SOURCE_ROOT
+from emma.runtime.integrity import sha256_file
 
 MOTION_FIELDS = "translation,rotation,neck_pose,jaw_pose,eyes_pose,expr"
 ROUTE_QA_MAPS = (
@@ -84,7 +87,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
             [
                 python,
                 "-m",
-                "emma.algorithms.editability.source.hair_backend",
+                "emma.algorithms.editability.source.hair",
                 "--reference-script",
                 str(runtime / "ems4d/analysis/build_source_hair_multiview.py"),
                 "--",
@@ -118,7 +121,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
             [
                 python,
                 "-m",
-                "emma.algorithms.editability.target.mesh_backend",
+                "emma.algorithms.editability.target.mesh_render",
                 "--reference-script",
                 str(runtime / "ems4d/tools/render_mesh_views.py"),
                 "--",
@@ -164,7 +167,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
             [
                 python,
                 "-m",
-                "emma.algorithms.editability.routes.build_backend",
+                "emma.algorithms.editability.routes.build",
                 "--reference-script",
                 str(runtime / "ems4d/tools/build_base_routes.py"),
                 "--",
@@ -219,7 +222,7 @@ def remaining_map_commands(
             [
                 python,
                 "-m",
-                "emma.algorithms.editability.target.distribution_backend",
+                "emma.algorithms.editability.target.distribution",
                 "--reference-script",
                 str(runtime / "ems4d/analysis/build_target_distribution.py"),
                 "--",
@@ -250,7 +253,7 @@ def remaining_map_commands(
             [
                 python,
                 "-m",
-                "emma.algorithms.editability.target.hair_backend",
+                "emma.algorithms.editability.target.hair",
                 "--reference-script",
                 str(runtime / "ems4d/analysis/build_front_hair_overlap.py"),
                 "--",
@@ -296,7 +299,7 @@ def remaining_map_commands(
             [
                 python,
                 "-m",
-                "emma.algorithms.editability.routes.refine_backend",
+                "emma.algorithms.editability.routes.refine",
                 "--reference-script",
                 str(runtime / "ems4d/analysis/refine_action_routes.py"),
                 "--",
@@ -363,7 +366,7 @@ def remaining_map_commands(
             [
                 python,
                 "-m",
-                "emma.algorithms.editability.routes.render_backend",
+                "emma.algorithms.editability.routes.render",
                 "--reference-script",
                 str(runtime / "ems4d/analysis/render_route_maps.py"),
                 "--",
@@ -405,12 +408,51 @@ def remaining_map_commands(
     ]
 
 
-__all__ = [
-    "MOTION_FIELDS",
-    "ROUTE_QA_MAPS",
-    "NativeMapCommandContext",
-    "NativeMapInputs",
-    "NativeMapLayout",
-    "initial_map_commands",
-    "remaining_map_commands",
-]
+_IMPLEMENTATIONS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("source_avatar_primitives", "editability/source/materials.py", ("per_face_deviation", "per_face_residual", "classify_material")),
+    ("source_checkpoint_decoder", "editability/source/assets.py", ("load_checkpoint_arrays",)),
+    ("source_flame_semantics", "editability/source/materials.py", ("canonical_fine_face_labels",)),
+    ("source_distribution_prior", "editability/source/assets.py", ("build_distribution_prior",)),
+    ("source_material_labels", "editability/source/materials.py", ("build_material_labels",)),
+    ("source_material_diagnostics", "editability/source/materials.py", ("save_label_sheet", "save_legend")),
+    ("source_material_remap", "editability/source/materials.py", ("remap_material_labels_from_prune",)),
+    ("source_asset_orchestration", "editability/source/assets.py", ("main",)),
+    ("source_hair_masks", "editability/source/hair_render.py", ("source_label_rgb_hair", "source_hair_candidate")),
+    ("source_hair_argument_schemas", "editability/adapters/renderer.py", ("install_argument_schemas",)),
+    ("source_hair_stage", "editability/source/hair.py", ("main",)),
+    ("target_hair_stage", "editability/target/hair.py", ("main",)),
+    ("target_distribution_stage", "editability/target/distribution.py", ("main",)),
+    ("route_refinement_stage", "editability/routes/refine.py", ("main",)),
+    ("base_route_stage", "editability/routes/build.py", ("main",)),
+    ("route_render_stage", "editability/routes/render.py", ("main",)),
+    ("mesh_render_stage", "editability/target/mesh_render.py", ("main",)),
+    ("mesh_depth_raster", "editability/target/mesh_depth.py", ("rasterize_mesh_depth_cpu",)),
+    ("mesh_dependencies", "editability/adapters/multiview_dependencies.py", ("install_mesh_dependencies",)),
+    ("canonical_multiview_assembly", "editability/adapters/multiview.py", ("build_ga_scene_multiview_items",)),
+    ("canonical_multiview_dependencies", "editability/adapters/multiview_dependencies.py", ("install_multiview_dependencies",)),
+    ("target_hair_model_loader", "editability/adapters/renderer.py", ("install_model_loader",)),
+    ("route_render_model_loader", "editability/adapters/renderer.py", ("install_model_loader",)),
+    ("source_hair_target_helpers", "editability/adapters/multiview_dependencies.py", ("install_target_helpers",)),
+    ("source_hair_checkpoint_loader", "editability/adapters/renderer.py", ("install_checkpoint_loader",)),
+    ("source_hair_render_primitives", "editability/source/hair_render.py", ("project_gaussian_centers_to_pixels", "render_current_bound_mesh_alpha")),
+    ("source_hair_gaussian_renderer", "editability/adapters/renderer.py", ("install_gaussian_render",)),
+)
+
+
+def native_map_override_records() -> dict[str, dict[str, Any]]:
+    """Hash the exact active implementation files in stable stage order."""
+
+    root = EMMS_SOURCE_ROOT / "src" / "emma" / "algorithms"
+    records: dict[str, dict[str, Any]] = {}
+    for identifier, filename, symbols in _IMPLEMENTATIONS:
+        path = root / filename
+        records[identifier] = {
+            "status": "active-source-bound",
+            "production_binding_symbols": list(symbols),
+            "implementation": {
+                "path": str(path),
+                "sha256": sha256_file(path),
+                "size_bytes": path.stat().st_size,
+            },
+        }
+    return records

@@ -8,16 +8,19 @@ extensions.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping
 
-from emma.paths import captured_path
-from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT, EMMS_RUNTIME_ROOT, EMMS_SOURCE_ROOT
-from emma.runtime.profile import fingerprint
-
+from emma.paths import (
+    EMMS_DEPENDENCY_SOURCE_ROOT,
+    EMMS_RUNTIME_ROOT,
+    EMMS_SOURCE_ROOT,
+    captured_path,
+)
+from emma.runtime.integrity import fingerprint
 
 LOCK_PATH = EMMS_SOURCE_ROOT / "environment" / "scientific-runtime-lock.json"
 

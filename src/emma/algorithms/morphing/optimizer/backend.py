@@ -7,8 +7,8 @@ verify the release before importing the optimization loop and its adapters.
 from __future__ import annotations
 
 import importlib.util
-from pathlib import Path
 import sys
+from pathlib import Path
 from types import ModuleType
 from typing import Sequence
 
@@ -44,7 +44,7 @@ def _load_detached_optimizer(path: Path) -> ModuleType:
 def _parser(detached: ModuleType):
     # The external module supplies its argument-group classes while EMMS owns
     # the final parser composition.
-    from emma.algorithms.morphing.optimizer.parser import build_optimizer_parser
+    from emma.algorithms.morphing.optimizer.options import build_optimizer_parser
 
     return build_optimizer_parser(detached)
 
@@ -55,10 +55,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     from emma.runtime.release import verify_release
 
     verify_release()
-    from emma.algorithms.morphing.optimizer.loop import main_opt
     from emma.algorithms.morphing.optimizer.backend_bindings import (
         install_runtime_overrides,
     )
+    from emma.algorithms.morphing.optimizer.loop import main_opt
 
     install_runtime_overrides(detached)
     parser, model, optimization, pipeline = _parser(detached)

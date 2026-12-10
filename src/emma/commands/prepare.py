@@ -5,17 +5,19 @@ from __future__ import annotations
 import errno
 import json
 import os
-from pathlib import Path
 import shutil
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from emma.inputs.detached import describe_detached_artifact
 from emma.paths import EMMS_DATA_ROOT
 from emma.pipeline.candidate_case import (
-    RUN_INPUT_BINDINGS, _RUN_ID, case_input_paths, load_case,
+    _RUN_ID,
+    RUN_INPUT_BINDINGS,
+    case_input_paths,
+    load_case,
 )
-from emma.runtime.integrity import sha256_file
-from emma.runtime.profile import fingerprint
+from emma.runtime.integrity import fingerprint, sha256_file
 
 
 def encode(document):

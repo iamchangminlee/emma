@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from argparse import ArgumentParser
 from pathlib import Path
+from typing import Sequence
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 from PIL import Image, ImageDraw
+
+from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
 
 
 def parse_range(text: str) -> list[int]:
@@ -397,18 +401,95 @@ def main() -> None:
     print(json.dumps(summary, indent=2))
 
 
-__all__ = [
-    "add_label",
-    "alpha_iou",
-    "build_args",
-    "load_binding",
-    "load_parser",
-    "main",
-    "overlay",
-    "parse_cam_id",
-    "parse_hair",
+class MapSourceHairBackendError(RuntimeError):
+    """Raised when the source-hair backend cannot bind exactly."""
+
+
+REFERENCE_SCRIPT = EMMS_DEPENDENCY_SOURCE_ROOT / (
+    "emms-scientific-runtime-v1-adbd99b82822467dc326/ems4d/analysis/"
+    "build_source_hair_multiview.py"
+)
+MASK_FUNCTION_NAMES = (
+    "source_label_rgb_hair",
+    "source_hair_candidate",
+)
+STAGE_FUNCTION_NAMES = (
     "parse_range",
+    "build_args",
+    "parse_cam_id",
     "parse_timestep",
     "pick_cam",
+    "load_binding",
+    "load_parser",
+    "parse_hair",
+    "alpha_iou",
+    "overlay",
+    "add_label",
     "save_contact",
-]
+    "main",
+)
+
+
+def run(argv: Sequence[str] | None = None) -> int:
+    from emma.algorithms.editability.adapters.multiview_dependencies import (
+        install_target_helpers,
+    )
+    from emma.algorithms.editability.adapters.renderer import (
+        install_argument_schemas,
+        install_checkpoint_loader,
+        install_gaussian_render,
+    )
+    from emma.algorithms.editability.adapters.stage import (
+        install_exact_stage,
+        load_reference_stage,
+        run_stage,
+    )
+    from emma.algorithms.editability.source import hair_render as native_masks
+    from emma.algorithms.editability.source.hair_render import (
+        install_source_hair_render_primitives,
+    )
+
+    native_stage = sys.modules[__name__]
+    detached, reference_path, stage_argv = load_reference_stage(
+        argv, REFERENCE_SCRIPT, "_emms_detached_source_hair", MapSourceHairBackendError,
+    )
+    install_argument_schemas(detached)
+    install_checkpoint_loader(detached)
+    install_source_hair_render_primitives(detached)
+    install_gaussian_render(detached)
+    install_target_helpers(detached)
+    native_masks.np = detached.np
+    native_masks.Path = detached.Path
+    for name in MASK_FUNCTION_NAMES:
+        function = getattr(native_masks, name)
+        if (
+            function.__globals__.get("np") is not detached.np
+            or function.__globals__.get("Path") is not detached.Path
+        ):
+            raise MapSourceHairBackendError(
+                f"native source-hair dependency mismatch: {name}"
+            )
+        setattr(detached, name, function)
+        if getattr(detached, name) is not function:
+            raise MapSourceHairBackendError(
+                f"native source-hair function mismatch: {name}"
+            )
+    dependency_names = (
+        "argparse", "json", "ArgumentParser", "Path", "np", "torch", "F", "Image",
+        "ImageDraw", "ModelParams", "OptimizationParams", "PipelineParams",
+        "FlameGaussianModel", "Scene", "load_checkpoint", "NVDiffRenderer", "render",
+        "project_gaussian_centers_to_pixels", "render_current_bound_mesh_alpha",
+        "fit_max_side", "largest_connected_component", "rasterize_face_ids",
+        "resolve_parser_model", "source_label_rgb_hair", "source_hair_candidate",
+    )
+    install_exact_stage(
+        native=native_stage,
+        detached=detached,
+        function_names=STAGE_FUNCTION_NAMES,
+        dependency_names=dependency_names,
+        error_type=MapSourceHairBackendError,
+    )
+    return run_stage(detached.main, reference_path, stage_argv)
+
+if __name__ == "__main__":
+    raise SystemExit(run())
