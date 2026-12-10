@@ -13,19 +13,19 @@ from typing import Sequence
 from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
 from emma.algorithms import map_source_hair_masks as native_masks
 from emma.algorithms import map_source_hair_stage as native_stage
-from emma.algorithms.map_source_hair_argument_schema_reuse import (
+from emma.algorithms.map_adapters.argument_schemas import (
     install_argument_schemas,
 )
-from emma.algorithms.map_source_hair_checkpoint_reuse import (
+from emma.algorithms.map_adapters.checkpoint_loader import (
     install_checkpoint_loader,
 )
-from emma.algorithms.map_source_hair_gaussian_render_reuse import (
+from emma.algorithms.map_adapters.gaussian_renderer import (
     install_gaussian_render,
 )
 from emma.algorithms.map_source_hair_render_primitives import (
     install_source_hair_render_primitives,
 )
-from emma.algorithms.map_source_hair_target_helper_reuse import (
+from emma.algorithms.map_adapters.target_helpers import (
     install_target_helpers,
 )
 

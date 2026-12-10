@@ -10,7 +10,7 @@ from pathlib import Path
 import subprocess
 from typing import Any, Mapping, Sequence
 
-from emma.optimization.recipe import FULL_V11_RECIPE
+from emma.optimization.paper_recipe import FULL_V11_RECIPE
 from emma.paths import (
     EMMA_RESOURCE_ROOT,
     EMMS_CACHE_ROOT,

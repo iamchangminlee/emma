@@ -22,7 +22,7 @@ from emma.evaluation.camera_geometry import (
     install_minicam,
     pick_reference_scene_camera,
 )
-from emma.evaluation.model_loader_v4 import load_gaussian_model
+from emma.evaluation.model_loader import load_gaussian_model
 from emma.evaluation.minicam import MiniCam
 from emma.evaluation.provenance import (
     camera_geometry_provenance,

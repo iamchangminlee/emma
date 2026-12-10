@@ -11,7 +11,7 @@ from emma.inputs.optimization_supplement import (
     OptimizationSupplementError,
     load_optimizer_supplement,
 )
-from emma.optimization.recipe import FULL_V11_RECIPE, FullV11Recipe
+from emma.optimization.paper_recipe import FULL_V11_RECIPE, FullV11Recipe
 from emma.pipeline.candidate_case import CandidateCasePlan, plan_candidate_case
 from emma.runtime.profile import fingerprint
 

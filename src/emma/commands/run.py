@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 
-from emma.development.planning import build_execution_plan
+from emma.pipeline.plan import build_execution_plan
 from emma.pipeline.full_workflow import (
     FULL_WORKFLOW_ERRORS,
     FullCaseRun,

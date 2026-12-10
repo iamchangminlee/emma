@@ -19,7 +19,7 @@ from typing import Any, Mapping, Sequence
 from PIL import Image
 
 from emma.paths import EMMS_SOURCE_ROOT
-from emma.preprocessing import scientific
+from emma.preprocessing import commands
 from emma.preprocessing.context import TargetPreprocessContext
 from emma.preprocessing.process import PreprocessProcessError, run_process
 
@@ -505,7 +505,7 @@ def run_landmark_alignment(
 
     policy = load_fallback_policy()
     historical_policy = load_historical_affine_policy()
-    primary = _select_command(scientific.landmark_align(context), python=python)
+    primary = _select_command(commands.landmark_align(context), python=python)
     try:
         return run_process(
             "09-landmark-align",
@@ -530,13 +530,13 @@ def run_landmark_alignment(
         assert configured is not None
         _validate_current_reference_size(context, configured)
         assert configured.reference_target_summary is not None
-        fallback_command = scientific.landmark_align_reference_target(
+        fallback_command = commands.landmark_align_reference_target(
             context,
             reference_target_summary=configured.reference_target_summary,
         )
         fallback_stage = "09-landmark-align-reference-target"
     else:
-        fallback_command = scientific.landmark_align_saved_source(context)
+        fallback_command = commands.landmark_align_saved_source(context)
         fallback_stage = "09-landmark-align-saved-source"
 
     print(

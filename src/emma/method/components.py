@@ -29,7 +29,7 @@ _COMPONENTS = (
         implementation_modules=(
             "emma.preprocessing.workflow",
             "emma.algorithms.preblend",
-            "emma.optimization.scientific",
+            "emma.optimization.commands",
             "emma.optimization.environment",
         ),
         primary_functions=(

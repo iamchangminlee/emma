@@ -32,12 +32,18 @@ from emma.pipeline.native_optimization_inventory import (
     native_surface_subdivision,
     native_topology_lineage,
 )
+from emma.optimization import commands as optimization_commands
+from emma.optimization import environment as optimization_environment
 from emma.optimization.context import (
     OptimizationContext,
     OptimizationContextError,
     load_optimization_context,
 )
-from emma.optimization import environment as optimization_environment
+from emma.optimization.recipes import (
+    ExecutionRecipeError,
+    FULL_RECIPE_ID,
+    resolve_execution_recipe,
+)
 from emma.optimization.process import (
     OptimizationProcessError,
     build_environment,
@@ -46,13 +52,6 @@ from emma.optimization.process import (
     stage_is_current,
     sha256,
 )
-from emma.optimization.recipes import (
-    ExecutionRecipeError,
-    FULL_RECIPE_ID,
-    resolve_execution_recipe,
-)
-from emma.optimization import scientific
-from emma.optimization import scientific_v11
 from emma.runtime.profile import fingerprint
 
 
@@ -565,7 +564,7 @@ def _run_warmup_pipeline(
             paths.preblend_dir / "selected_mask.npy",
             paths.preblend_dir / "summary.json",
         ],
-        commands=[scientific.preblend(context)],
+        commands=[optimization_commands.preblend(context)],
         environment=environment,
         implementation_files=[Path(native_preblend.__file__).resolve()],
     )
@@ -578,7 +577,7 @@ def _run_warmup_pipeline(
             paths.scale_dir / "gaussian_scale_shrink.npy",
             paths.scale_dir / "gaussian_scale_gate.npy",
         ],
-        commands=[scientific.scale_routes(context)],
+        commands=[optimization_commands.scale_routes(context)],
         environment=environment,
         implementation_files=[Path(native_scale_routes.__file__).resolve()],
     )
@@ -602,9 +601,9 @@ def _run_warmup_pipeline(
             paths.warmup_routes / "route_outputs.env",
         ],
         commands=[
-            scientific.derive_identity_lineage(context),
-            scientific.materialize_warmup_routes(context),
-            scientific.validate_routes(
+            optimization_commands.derive_identity_lineage(context),
+            optimization_commands.materialize_warmup_routes(context),
+            optimization_commands.validate_routes(
                 context, paths.coverage_checkpoint, paths.warmup_routes
             ),
         ],
@@ -694,7 +693,7 @@ def _run_topology_pipeline(
                 paths.selector_parents,
                 paths.selector_metrics,
             ],
-            commands=[scientific_v11.select_parents(context)],
+            commands=[optimization_commands.select_parents(context)],
             environment=environment,
             implementation_files=[
                 Path(native_parent_selector.__file__).resolve(),
@@ -723,7 +722,7 @@ def _run_topology_pipeline(
                 paths.birth_lineage_slot,
                 paths.birth_topology_manifest,
             ],
-            commands=[scientific_v11.birth_variable_children(context)],
+            commands=[optimization_commands.birth_variable_children(context)],
             environment=environment,
             implementation_files=[
                 Path(native_child_birth.__file__).resolve(),
@@ -771,8 +770,10 @@ def _run_topology_pipeline(
         stage_id="v11-joint-routes",
         outputs=[paths.joint_route_manifest, paths.joint_route_environment],
         commands=[
-            scientific_v11.materialize_joint_routes(context),
-            scientific.validate_routes(context, paths.birth_checkpoint, paths.joint_routes),
+            optimization_commands.materialize_joint_routes(context),
+            optimization_commands.validate_routes(
+                context, paths.birth_checkpoint, paths.joint_routes
+            ),
         ],
         environment=environment,
         implementation_files=[Path(native_route_materializer.__file__).resolve()],
@@ -806,7 +807,7 @@ def _run_joint_and_sh0_pipeline(
         ],
         commands=[
             native_routecore_process.process_command(joint_stage.command),
-            scientific.validate_routes(
+            optimization_commands.validate_routes(
                 context, paths.joint_checkpoint, paths.joint_routes
             ),
         ],
@@ -828,8 +829,8 @@ def _run_joint_and_sh0_pipeline(
         stage_id="v11-sh0",
         outputs=[paths.sh0_checkpoint, paths.sh0_dir / "summary.json"],
         commands=[
-            scientific_v11.finish_sh0(context),
-            scientific.validate_routes(
+            optimization_commands.finish_sh0(context),
+            optimization_commands.validate_routes(
                 context, paths.sh0_checkpoint, paths.joint_routes
             ),
         ],
@@ -862,7 +863,7 @@ def _run_hair_and_final_pipeline(
         context,
         stage_id="v11-hair-routes",
         outputs=_hair_route_outputs(context),
-        commands=[scientific_v11.build_hair_routes(context)],
+        commands=[optimization_commands.build_hair_routes(context)],
         environment=downstream_environment,
         dependencies=[
             paths.stage_receipts / "v11-sh0.json",
@@ -904,7 +905,7 @@ def _run_hair_and_final_pipeline(
             context,
             stage_id="v11-hair-normal-snap",
             outputs=[paths.hair_normal_checkpoint, paths.hair_normal_summary],
-            commands=[scientific_v11.hair_normal_snap(context)],
+            commands=[optimization_commands.hair_normal_snap(context)],
             environment=downstream_environment,
             dependencies=[paths.stage_receipts / "v11-hair-appearance.json"],
             implementation_files=[Path(native_hair_normal_snap.__file__).resolve()],
@@ -921,7 +922,7 @@ def _run_hair_and_final_pipeline(
                 native_routecore_process.process_command(
                     hair_surface_stage.command
                 ),
-                scientific.validate_routes(
+                optimization_commands.validate_routes(
                     context, paths.hair_surface_checkpoint, paths.joint_routes
                 ),
             ],
@@ -959,13 +960,13 @@ def _run_hair_and_final_pipeline(
             paths.first_surface_selection,
         ],
         commands=[
-            scientific_v11.finish_first_surface(
+            optimization_commands.finish_first_surface(
                 context,
                 source_checkpoint=first_surface_source,
                 source_tag=first_surface_source_tag,
                 source_iteration=first_surface_source_iteration,
             ),
-            scientific.validate_routes(
+            optimization_commands.validate_routes(
                 context, paths.final_checkpoint, paths.joint_routes
             ),
         ],

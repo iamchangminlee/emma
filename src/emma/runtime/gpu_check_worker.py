@@ -1,4 +1,4 @@
-"""GPU/import smoke payload executed inside the unified EMMS environment."""
+"""Check imports and CUDA operations inside the installed EMMA environment."""
 
 from __future__ import annotations
 

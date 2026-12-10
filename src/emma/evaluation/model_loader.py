@@ -1,11 +1,11 @@
-"""Gaussian-model loader for EMMS evaluation."""
+"""Load a GaussianAvatars checkpoint and its FLAME motion for rendering."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from emma.algorithms.routecore_checkpoint import load_checkpoint
-from emma.evaluation.dataset_args_v2 import build_dummy_args_for_extract
+from emma.evaluation.dataset_args import build_dummy_args_for_extract
 from emma.evaluation.flame_identity import replace_flame_shape_static_from_npz
 from emma.evaluation.flame_motion import apply_external_flame_motion_fields
 from emma.evaluation.flame_template import replace_flame_template_with_obj

@@ -1,4 +1,4 @@
-"""Run and record the unified environment's first scientific GPU smoke."""
+"""Check CUDA and imports in the installed EMMA runtime."""
 
 from __future__ import annotations
 
@@ -124,7 +124,7 @@ def run_scientific_smoke(
     command = (
         str(python),
         "-m",
-        "emma.runtime.scientific_smoke_child",
+        "emma.runtime.gpu_check_worker",
     )
     environment = {
         "PATH": f"{environment_runtime / 'bin'}:/usr/bin:/bin",

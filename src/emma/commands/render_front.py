@@ -16,7 +16,7 @@ from emma.paths import EMMS_DATA_ROOT
 def render_source(checkpoint, scene, camera, output):
     import torch
     from torchvision.utils import save_image
-    from emma.evaluation.model_loader_v4 import load_gaussian_model
+    from emma.evaluation.model_loader import load_gaussian_model
     from emma.evaluation.protocol import EXACT_MOTION_FIELDS
     from emma.evaluation.render import _zero_dynamic_offsets
 

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from emma.evaluation.gcd_metric import compute_gcd
-from emma.evaluation.model_loader_v4 import load_gaussian_model
+from emma.evaluation.model_loader import load_gaussian_model
 from emma.evaluation.provenance import (
     checkpoint_loader_provenance,
     flame_identity_provenance,

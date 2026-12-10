@@ -6,7 +6,7 @@ from typing import Any
 
 from emma.method.components import component_inventory
 from emma.method.objectives import objective_inventory
-from emma.optimization.recipe import FULL_V11_RECIPE, FullV11Recipe
+from emma.optimization.paper_recipe import FULL_V11_RECIPE, FullV11Recipe
 from emma.pipeline.candidate_case import plan_candidate_case
 
 

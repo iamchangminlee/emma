@@ -89,4 +89,4 @@ The [implementation guide](../src/emma/algorithms/README.md) links each paper co
 python emma.py run --case "$CASE" --run-id "$RUN" --plan
 ```
 
-Preprocessing, editability maps and optimization use [seed 0](../src/emma/optimization/recipe.py#L171) for Python, NumPy and PyTorch. FLUX.2 uses the [texture completion seed](../src/emma/preprocessing/recipe.py#L110) selected for each paper case. New VHAP fits and GPU operations can still produce small differences between runs.
+Preprocessing, editability maps and optimization use [seed 0](../src/emma/optimization/paper_recipe.py#L171) for Python, NumPy and PyTorch. FLUX.2 uses the [texture completion seed](../src/emma/preprocessing/recipe.py#L110) selected for each paper case. New VHAP fits and GPU operations can still produce small differences between runs.

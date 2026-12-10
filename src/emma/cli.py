@@ -11,7 +11,7 @@ COMMANDS = {
     "render-front": "render a source portrait and save its camera",
     "stylize-front": "edit the portrait with GPT Image 2 (optional, paid API)",
     "edit": "save a stylized GaussianAvatar and a three-view MP4",
-    "viewer": "render an MP4 from a previously exported avatar",
+    "render-video": "render an MP4 from a previously exported avatar",
     "doctor": "check the installation and GPU",
 }
 RESEARCH = {
@@ -32,6 +32,8 @@ RESEARCH = {
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else list(argv)
+    if args and args[0] == "viewer":
+        args[0] = "render-video"
     if args and args[0] == "demo":
         print("The 306 checkpoint is pending permission. Build the avatar in docs/input-avatar.md, "
               "then follow README steps 3A and 4.", file=sys.stderr)

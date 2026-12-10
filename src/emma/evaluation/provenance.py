@@ -119,18 +119,18 @@ def camera_geometry_provenance() -> dict[str, Any]:
 def model_loader_provenance() -> dict[str, Any]:
     from emma.algorithms import routecore_checkpoint as checkpoint_loader
     from emma.evaluation import (
-        dataset_args_v2,
+        dataset_args,
         flame_identity,
         flame_motion,
         flame_template,
-        model_loader_v4,
+        model_loader,
     )
 
     return {
-        "implementation": module_source(model_loader_v4, "load_gaussian_model"),
+        "implementation": module_source(model_loader, "load_gaussian_model"),
         "dependencies": _sources(
             (
-                (dataset_args_v2, ("build_dummy_args_for_extract",)),
+                (dataset_args, ("build_dummy_args_for_extract",)),
                 (checkpoint_loader, ("load_checkpoint",)),
                 (flame_identity, ("replace_flame_shape_static_from_npz",)),
                 (flame_motion, ("apply_external_flame_motion_fields",)),

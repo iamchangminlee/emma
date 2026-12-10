@@ -12,13 +12,13 @@ from typing import Sequence
 
 from emma.paths import EMMS_DEPENDENCY_SOURCE_ROOT
 from emma.algorithms import map_target_hair_stage as native_stage
-from emma.algorithms.map_multiview_reuse import (
+from emma.algorithms.map_adapters.multiview import (
     install_canonical_multiview,
 )
-from emma.algorithms.map_multiview_dependency_reuse import (
+from emma.algorithms.map_adapters.multiview_dependencies import (
     install_multiview_dependencies,
 )
-from emma.algorithms.map_target_hair_model_loader_reuse import (
+from emma.algorithms.map_adapters.model_loader import (
     install_model_loader,
 )
 

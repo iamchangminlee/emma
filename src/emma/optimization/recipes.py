@@ -1,6 +1,6 @@
-"""Resolve the fixed Full-v11 recipe and its official one-factor ablations.
+"""Select the paper configuration or one of its five ablations.
 
-All result-affecting Full-v11 constants live in :mod:`emma.optimization.recipe`.
+All result-affecting Full-v11 constants live in :mod:`emma.optimization.paper_recipe`.
 This module only gives the five paper ablations stable identities, applies their
 single documented change, and records which evaluation each one requires.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping
 
-from emma.optimization.recipe import FULL_V11_RECIPE, FullV11Recipe
+from emma.optimization.paper_recipe import FULL_V11_RECIPE, FullV11Recipe
 
 
 FULL_RECIPE_ID = FULL_V11_RECIPE.recipe_id
@@ -144,7 +144,7 @@ def recipe_contract_path(recipe: FullV11Recipe) -> Path:
     """Return the source file that defines the requested recipe."""
 
     if recipe.recipe_id == FULL_RECIPE_ID:
-        return Path(__file__).with_name("recipe.py")
+        return Path(__file__).with_name("paper_recipe.py")
     if recipe.recipe_id.startswith("emms_dev_"):
         try:
             from emma.development.experiment import active_experiment_patch

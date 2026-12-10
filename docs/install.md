@@ -128,7 +128,7 @@ RUN=clown  # or mr-incredible
 AVATAR="${EMMA_DATA_ROOT:-work}/avatar-306"
 OUT="${EMMA_DATA_ROOT:-work}/avatars/$RUN-exp2"
 python emma.py export --case custom/_reference/1 --run-id "$RUN" --animation "$AVATAR/animation" --output "$OUT"
-python emma.py viewer --avatar "$OUT"
+python emma.py render-video --avatar "$OUT"
 ```
 
 ### Render another MP4
@@ -138,8 +138,8 @@ Each edit saves `animation.mp4` at 25 fps. The three panels show the head at −
 To change the frame rate or retry a failed video export, render from the saved avatar on the GPU. This skips stylization. The first command creates `animation.mp4` if it is missing. Use the second for a new file at a different frame rate.
 
 ```bash
-python emma.py viewer --avatar work/avatars/result
-python emma.py viewer --avatar work/avatars/result --output work/animation-30fps.mp4 --fps 30
+python emma.py render-video --avatar work/avatars/result
+python emma.py render-video --avatar work/avatars/result --output work/animation-30fps.mp4 --fps 30
 ```
 
 Existing videos are preserved. For an older export without a saved camera, add `--front-camera` with the original camera JSON.
@@ -169,7 +169,7 @@ We re-exported both subject 306 portraits with EXP-2 on an RTX A5000. All 116 fr
 
 ## Software in the native archive
 
-The Linux archive carries the EMMA application code and selected third-party packages, extensions and notices. Its `notices/` directory contains the license guide and supplementary texts. Keep the checkout, installer and archive from the same release. [Component inventory and terms](../LICENSES/README.md)
+The Linux archive contains the pinned preprocessing and rendering helpers, third-party packages, native extensions, and notices. The EMMA application runs from [`src/emma`](../src/emma) in the checkout. Keep the checkout, installer and archive from the same release. [Component inventory and terms](../LICENSES/README.md)
 
 For an offline installation, prepare both the model directory and the package cache on a connected machine.
 

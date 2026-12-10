@@ -14,13 +14,13 @@ from emma.algorithms import map_mesh_render_stage as native_stage
 from emma.algorithms.map_mesh_depth_raster import (
     install_mesh_depth_raster,
 )
-from emma.algorithms.map_mesh_dependency_reuse import (
+from emma.algorithms.map_adapters.mesh_dependencies import (
     install_mesh_dependencies,
 )
-from emma.algorithms.map_multiview_reuse import (
+from emma.algorithms.map_adapters.multiview import (
     install_canonical_multiview,
 )
-from emma.algorithms.map_multiview_dependency_reuse import (
+from emma.algorithms.map_adapters.multiview_dependencies import (
     install_multiview_dependencies,
 )
 from emma.algorithms.stage_backend import install_exact_stage

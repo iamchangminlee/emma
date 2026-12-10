@@ -24,7 +24,7 @@ from emma.pipeline.candidate_case import (
     CandidateCaseError,
     CandidateCasePlan,
 )
-from emma.preprocessing import scientific
+from emma.preprocessing import commands
 from emma.preprocessing.context import (
     TargetPreprocessContext,
     load_target_preprocess_context,
@@ -364,20 +364,20 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
         _action_stage(context, stage, outputs, function)
     )
 
-    command("01-depth-normal", scientific.depth_normal(context), (
+    command("01-depth-normal", commands.depth_normal(context), (
         paths.depth_normal / "depth.png",
         paths.depth_normal / "depth_mask.png",
         paths.depth_normal / "dsine_normal.npy",
     ))
-    command("02-source-neutral", scientific.source_init(context, copy_motion=False), (
+    command("02-source-neutral", commands.source_init(context, copy_motion=False), (
         paths.source_neutral_motion,
         paths.source_neutral_motion.with_suffix(".summary.json"),
     ))
-    command("03-source-full-motion", scientific.source_init(context, copy_motion=True), (
+    command("03-source-full-motion", commands.source_init(context, copy_motion=True), (
         paths.source_full_motion,
         paths.source_full_motion.with_suffix(".summary.json"),
     ))
-    command("04-source-side-motion", scientific.neutralize_side_motion(context), (
+    command("04-source-side-motion", commands.neutralize_side_motion(context), (
         paths.source_side_motion,
         paths.source_side_motion.with_suffix(".summary.json"),
     ))
@@ -387,7 +387,7 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
             vhap_python_runtime.manifest_sha256
         ),
     }
-    vhap_command = scientific.vhap(context, python=vhap_python_runtime.python)
+    vhap_command = commands.vhap(context, python=vhap_python_runtime.python)
     receipts.append(
         _command_stage(
             context,
@@ -407,18 +407,18 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
         )
     )
     _artifact(paths.raw_target_template)
-    command("06-raw-render-check", scientific.render_check(
+    command("06-raw-render-check", commands.render_check(
         context, textured_obj=paths.raw_target_template
     ), (
         paths.raw_compare / "summary.json",
         paths.raw_compare / "bound_mesh_alpha_00.png",
         paths.raw_compare / "mesh_texture_render_00.png",
     ))
-    command("07-silhouette-align", scientific.silhouette_align(context), (
+    command("07-silhouette-align", commands.silhouette_align(context), (
         paths.silhouette_align / "front_style_synthfront_shape_static_aligned_headonly.png",
         paths.silhouette_align / "summary.json",
     ))
-    command("08-aligned-render-check", scientific.reuse_aligned_check(context), (
+    command("08-aligned-render-check", commands.reuse_aligned_check(context), (
         paths.aligned_compare / "summary.json",
         paths.aligned_compare / "mesh_texture_render_00.png",
     ))
@@ -438,12 +438,12 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
             runtime_bindings=vhap_bindings,
         )
     )
-    command("10-warp-depth-normal", scientific.warp_depth_normal(context), (
+    command("10-warp-depth-normal", commands.warp_depth_normal(context), (
         paths.aligned_depth_normal / "depth.png",
         paths.aligned_depth_normal / "depth_mask.png",
         paths.aligned_depth_normal / "dsine_normal.npy",
     ))
-    command("11-mesh-first-refit", scientific.mesh_first(
+    command("11-mesh-first-refit", commands.mesh_first(
         context, textured_obj=paths.raw_target_template
     ), (
         paths.mesh_first / "ga_front_refit_mesh.obj",
@@ -452,20 +452,20 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
     ), timeout=14_400)
     front_target = steps[0] / "00000_00.png"
     action("12-copy-front-target", (front_target,), lambda: _copy(paths.final_front, front_target))
-    command("13-dense-front-projection", scientific.dense_front_projection(context), (
+    command("13-dense-front-projection", commands.dense_front_projection(context), (
         steps[1] / "consensus_texture_mesh.obj",
         steps[1] / "consensus_blended_texture.png",
     ))
-    command("14-prepare-dense-front", scientific.prepare_dense_front(context), (
+    command("14-prepare-dense-front", commands.prepare_dense_front(context), (
         steps[1] / "dense_front_projection_mesh.obj",
         steps[1] / "dense_front_coverage_mask.png",
     ))
-    command("15-dense-front-refit", scientific.dense_front_refit(context), (
+    command("15-dense-front-refit", commands.dense_front_refit(context), (
         steps[2] / "ga_front_refit_mesh.obj",
         steps[2] / "ga_front_refit_shape_static.npz",
         steps[2] / "ga_front_refit_texture.png",
     ), timeout=14_400)
-    command("16-base-render-reference", scientific.render_mesh(
+    command("16-base-render-reference", commands.render_mesh(
         context,
         aligned_obj=steps[2] / "ga_front_refit_mesh.obj",
         target_param=steps[2] / "ga_front_refit_shape_static.npz",
@@ -474,7 +474,7 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
         use_front_reference=True,
     ), (steps[3] / "with_front_reference" / "mesh_render_contact_sheet.png",))
     _numbered_views(steps[3] / "with_front_reference")
-    command("17-base-render-actual", scientific.render_mesh(
+    command("17-base-render-actual", commands.render_mesh(
         context,
         aligned_obj=steps[2] / "ga_front_refit_mesh.obj",
         target_param=steps[2] / "ga_front_refit_shape_static.npz",
@@ -483,11 +483,11 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
         use_front_reference=False,
     ), (steps[3] / "actual_mesh" / "mesh_render_contact_sheet.png",))
     _numbered_views(steps[3] / "actual_mesh")
-    command("18-clean-front-mask", scientific.clean_front_mask(context), (
+    command("18-clean-front-mask", commands.clean_front_mask(context), (
         steps[4] / "clean_front_region_mask.png",
         steps[4] / "outside_clean_front_update_mask.png",
     ))
-    command("19-inward-release-masks", scientific.inward_release_masks(context), (
+    command("19-inward-release-masks", commands.inward_release_masks(context), (
         steps[5] / "expanded_checker_update_mask.png",
         steps[5] / "inward_release_consensus_update_w32.png",
         steps[5] / "core_clean_front_protect_mask.png",
@@ -495,13 +495,13 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
     ))
     zero_mask = steps[5] / "zero_checker_face_protect_mask.png"
     action("20-zero-checker-protect", (zero_mask,), lambda: _zero_protect(context))
-    command("21-checker-mask", scientific.checker_prepare(context), (
+    command("21-checker-mask", commands.checker_prepare(context), (
         steps[6] / "binary_mask_mesh.obj",
         steps[6] / "binary_mask_texture.png",
         steps[6] / "checker_summary.json",
     ))
     mask_render = steps[6] / "binary_mask_render_views"
-    command("22-checker-mask-render", scientific.render_mesh(
+    command("22-checker-mask-render", commands.render_mesh(
         context,
         aligned_obj=steps[2] / "ga_front_refit_mesh.obj",
         target_param=steps[2] / "ga_front_refit_shape_static.npz",
@@ -510,7 +510,7 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
         use_front_reference=False,
     ), (mask_render / "mesh_render_contact_sheet.png",))
     _numbered_views(mask_render)
-    command("23-checker-compose", scientific.checker_compose(context), (
+    command("23-checker-compose", commands.checker_compose(context), (
         steps[6] / "overlay_input_views" / "checker_mask_input_contact_sheet.png",
         steps[6] / "overlay_input_views" / "checker_overlay_summary.json",
     ))
@@ -526,7 +526,7 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
         context,
         flux_environment,
         "25-flux2-completion",
-        scientific.flux2(context, python=flux_runtime.python, sequential_offload=offload == "sequential"),
+        commands.flux2(context, python=flux_runtime.python, sequential_offload=offload == "sequential"),
         (
             steps[7] / "before_after_contact.png",
             steps[7] / "refined_views" / "00000_01.png",
@@ -545,12 +545,12 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
         paths.final_front, refined_front
     ))
     _numbered_views(steps[7] / "refined_views")
-    command("27-final-consensus", scientific.final_consensus(context), (
+    command("27-final-consensus", commands.final_consensus(context), (
         paths.final_obj,
         paths.final_mtl,
         paths.final_texture_image,
     ), timeout=14_400)
-    command("28-final-render", scientific.render_mesh(
+    command("28-final-render", commands.render_mesh(
         context,
         aligned_obj=steps[2] / "ga_front_refit_mesh.obj",
         target_param=steps[2] / "ga_front_refit_shape_static.npz",
@@ -560,11 +560,11 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
     ), (steps[9] / "mesh_render_contact_sheet.png",))
     _numbered_views(steps[9])
     if review:
-        command("29-invariance-review", scientific.inward_review(context), (
+        command("29-invariance-review", commands.inward_review(context), (
             steps[10] / "summary.json",
             steps[10] / "multiview_base_vs_inward32.png",
         ))
-        command("30-pipeline-review", scientific.pipeline_review(context), (
+        command("30-pipeline-review", commands.pipeline_review(context), (
             steps[10] / "step_by_step_overview.png",
         ))
     adopted = paths.final_texture / "adopted_target.env"

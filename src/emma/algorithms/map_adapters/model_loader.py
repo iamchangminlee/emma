@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from types import ModuleType
-from emma.evaluation import model_loader_v4
+from emma.evaluation import model_loader
 
 
 class MapTargetHairModelLoaderReuseError(RuntimeError):
@@ -13,10 +13,10 @@ class MapTargetHairModelLoaderReuseError(RuntimeError):
 def install_model_loader(detached: ModuleType) -> None:
     original = detached.load_gaussian_model
     namespace = original.__globals__
-    model_loader_v4.Scene = namespace["Scene"]
-    model_loader_v4.FlameGaussianModel = namespace["FlameGaussianModel"]
-    detached.load_gaussian_model = model_loader_v4.load_gaussian_model
-    if detached.load_gaussian_model is not model_loader_v4.load_gaussian_model:
+    model_loader.Scene = namespace["Scene"]
+    model_loader.FlameGaussianModel = namespace["FlameGaussianModel"]
+    detached.load_gaussian_model = model_loader.load_gaussian_model
+    if detached.load_gaussian_model is not model_loader.load_gaussian_model:
         raise MapTargetHairModelLoaderReuseError(
             "target-hair model-loader identity mismatch"
         )

@@ -39,7 +39,7 @@ def cameras(model, front):
 
 def encode(avatar, camera, movie, fps):
     import torch
-    from emma.evaluation.model_loader_v4 import FlameGaussianModel
+    from emma.evaluation.model_loader import FlameGaussianModel
     from emma.runtime.media_runtime import verify_media_runtime
 
     ffmpeg = verify_media_runtime()["ffmpeg"]["path"]
@@ -63,7 +63,7 @@ def encode(avatar, camera, movie, fps):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="emma viewer", description=__doc__)
+    p = argparse.ArgumentParser(prog="emma render-video", description=__doc__)
     p.add_argument("--avatar", type=Path, required=True, help="export folder containing PLY and FLAME data")
     p.add_argument("--front-camera", type=Path, help="original front camera for older exports")
     p.add_argument("--fps", default=25, type=int, help="playback frames per second (default: 25)")
@@ -87,7 +87,7 @@ def main(argv=None):
         output.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=output.parent) as tmp:
             staged = Path(tmp) / output.name
-            status = run_renderer("emma.commands.viewer", [avatar, camera, staged, str(args.fps)],
+            status = run_renderer("emma.commands.render_video", [avatar, camera, staged, str(args.fps)],
                                   gpu=args.gpu, run_id="viewer", output_root=Path(tmp))
             if status:
                 return status

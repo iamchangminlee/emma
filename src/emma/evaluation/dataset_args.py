@@ -1,4 +1,4 @@
-"""Detached-arguments-free evaluation dataset/optimization argument builder."""
+"""Build GaussianAvatars dataset and optimization arguments for evaluation."""
 
 from __future__ import annotations
 

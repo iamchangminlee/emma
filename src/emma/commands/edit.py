@@ -9,7 +9,7 @@ import shlex
 import sys
 
 from emma.case import IMAGE_ONLY_STYLE
-from emma.commands import export, viewer
+from emma.commands import export, render_video
 from emma.commands.prepare import prepare
 from emma.paths import EMMS_DATA_ROOT, EMMA_RESOURCE_ROOT, EMMS_SOURCE_ROOT
 from emma.pipeline.candidate_case import _RUN_ID
@@ -133,7 +133,7 @@ def main(argv=None):
         if status:
             return status
         video_args = ["--avatar", str(output), "--gpu", str(args.gpu)]
-        status = viewer.main(video_args)
+        status = render_video.main(video_args)
         if status:
             print("Retry MP4 export:", shlex.join(["python", "emma.py", "viewer", *video_args]), file=sys.stderr)
         return status

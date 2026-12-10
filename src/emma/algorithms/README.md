@@ -1,6 +1,24 @@
 # EMMA implementation guide
 
-Start with [`edit_avatar`](../pipeline/full_workflow.py#L152) for a single edit. [`run_native_optimization`](../pipeline/native_optimization.py#L999) runs the fitting stages with the [paper settings](../optimization/recipe.py).
+Start with [`edit_avatar`](../pipeline/full_workflow.py#L152) to follow one edit from preprocessing through optimization. The [CLI command](../commands/edit.py) exports the rigged avatar and [renders the MP4](../commands/render_video.py).
+
+## Follow the paper
+
+1. [Target Supervision Construction](../preprocessing/workflow.py#L577) fits a target head mesh from the stylized frontal image and completes its texture for supervision across views.
+2. [Per-Gaussian Editability Maps](../pipeline/native_map.py#L434) compute separate geometry, appearance, and source-preservation weights.
+3. [Editability Map-Guided Morphing](../pipeline/native_optimization.py#L1000) uses those weights and the animatability-preserving objective to optimize the avatar in a single neutral state.
+
+## Source directories
+
+| Directory | What to look for |
+| --- | --- |
+| [`preprocessing`](../preprocessing) | Target mesh fitting and texture completion. [`workflow.py`](../preprocessing/workflow.py) orders the stages and [`commands.py`](../preprocessing/commands.py) builds their arguments. |
+| [`pipeline`](../pipeline) and [`optimization`](../optimization) | The pipeline runs editability-map computation, Gaussian optimization and evaluation. [`paper_recipe.py`](../optimization/paper_recipe.py) holds the paper settings, [`recipes.py`](../optimization/recipes.py) selects the full method or an ablation, and [`commands.py`](../optimization/commands.py) builds optimizer-stage arguments. |
+| [`algorithms`](.) | The implementations below. [`map_adapters`](map_adapters) connects the editability-map stages to the external Gaussian and mesh code. |
+| [`evaluation`](../evaluation) and [`results`](../results) | Rendering, metrics, and summaries for the paper experiments. |
+| [`runtime`](../runtime) and [`environment`](../../../environment) | Dependency locks, installed environment checks, and model locations. |
+
+## Paper components
 
 | Paper component | Code to follow |
 | --- | --- |
