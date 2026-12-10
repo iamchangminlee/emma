@@ -18,6 +18,13 @@ EDITOR_INPUTS = {
 }
 
 
+def is_research_script(path):
+    name = path.stem
+    return path.suffix == ".py" and (
+        "ablation" in name or (name.startswith("build_") and name.endswith("_review"))
+    )
+
+
 def build(root, output, ga_rasterizer):
     stage = root / "staging"
     deps = stage / "dependencies"
@@ -50,6 +57,8 @@ def build(root, output, ga_rasterizer):
             if not file.is_file():
                 continue
             rel = relative.as_posix()
+            if path == science / "ems4d" and is_research_script(file):
+                continue
             if rel == "vhap/img_preprocess_video.py":
                 continue  # Unused lab video utility with private background paths.
             if path == ga and rel in EDITOR_INPUTS:

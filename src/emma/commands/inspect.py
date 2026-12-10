@@ -1,4 +1,4 @@
-"""Read and authenticate one canonical or checked-in experiment run."""
+"""Read and authenticate one run of the published method."""
 
 from __future__ import annotations
 
@@ -10,11 +10,7 @@ from typing import Any
 
 from emma.config.paths import StoragePaths
 from emma.contracts.serialization import ContractValidationError
-from emma.development.experiment import (
-    ExperimentPatchError,
-    activate_experiment_patch,
-)
-from emma.optimization.recipes import FULL_RECIPE_ID, execution_cache_run_id
+from emma.optimization.paper_recipe import FULL_RECIPE_ID
 from emma.pipeline.candidate_case import CandidateCaseError, load_case
 from emma.runtime.profile import fingerprint
 
@@ -137,14 +133,11 @@ def inspect_run(
         case = load_case(case_key)
         production = StoragePaths.production()
         storage = production.for_run(run_id)
-        execution_storage = production.for_run(
-            execution_cache_run_id(run_id, recipe_id)
-        )
     except (CandidateCaseError, ContractValidationError) as error:
         raise InspectError(str(error)) from error
     case_root = (
         storage.results_root
-        / recipe_id
+        / FULL_RECIPE_ID
         / case.identity
         / case.style_slug
         / str(case.variant)
@@ -152,7 +145,7 @@ def inspect_run(
     stages = {
         name: _sealed_json_status(
             case_root / relative,
-            tuple(dict.fromkeys(storage.write_roots + execution_storage.write_roots)),
+            storage.write_roots,
         )
         for name, relative in _STAGES.items()
     }
@@ -162,15 +155,11 @@ def inspect_run(
     }
     return {
         "schema_version": 1,
-        "kind": (
-            "emms.full-run-inspection"
-            if recipe_id == FULL_RECIPE_ID
-            else "emms.experiment-run-inspection"
-        ),
+        "kind": "emms.full-run-inspection",
         "case": case.legacy_case_key,
         "run_id": run_id,
-        "recipe_id": recipe_id,
-        "canonical_full_v11": recipe_id == FULL_RECIPE_ID,
+        "recipe_id": FULL_RECIPE_ID,
+        "canonical_full_v11": True,
         "case_root": str(case_root),
         "read_only": True,
         "counts": counts,
@@ -179,37 +168,18 @@ def inspect_run(
     }
 
 
-def inspect_full_run(*, case_key: str, run_id: str) -> dict[str, Any]:
-    """Backward-compatible canonical Full-v11 inspection entrypoint."""
-
-    return inspect_run(case_key=case_key, run_id=run_id)
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, prog="emma inspect")
     parser.add_argument("--case", required=True, dest="case_key")
     parser.add_argument("--run-id", required=True)
-    parser.add_argument(
-        "--patch",
-        type=Path,
-        help="inspect the isolated recipe derived from this experiment patch",
-    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        if args.patch is None:
-            report = inspect_full_run(case_key=args.case_key, run_id=args.run_id)
-        else:
-            with activate_experiment_patch(args.patch) as patch:
-                report = inspect_run(
-                    case_key=args.case_key,
-                    run_id=args.run_id,
-                    recipe_id=patch.recipe_id,
-                )
-    except (ExperimentPatchError, InspectError) as error:
+        report = inspect_full_run(case_key=args.case_key, run_id=args.run_id)
+    except InspectError as error:
         print(f"[EMMA-INSPECT-ERROR] {error}")
         return 2
     print(json.dumps(report, sort_keys=True, indent=2))
@@ -221,4 +191,4 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-__all__ = ["InspectError", "build_parser", "inspect_full_run", "inspect_run", "main"]
+__all__ = ["InspectError", "build_parser", "inspect_full_run", "main"]

@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 
 from emma.optimization.context import OptimizationContext, load_optimization_context
-from emma.optimization.recipes import (
+from emma.optimization.paper_recipe import (
     ExecutionRecipeError,
     FULL_RECIPE_ID,
     resolve_execution_recipe,

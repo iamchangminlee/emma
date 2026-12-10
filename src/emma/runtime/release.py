@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Mapping
 
-from emma.optimization.recipes import resolve_execution_recipe
+from emma.optimization.paper_recipe import resolve_execution_recipe
 from emma.paths import EMMS_SOURCE_ROOT
 from emma.runtime.integrity import IntegrityError, sha256_file, verified_document
 from emma.runtime.profile import fingerprint

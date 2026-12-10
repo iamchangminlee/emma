@@ -35,7 +35,7 @@ from emma.evaluation.provenance import (
     textured_mesh_renderer_provenance,
 )
 from emma.evaluation.protocol import EXACT_MOTION_FIELDS, load_evaluation_case
-from emma.optimization.recipes import FULL_RECIPE_ID, execution_cache_run_id
+from emma.optimization.paper_recipe import FULL_RECIPE_ID, execution_cache_run_id
 from emma.evaluation.render import _zero_dynamic_offsets, artifact
 from emma.evaluation.textured_mesh_renderer import Renderer as TexturedMeshRenderer
 from emma.paths import EMMS_CACHE_ROOT

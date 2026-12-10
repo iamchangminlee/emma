@@ -15,8 +15,6 @@ from emma.algorithms import parent_selector
 from emma.algorithms import preblend as native_preblend
 from emma.algorithms import parent_selector as native_parent_selector
 from emma.algorithms import child_birth as native_child_birth
-from emma.algorithms import no_adaptive_subdivision as native_no_adaptive_subdivision
-from emma.algorithms import no_editability_maps as native_no_editability_maps
 from emma.algorithms import hair_normal_snap as native_hair_normal_snap
 from emma.algorithms import hair_routes as native_hair_routes
 from emma.algorithms import route_controls as native_route_controls
@@ -67,8 +65,6 @@ __all__ = [
     "native_flame_pose_cache",
     "native_hair_normal_snap",
     "native_hair_routes",
-    "native_no_adaptive_subdivision",
-    "native_no_editability_maps",
     "native_parent_selector",
     "native_preblend",
     "native_route_controls",

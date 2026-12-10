@@ -38,11 +38,6 @@ def preblend(context: OptimizationContext) -> list[str | Path]:
 
 def scale_routes(context: OptimizationContext) -> list[str | Path]:
     camera = context.recipe.camera
-    target_param: str | Path = (
-        context.inputs.target_param
-        if getattr(context.recipe, "target_mesh_refinement_enabled", True)
-        else ""
-    )
     return [
         PYTHON,
         "-m",
@@ -52,7 +47,7 @@ def scale_routes(context: OptimizationContext) -> list[str | Path]:
         "--checkpoint",
         context.paths.preblend_checkpoint,
         "--vhap-param",
-        target_param,
+        context.inputs.target_param,
         "--front-image",
         context.inputs.target_front,
         "--route-dir",
@@ -340,11 +335,6 @@ def materialize_joint_routes(context: OptimizationContext) -> list[str | Path]:
 
 def finish_sh0(context: OptimizationContext) -> list[str | Path]:
     camera = context.recipe.camera
-    target_param: str | Path = (
-        context.inputs.target_param
-        if getattr(context.recipe, "target_mesh_refinement_enabled", True)
-        else ""
-    )
     command: list[str | Path] = [
         PYTHON,
         "-m",
@@ -356,7 +346,7 @@ def finish_sh0(context: OptimizationContext) -> list[str | Path]:
         "--source-path",
         context.inputs.source_scene,
         "--vhap-param",
-        target_param,
+        context.inputs.target_param,
         "--front-image",
         context.inputs.target_front,
         "--textured-mesh-obj",
@@ -394,8 +384,6 @@ def finish_sh0(context: OptimizationContext) -> list[str | Path]:
         "--run-label",
         "Targeted tgt_app SH0 finish",
     ]
-    if not context.recipe.gradient_modulation_enabled:
-        command.append("--disable-gradient-modulation")
     return command
 
 
@@ -451,11 +439,6 @@ def finish_first_surface(
 ) -> list[str | Path]:
     recipe = context.recipe.first_surface
     camera = context.recipe.camera
-    target_param: str | Path = (
-        context.inputs.target_param
-        if getattr(context.recipe, "target_mesh_refinement_enabled", True)
-        else ""
-    )
     command: list[str | Path] = [
         PYTHON,
         "-m",
@@ -467,7 +450,7 @@ def finish_first_surface(
         "--source-path",
         context.inputs.source_scene,
         "--vhap-param",
-        target_param,
+        context.inputs.target_param,
         "--front-image",
         context.inputs.target_front,
         "--front-reliable-protect-mask",
@@ -535,6 +518,4 @@ def finish_first_surface(
         "--max-opacity",
         str(recipe.max_opacity),
     ]
-    if not context.recipe.gradient_modulation_enabled:
-        command.append("--disable-gradient-modulation")
     return command

@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image
 
 from emma.evaluation.protocol import EvaluationCase, load_evaluation_case
-from emma.optimization.recipes import FULL_RECIPE_ID
+from emma.optimization.paper_recipe import FULL_RECIPE_ID
 from emma.evaluation.render import artifact, verify_render_manifest
 from emma.runtime.profile import fingerprint
 

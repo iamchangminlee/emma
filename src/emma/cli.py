@@ -8,6 +8,7 @@ from . import __version__
 
 
 COMMANDS = {
+    "train-source": "train a source avatar from a prepared scene",
     "render-front": "render a source portrait and save its camera",
     "stylize-front": "edit the portrait with GPT Image 2 (optional, paid API)",
     "edit": "save a stylized GaussianAvatar and a three-view MP4",
@@ -15,18 +16,15 @@ COMMANDS = {
     "doctor": "check the installation and GPU",
 }
 RESEARCH = {
-    "train-source": "train a source avatar from a prepared scene",
     "export": "export a completed run again",
     "prepare": "register inputs for a paper case",
     "preflight": "verify inputs, dependencies and GPU",
     "preprocess": "fit a textured head to the frontal image",
     "run": "run or resume a complete paper case",
     "batch": "run a list of cases on one GPU",
-    "ablation": "run a paper ablation",
     "evaluate": "compute paper metrics",
     "paper224": "run or summarize the 224-case evaluation",
     "inspect": "verify and summarize a completed run",
-    "visualize": "compare renders and metrics",
 }
 
 

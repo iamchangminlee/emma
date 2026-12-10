@@ -103,8 +103,6 @@ If you already have a stylized PNG and its matching camera, skip rendering. For 
 
 ## Outputs and repeated runs
 
-Add `--review` to `python emma.py edit` when starting a new run to save intermediate comparison images in the preprocessing folder named `10_review`. The paper workflow includes these panels by default. Reusing a completed preprocessing run keeps its original settings.
-
 By default, `python emma.py edit` reads `work/avatar/` and `work/target.png`. Pass `--avatar` and `--target` to use other paths. With `--demo`, EMMA reads the included portrait and defaults to `work/avatar-306/`. All `work/` paths follow `EMMA_DATA_ROOT` if set.
 
 FLUX.2 uses the portrait to complete missing texture. To guide this optional step, use `edit --texture-hint` with a short name made of lowercase letters, digits, hyphens or underscores, starting with a letter or digit. The aligned front image is restored after completion. The separate `stylize-front --style` option accepts a free-form prompt to generate the PNG.
@@ -115,7 +113,7 @@ FLUX.2 uses the portrait to complete missing texture. To guide this optional ste
 | `--texture-hint watercolor` | `work/avatars/avatar-watercolor/` |
 | `--run-id portrait-01` | `work/avatars/portrait-01/` |
 
-Repeat an interrupted edit in the same checkout to reuse verified stages. Choose a new `--run-id` for changed inputs or incomplete stage outputs. To re-export a finished edit, keep its inputs and run ID and choose a new directory with `--output`. Existing avatar directories are preserved.
+Repeat an interrupted edit with the same source release to reuse verified stages. Choose a new `--run-id` for changed inputs or incomplete stage outputs. To re-export a finished edit, keep its inputs and run ID and choose a new directory with `--output`. Existing avatar directories are preserved.
 
 ### Change the animation
 
@@ -173,4 +171,6 @@ The Linux archive contains the pinned preprocessing and rendering helpers, third
 
 For an offline installation, prepare both the model directory and the package cache on a connected machine.
 
-The platform package lists live in [environment/linux](../environment/linux). Maintainers can regenerate the software archive with [build_runtime_software.py](../tools/build_runtime_software.py) using a reference installation. To inspect its contents, run `tar -tzf environment/linux/emma-linux-x86_64.tar.gz`.
+The platform package lists and archive parts live in [environment/linux](../environment/linux). The installer joins the parts and verifies the archive checksum. To inspect the archive, run `cat environment/linux/software/*.part | tar -tzf -`.
+
+Maintainers can regenerate `emma-linux-x86_64.tar.gz` with [build_runtime_software.py](../tools/build_runtime_software.py), then write the release parts to an empty `environment/linux/software/` directory with `split -b 8388606 -d --additional-suffix=.part emma-linux-x86_64.tar.gz environment/linux/software/part-`. The installer also accepts the complete archive via `--software`.

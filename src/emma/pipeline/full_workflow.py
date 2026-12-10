@@ -10,7 +10,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from emma.optimization.recipes import FULL_RECIPE_ID
+from emma.optimization.paper_recipe import FULL_RECIPE_ID
 from emma.pipeline.candidate_case import (
     CandidateCaseError,
     plan_candidate_case,
@@ -91,7 +91,6 @@ def prepare_and_run_map(
     run_id: str,
     gpu: int,
     recipe_id: str = FULL_RECIPE_ID,
-    review: bool = True,
 ) -> None:
     """Prepare inputs and execute or authenticate the map graph."""
 
@@ -104,7 +103,7 @@ def prepare_and_run_map(
         verify_prepared_candidate_case(plan)
         _verified_skip("prepare", plan.preprocess_manifest)
     else:
-        manifest = run_target_preprocess(plan, gpu=gpu, review=review)
+        manifest = run_target_preprocess(plan, gpu=gpu)
         print(f"[EMMA-RUN] stage=prepare status=ok manifest={manifest}", flush=True)
 
     if _safe_existing_directory(plan.map_root, label="map root"):
@@ -149,23 +148,14 @@ def _validate_request(
             ) from error
 
 
-def edit_avatar(*, case_key: str, run_id: str, gpu: int, review: bool = True) -> Path:
+def edit_avatar(*, case_key: str, run_id: str, gpu: int) -> Path:
     """Fit the target, build the editability maps and save the optimized avatar."""
-    prepare_and_run_map(case_key=case_key, run_id=run_id, gpu=gpu, review=review)
-
-    warmup = run_native_optimization(
-        case_key=case_key,
-        run_id=run_id,
-        gpu=gpu,
-        through="warmup",
-    )
-    print(f"[EMMA-RUN] stage=optimize-warmup status=ok receipt={warmup}", flush=True)
+    prepare_and_run_map(case_key=case_key, run_id=run_id, gpu=gpu)
 
     optimization_manifest = run_native_optimization(
         case_key=case_key,
         run_id=run_id,
         gpu=gpu,
-        through="final",
     )
     print(
         "[EMMA-RUN] stage=optimize-final status=ok "

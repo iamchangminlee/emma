@@ -29,7 +29,7 @@ from emma.optimization.process import (
     sha256,
     stage_is_current,
 )
-from emma.optimization.recipes import FULL_RECIPE_ID, execution_cache_run_id
+from emma.optimization.paper_recipe import FULL_RECIPE_ID, execution_cache_run_id
 from emma.runtime.profile import fingerprint
 
 
@@ -39,17 +39,10 @@ class NativeEvaluationError(RuntimeError):
 
 def _seed_bindings(case: EvaluationCase) -> dict[str, str]:
     seed = int(case.optimization.recipe.random_seed)
-    bindings = {
+    return {
         "EMMS_RANDOM_SEED": str(seed),
         "PYTHONHASHSEED": str(seed),
     }
-    if case.optimization.recipe.recipe_id.startswith("emms_dev_"):
-        from emma.development.experiment import experiment_environment_bindings
-
-        bindings.update(
-            experiment_environment_bindings(case.optimization.recipe.recipe_id)
-        )
-    return bindings
 
 
 def _append_recipe_argument(command: list[str | Path], recipe_id: str) -> None:

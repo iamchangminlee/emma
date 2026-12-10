@@ -75,7 +75,6 @@ def main(argv=None):
     p.add_argument("--run-id", help="name to create or resume (default: result, demo name, or avatar folder and texture hint)")
     p.add_argument("--output", type=Path, help="new avatar and MP4 directory (default: work/avatars/<run-id>)")
     p.add_argument("--gpu", default=0, type=int)
-    p.add_argument("--review", action="store_true", help="also save preprocessing review panels for a new run")
     paths = p.add_argument_group("explicit paths")
     paths.add_argument("--scene", type=Path, help="self-contained tracked GA sequence")
     paths.add_argument("--front-camera", type=Path, help="calibration JSON for the target view")
@@ -124,7 +123,7 @@ def main(argv=None):
         validate_view(args.scene, args.target, args.front_camera)
         animation = animation_scene(args.avatar, args.scene, args.target, args.animation)
         prepare(case, args.run_id, args.assets, args.checkpoint, args.target, scene=args.scene, front_camera=args.front_camera)
-        manifest = edit_avatar(case_key=case, run_id=args.run_id, gpu=args.gpu, review=args.review)
+        manifest = edit_avatar(case_key=case, run_id=args.run_id, gpu=args.gpu)
         print("Optimized checkpoint:", json.loads(manifest.read_text())["artifacts"]["final_checkpoint"]["path"], flush=True)
         command = ["--case", case, "--run-id", args.run_id, "--output", str(output), "--gpu", str(args.gpu)]
         if animation is not None:

@@ -18,7 +18,7 @@ from emma.evaluation.provenance import (
     model_loader_provenance,
 )
 from emma.evaluation.protocol import EvaluationCase, load_evaluation_case
-from emma.optimization.recipes import FULL_RECIPE_ID, execution_cache_run_id
+from emma.optimization.paper_recipe import FULL_RECIPE_ID, execution_cache_run_id
 from emma.evaluation.render import _apply_neutral_motion, artifact
 from emma.paths import EMMS_CACHE_ROOT
 from emma.runtime.profile import fingerprint

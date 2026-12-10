@@ -126,6 +126,19 @@ def obtain(record, cache, offline):
                 raise ValueError(f"failed to acquire {name} from {record['url']}: {error}") from error
 
 
+def assemble_software(source, destination):
+    if not source.is_dir():
+        return source
+    parts = sorted(source.glob("*.part"))
+    if not parts:
+        raise ValueError(f"no release archive parts in {source}")
+    with destination.open("xb") as output:
+        for part in parts:
+            with part.open("rb") as stream:
+                shutil.copyfileobj(stream, output)
+    return destination
+
+
 def extract_software(archive, root, expected):
     if digest(archive) != expected:
         raise ValueError(f"wrong release archive: {archive}")
@@ -282,7 +295,7 @@ def main():
     parser.add_argument("--prefix", required=True, type=Path, help="new installation directory")
     parser.add_argument("--cache", type=Path, help="verified package download cache")
     parser.add_argument("--conda", default=os.environ.get("CONDA_EXE") or shutil.which("conda"))
-    parser.add_argument("--software", type=Path, default=LOCKS / "emma-linux-x86_64.tar.gz", help="pinned native code archive included in the checkout")
+    parser.add_argument("--software", type=Path, default=LOCKS / "software", help="directory of release parts or the corresponding .tar.gz archive")
     parser.add_argument("--models", type=Path, help="model inputs arranged as in docs/install.md")
     parser.add_argument("--offline", action="store_true", help="use only already cached package downloads")
     parser.add_argument("--plan", action="store_true", help="show package and model requirements without installing")
@@ -315,9 +328,10 @@ def main():
         parser.error("choose an empty prefix or an existing EMMA installation")
     state.mkdir(parents=True, exist_ok=True)
     try:
-        with (state / "lock").open("a") as handle:
+        with (state / "lock").open("a") as handle, TemporaryDirectory(dir=state) as scratch:
             fcntl.flock(handle, fcntl.LOCK_EX)
-            if not (state / "ready").exists() and digest(args.software) != assets["software_sha256"]:
+            archive = assemble_software(args.software, Path(scratch) / "emma-linux-x86_64.tar.gz")
+            if digest(archive) != assets["software_sha256"]:
                 raise ValueError("software archive SHA-256 differs from this release")
             missing = [item["source"] for item in assets["models"] if not model_input(args.models, item["source"]).is_file()]
             if missing:
@@ -326,7 +340,7 @@ def main():
             for name in PROFILES:
                 install_profile(name, args, state)
             install_ga_opencv(args)
-            extract_software(args.software, args.prefix, assets["software_sha256"])
+            extract_software(archive, args.prefix, assets["software_sha256"])
             install_models(args.prefix, args.models, assets["models"])
             build_simple_knn(args.prefix, assets["models"], state)
             alias = args.prefix / "runtime/envs/emms/bin/python"

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -10,15 +9,12 @@ import shutil
 import shlex
 from typing import Any, Callable, Mapping, Sequence
 
-from emma.pipeline import native_optimization_inventory
 from emma.pipeline.native_optimization_inventory import (
     FIRST_SURFACE_IMPLEMENTATION_MODULES,
     ROUTECORE_IMPLEMENTATION_FILES,
     native_preblend,
     native_parent_selector,
     native_child_birth,
-    native_no_adaptive_subdivision,
-    native_no_editability_maps,
     native_hair_normal_snap,
     native_hair_routes,
     native_route_controls,
@@ -33,20 +29,14 @@ from emma.pipeline.native_optimization_inventory import (
     native_topology_lineage,
 )
 from emma.optimization import commands as optimization_commands
-from emma.optimization import environment as optimization_environment
+from emma.optimization.environment import build_optimization_environment
 from emma.optimization.context import (
     OptimizationContext,
     OptimizationContextError,
     load_optimization_context,
 )
-from emma.optimization.recipes import (
-    ExecutionRecipeError,
-    FULL_RECIPE_ID,
-    resolve_execution_recipe,
-)
 from emma.optimization.process import (
     OptimizationProcessError,
-    build_environment,
     publish_stage_receipt,
     run_command,
     stage_is_current,
@@ -57,19 +47,6 @@ from emma.runtime.profile import fingerprint
 
 class NativeOptimizationError(RuntimeError):
     """Raised when the native Full V11 graph cannot continue safely."""
-
-
-def build_optimization_environment(
-    context: OptimizationContext, *, run_id: str, gpu: int
-) -> dict[str, str]:
-    """Compatibility seam over the single environment-binding owner."""
-
-    return optimization_environment.build_optimization_environment(
-        context,
-        run_id=run_id,
-        gpu=gpu,
-        _environment_builder=build_environment,
-    )
 
 
 def _write_exclusive(path: Path, payload: bytes, mode: int = 0o444) -> None:
@@ -152,8 +129,6 @@ def _stage_fingerprint(
     if stage_id in {
         "v11-parent-selection",
         "v11-child-birth",
-        "no-adaptive-subdivision",
-        "source-mesh-retained",
         "v11-joint-routes",
         "v11-joint",
         "v11-sh0",
@@ -247,102 +222,6 @@ def _copy_coverage(context: OptimizationContext) -> Mapping[str, Any]:
     }
 
 
-def _paired_warmup_manifest(context: OptimizationContext) -> Path:
-    return context.paths.provenance_dir / "paired_full_warmup.json"
-
-
-def _copy_paired_full_warmup(
-    context: OptimizationContext,
-    paired: OptimizationContext,
-) -> Mapping[str, Any]:
-    """Copy the paired Full warmup without rerunning stochastic training."""
-
-    source = paired.paths.warmup_checkpoint
-    destination = context.paths.warmup_checkpoint
-    destination.parent.mkdir(parents=True, exist_ok=False)
-    with source.open("rb") as input_stream, destination.open("xb") as output_stream:
-        shutil.copyfileobj(input_stream, output_stream, length=4 * 1024 * 1024)
-        output_stream.flush()
-        os.fsync(output_stream.fileno())
-    source_sha = sha256(source)
-    if sha256(destination) != source_sha:
-        raise NativeOptimizationError(
-            "paired no-adaptive warmup copy is not byte-identical"
-        )
-    document = {
-        "schema_version": 1,
-        "kind": "emms.paired-full-warmup",
-        "operation": "byte_copy",
-        "only_downstream_change": "adaptive_subdivision_disabled",
-        "source_recipe_id": paired.recipe.recipe_id,
-        "source_checkpoint": str(source),
-        "source_checkpoint_sha256": source_sha,
-        "source_warmup_receipt": str(paired.paths.warmup_receipt),
-        "source_warmup_receipt_sha256": sha256(paired.paths.warmup_receipt),
-        "destination_recipe_id": context.recipe.recipe_id,
-        "destination_checkpoint": str(destination),
-        "destination_checkpoint_sha256": source_sha,
-    }
-    _write_exclusive(
-        _paired_warmup_manifest(context),
-        (json.dumps(document, sort_keys=True, indent=2) + "\n").encode("utf-8"),
-    )
-    return {
-        "operation": "paired-full-warmup-byte-copy",
-        "source": str(source),
-        "destination": str(destination),
-        "sha256": source_sha,
-    }
-
-
-def _build_pass_through_topology(
-    context: OptimizationContext,
-) -> Mapping[str, Any]:
-    contract_fields = (
-        {
-            "paired_full_warmup": True,
-            "adaptive_subdivision": False,
-        }
-        if context.recipe.target_mesh_refinement_enabled
-        else {
-            "source_supporting_mesh_retained": True,
-            "target_shape_static_adoption": False,
-            "target_surface_replacement": False,
-        }
-    )
-    return native_no_adaptive_subdivision.build_pass_through_topology(
-        warmup_checkpoint=context.paths.warmup_checkpoint,
-        warmup_root_lineage=(
-            context.paths.warmup_routes / "route_root_parent_indices.npy"
-        ),
-        checkpoint=context.paths.birth_checkpoint,
-        summary=context.paths.birth_summary,
-        selected_parents=context.paths.birth_parents,
-        parent_lineage=context.paths.birth_parent_lineage,
-        root_lineage=context.paths.birth_root_lineage,
-        lineage_slot=context.paths.birth_lineage_slot,
-        topology_manifest=context.paths.birth_topology_manifest,
-        contract_fields=contract_fields,
-    )
-
-
-def _no_editability_route_dir(context: OptimizationContext) -> Path:
-    return context.paths.provenance_dir / "no_editability_maps_routes_v1"
-
-
-def _use_no_editability_route_view(
-    context: OptimizationContext,
-) -> tuple[OptimizationContext, Path]:
-    """Return a context bound to its isolated route view and canonical source."""
-
-    canonical = context.inputs.route_dir
-    effective = _no_editability_route_dir(context)
-    return (
-        replace(context, inputs=replace(context.inputs, route_dir=effective)),
-        canonical,
-    )
-
-
 def _build_route_controls(context: OptimizationContext) -> Mapping[str, Any]:
     summary = native_route_controls.build_route_controls(
         route_dir=context.inputs.route_dir,
@@ -371,11 +250,6 @@ def _require_warmup_receipt(context: OptimizationContext) -> Path:
         claimed = document.pop("receipt_payload_sha256")
     except (KeyError, OSError, json.JSONDecodeError) as error:
         raise NativeOptimizationError("invalid warm-up stage receipt") from error
-    expected_stage = (
-        "warmup"
-        if context.recipe.adaptive_subdivision_enabled
-        else "paired-full-warmup"
-    )
     outputs = document.get("outputs", [])
     checkpoint_records = [
         record
@@ -385,7 +259,7 @@ def _require_warmup_receipt(context: OptimizationContext) -> Path:
     if (
         claimed != fingerprint(document)
         or document.get("kind") != "emms.native-optimization-stage-receipt"
-        or document.get("stage_id") != expected_stage
+        or document.get("stage_id") != "warmup"
         or document.get("legacy_paths_opened") != 0
         or document.get("network_fallback") is not False
         or len(checkpoint_records) != 1
@@ -502,39 +376,11 @@ def _initialize(context: OptimizationContext) -> None:
 
 
 def _run_warmup_pipeline(
-    context: OptimizationContext,
-    *,
-    case_key: str,
-    run_id: str,
-    environment: Mapping[str, str],
-    canonical_route_dir: Path | None,
-) -> Path:
-    """Run the fixed pre-warmup graph and return its terminal receipt."""
+    context: OptimizationContext, environment: Mapping[str, str]
+) -> None:
+    """Apply the editability maps and optimize the initial Gaussian state."""
 
     paths = context.paths
-    if canonical_route_dir is not None:
-        route_outputs = native_no_editability_maps.route_view_outputs(
-            canonical_route_dir, context.inputs.route_dir
-        )
-        route_dependencies = tuple(
-            sorted(canonical_route_dir.iterdir(), key=lambda path: path.name)
-        )
-        _run_stage(
-            context,
-            stage_id="no-editability-route-view",
-            outputs=route_outputs,
-            commands=[],
-            environment=environment,
-            action=lambda: native_no_editability_maps.materialize_route_view(
-                source_dir=canonical_route_dir,
-                output_dir=context.inputs.route_dir,
-            ),
-            dependencies=route_dependencies,
-            implementation_files=[
-                Path(native_no_editability_maps.__file__).resolve()
-            ],
-        )
-
     controls_outputs = [
         paths.controls_dir / "summary.json",
         paths.controls_dir / "outputs.env",
@@ -617,154 +463,77 @@ def _run_warmup_pipeline(
     warmup_environment["GSEDIT_ROUTE_LINEAGE_MANIFEST"] = str(
         paths.warmup_routes / "route_lineage_manifest.json"
     )
-    if context.recipe.adaptive_subdivision_enabled:
-        warmup_stage = native_routecore_stages.warmup_stage(context)
-        _run_stage(
-            context,
-            stage_id="warmup",
-            outputs=[
-                paths.warmup_checkpoint,
-                paths.warmup_model / "routecore_recipe.json",
-                paths.warmup_model / "cfg_args",
-            ],
-            commands=[
-                native_routecore_process.process_command(warmup_stage.command)
-            ],
-            environment=warmup_environment,
-            action=lambda: native_routecore_artifacts.publish_routecore_recipe(
-                warmup_stage
-            ),
-            implementation_files=ROUTECORE_IMPLEMENTATION_FILES,
-            timeout=10800,
-        )
-        return paths.stage_receipts / "warmup.json"
-
-    try:
-        paired = load_optimization_context(
-            case_key=case_key,
-            run_id=run_id,
-            recipe=resolve_execution_recipe(FULL_RECIPE_ID),
-        )
-    except (ExecutionRecipeError, OptimizationContextError) as error:
-        raise NativeOptimizationError(
-            "no_adaptive_subdivision requires the paired Full case with "
-            "the same run id"
-        ) from error
-    _require_warmup_receipt(paired)
+    warmup_stage = native_routecore_stages.warmup_stage(context)
     _run_stage(
         context,
-        stage_id="paired-full-warmup",
+        stage_id="warmup",
         outputs=[
             paths.warmup_checkpoint,
-            _paired_warmup_manifest(context),
+            paths.warmup_model / "routecore_recipe.json",
+            paths.warmup_model / "cfg_args",
         ],
-        commands=[],
+        commands=[
+            native_routecore_process.process_command(warmup_stage.command)
+        ],
         environment=warmup_environment,
-        action=lambda: _copy_paired_full_warmup(context, paired),
-        dependencies=[
-            paired.paths.warmup_checkpoint,
-            paired.paths.warmup_receipt,
-            paired.paths.stage_receipts / "warmup.json",
-        ],
-        implementation_files=[Path(__file__).resolve()],
+        action=lambda: native_routecore_artifacts.publish_routecore_recipe(
+            warmup_stage
+        ),
+        implementation_files=ROUTECORE_IMPLEMENTATION_FILES,
+        timeout=10800,
     )
-    return paths.stage_receipts / "paired-full-warmup.json"
 
 
 def _run_topology_pipeline(
-    context: OptimizationContext,
-    *,
-    through: str,
-    environment: Mapping[str, str],
-) -> Path | None:
-    """Materialize the selected topology and its joint-route view."""
+    context: OptimizationContext, environment: Mapping[str, str]
+) -> None:
+    """Subdivide Gaussians in under-covered regions and build the joint routes."""
 
     paths = context.paths
-    topology_birth_enabled = (
-        context.recipe.adaptive_subdivision_enabled
-        and context.recipe.target_mesh_refinement_enabled
+    _run_stage(
+        context,
+        stage_id="v11-parent-selection",
+        outputs=[
+            paths.selector_summary,
+            paths.selector_parents,
+            paths.selector_metrics,
+        ],
+        commands=[optimization_commands.select_parents(context)],
+        environment=environment,
+        implementation_files=[
+            Path(native_parent_selector.__file__).resolve(),
+            Path(native_scale_routes.__file__).resolve(),
+        ],
+        timeout=10800,
     )
-    if topology_birth_enabled:
-        _run_stage(
-            context,
-            stage_id="v11-parent-selection",
-            outputs=[
-                paths.selector_summary,
-                paths.selector_parents,
-                paths.selector_metrics,
-            ],
-            commands=[optimization_commands.select_parents(context)],
-            environment=environment,
-            implementation_files=[
-                Path(native_parent_selector.__file__).resolve(),
-                Path(native_scale_routes.__file__).resolve(),
-            ],
-            timeout=10800,
-        )
-        if through == "selector":
-            return paths.stage_receipts / "v11-parent-selection.json"
-
-        _run_stage(
-            context,
-            stage_id="v11-child-birth",
-            outputs=[
-                paths.birth_checkpoint,
-                paths.birth_summary,
-                paths.birth_parents,
-                paths.birth_metrics,
-                paths.birth_route_parents,
-                paths.birth_route_slots,
-                paths.birth_child_counts,
-                paths.birth_family_offsets,
-                paths.birth_family_indices,
-                paths.birth_parent_lineage,
-                paths.birth_root_lineage,
-                paths.birth_lineage_slot,
-                paths.birth_topology_manifest,
-            ],
-            commands=[optimization_commands.birth_variable_children(context)],
-            environment=environment,
-            implementation_files=[
-                Path(native_child_birth.__file__).resolve(),
-                Path(native_surface_subdivision.__file__).resolve(),
-                Path(native_parent_selector.__file__).resolve(),
-                Path(native_scale_routes.__file__).resolve(),
-            ],
-            timeout=10800,
-        )
-    else:
-        pass_through_stage = (
-            "no-adaptive-subdivision"
-            if context.recipe.target_mesh_refinement_enabled
-            else "source-mesh-retained"
-        )
-        _run_stage(
-            context,
-            stage_id=pass_through_stage,
-            outputs=[
-                paths.birth_checkpoint,
-                paths.birth_summary,
-                paths.birth_parents,
-                paths.birth_parent_lineage,
-                paths.birth_root_lineage,
-                paths.birth_lineage_slot,
-                paths.birth_topology_manifest,
-            ],
-            commands=[],
-            environment=environment,
-            action=lambda: _build_pass_through_topology(context),
-            dependencies=[
-                paths.warmup_checkpoint,
-                paths.warmup_receipt,
-                paths.warmup_routes / "route_root_parent_indices.npy",
-            ],
-            implementation_files=[
-                Path(native_no_adaptive_subdivision.__file__).resolve(),
-                Path(native_topology_lineage.__file__).resolve(),
-            ],
-        )
-        if through == "selector":
-            return paths.stage_receipts / f"{pass_through_stage}.json"
+    _run_stage(
+        context,
+        stage_id="v11-child-birth",
+        outputs=[
+            paths.birth_checkpoint,
+            paths.birth_summary,
+            paths.birth_parents,
+            paths.birth_metrics,
+            paths.birth_route_parents,
+            paths.birth_route_slots,
+            paths.birth_child_counts,
+            paths.birth_family_offsets,
+            paths.birth_family_indices,
+            paths.birth_parent_lineage,
+            paths.birth_root_lineage,
+            paths.birth_lineage_slot,
+            paths.birth_topology_manifest,
+        ],
+        commands=[optimization_commands.birth_variable_children(context)],
+        environment=environment,
+        implementation_files=[
+            Path(native_child_birth.__file__).resolve(),
+            Path(native_surface_subdivision.__file__).resolve(),
+            Path(native_parent_selector.__file__).resolve(),
+            Path(native_scale_routes.__file__).resolve(),
+        ],
+        timeout=10800,
+    )
     _run_stage(
         context,
         stage_id="v11-joint-routes",
@@ -778,17 +547,12 @@ def _run_topology_pipeline(
         environment=environment,
         implementation_files=[Path(native_route_materializer.__file__).resolve()],
     )
-    if through == "birth":
-        return paths.stage_receipts / "v11-joint-routes.json"
-    return None
 
 
 def _run_joint_and_sh0_pipeline(
     context: OptimizationContext,
-    *,
-    through: str,
     environment: Mapping[str, str],
-) -> tuple[Path | None, Mapping[str, str] | None]:
+) -> dict[str, str]:
     """Run joint optimization and SH0 finishing for the selected topology."""
 
     paths = context.paths
@@ -818,8 +582,6 @@ def _run_joint_and_sh0_pipeline(
         implementation_files=ROUTECORE_IMPLEMENTATION_FILES,
         timeout=10800,
     )
-    if through == "joint":
-        return paths.stage_receipts / "v11-joint.json", None
 
     downstream_environment = dict(joint_environment)
     downstream_environment["GSEDIT_ROUTE_DIR"] = str(paths.joint_routes)
@@ -843,9 +605,7 @@ def _run_joint_and_sh0_pipeline(
         ],
         timeout=10800,
     )
-    if through == "sh0":
-        return paths.stage_receipts / "v11-sh0.json", None
-    return None, downstream_environment
+    return downstream_environment
 
 
 def _run_hair_and_final_pipeline(
@@ -853,7 +613,6 @@ def _run_hair_and_final_pipeline(
     *,
     case_key: str,
     run_id: str,
-    through: str,
     downstream_environment: Mapping[str, str],
 ) -> Path:
     """Run optional hair refinement and publish the final optimization manifest."""
@@ -946,8 +705,6 @@ def _run_hair_and_final_pipeline(
         first_surface_source_tag = f"{paths.pipeline_tag}_sh0"
         first_surface_source_iteration = context.recipe.sh0_checkpoint_iteration
         hair_receipt = paths.stage_receipts / "v11-hair-routes.json"
-    if through == "hair":
-        return hair_receipt
 
     _run_stage(
         context,
@@ -998,77 +755,30 @@ def _run_hair_and_final_pipeline(
 
 
 def run_native_optimization(
-    *,
-    case_key: str,
-    run_id: str,
-    gpu: int = 0,
-    through: str = "warmup",
-    recipe_id: str = FULL_RECIPE_ID,
+    *, case_key: str, run_id: str, gpu: int = 0
 ) -> Path:
-    """Run the native optimizer through a named verified stage.
+    """Optimize an avatar with the paper settings and return its final manifest."""
 
-    The first executable milestone intentionally stops at ``warmup``. Later
-    stages are added to the same typed graph only after this common branch is
-    authenticated, so a downstream failure cannot invalidate completed work.
-    """
-
-    if through not in {"warmup", "selector", "birth", "joint", "sh0", "hair", "final"}:
-        raise NativeOptimizationError(
-            "native optimization --through must be warmup, selector, birth, joint, "
-            "sh0, hair, or final"
-        )
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
         raise NativeOptimizationError("gpu must be a non-negative integer")
     try:
-        recipe = resolve_execution_recipe(recipe_id)
-        context = load_optimization_context(
-            case_key=case_key, run_id=run_id, recipe=recipe
-        )
-    except (ExecutionRecipeError, OptimizationContextError) as error:
+        context = load_optimization_context(case_key=case_key, run_id=run_id)
+    except OptimizationContextError as error:
         raise NativeOptimizationError(str(error)) from error
-    canonical_route_dir: Path | None = None
-    if not context.recipe.editability_maps_enabled:
-        context, canonical_route_dir = _use_no_editability_route_view(context)
+
     _initialize(context)
     environment = build_optimization_environment(context, run_id=run_id, gpu=gpu)
-    warmup_receipt = _run_warmup_pipeline(
-        context,
-        case_key=case_key,
-        run_id=run_id,
-        environment=environment,
-        canonical_route_dir=canonical_route_dir,
-    )
-    if through == "warmup":
-        return warmup_receipt
-
+    _run_warmup_pipeline(context, environment)
     _require_warmup_receipt(context)
-    receipt = _run_topology_pipeline(
-        context, through=through, environment=environment
-    )
-    if receipt is not None:
-        return receipt
-
-    receipt, downstream_environment = _run_joint_and_sh0_pipeline(
-        context, through=through, environment=environment
-    )
-    if receipt is not None:
-        return receipt
-    if downstream_environment is None:
-        raise NativeOptimizationError(
-            "joint/SH0 pipeline did not provide its downstream environment"
-        )
-
+    _run_topology_pipeline(context, environment)
+    downstream_environment = _run_joint_and_sh0_pipeline(context, environment)
     return _run_hair_and_final_pipeline(
-        context,
-        case_key=case_key,
-        run_id=run_id,
-        through=through,
+        context, case_key=case_key, run_id=run_id,
         downstream_environment=downstream_environment,
     )
 
 
 __all__ = [
     "NativeOptimizationError",
-    "build_optimization_environment",
     "run_native_optimization",
 ]

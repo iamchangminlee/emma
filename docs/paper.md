@@ -2,7 +2,7 @@
 
 Run these commands from the root of the checkout after [installing EMMA](install.md). Three exceptional benchmark cases used local [landmark alignment records](../configs/preprocessing/README.md). The example uses licensed NeRSemble data and the tracked GA sequences.
 
-For a single stylization and MP4, start with [the input avatar](../README.md#2-build-the-input-avatar). The paper protocol also saves preprocessing review panels and evaluates held-out motion and views.
+For a single stylization and MP4, start with [the input avatar](../README.md#2-build-the-input-avatar). The paper protocol evaluates the released method on held-out motion and views.
 
 ## Train and evaluate from scratch
 
@@ -73,7 +73,7 @@ For a single stylization and MP4, start with [the input avatar](../README.md#2-b
 
    Fresh VHAP fits can produce different tracking parameters even with the same checkpoint, camera and PNG. For exact comparisons of rendering or video export, reuse the same saved avatar. Keep the preprocessing outputs with the run if you need to resume it.
 
-The code was staged from the Full-v11 reference tag `emms-v228-final-cleanup` (commit `e9c260eec3d463157f75753aefe9308dbf1bcf9a`). The public entry points register user inputs and preserve the paper recipe fingerprint. Each paper ablation can be run with `python emma.py ablation --help`.
+The release uses the [paper's full-method settings](../src/emma/optimization/paper_recipe.py) for the demos and the evaluation workflow.
 
 The [evaluation protocol](../configs/protocols/emms_paper_evaluation_v1.json) fixes 14 identities, eight styles and two variants. After the 224 evaluations have completed under one batch ID, aggregate image metrics and coverage by their sample counts and GCD by case:
 

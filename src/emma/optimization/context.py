@@ -164,15 +164,7 @@ class OptimizationPaths:
             warmup_checkpoint=warmup_model / "checkpoints" / "chkpnt_mv_anim_gs_conf_000200.pth",
             selector_dir=selector_dir,
             selector_summary=selector_dir / "summary.json",
-            warmup_receipt=(
-                root
-                / "_stage_receipts"
-                / (
-                    "warmup.json"
-                    if recipe.adaptive_subdivision_enabled
-                    else "paired-full-warmup.json"
-                )
-            ),
+            warmup_receipt=root / "_stage_receipts" / "warmup.json",
             selector_parents=selector_dir / "selected_parent_indices.npy",
             selector_metrics=selector_dir / "contributor_metrics.npz",
             birth_dir=birth_dir,

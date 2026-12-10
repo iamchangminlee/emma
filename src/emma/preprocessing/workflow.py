@@ -314,7 +314,7 @@ def _generated_records(context: TargetPreprocessContext) -> list[dict[str, Any]]
     return records
 
 
-def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> list[Path]:
+def _run_graph(context: TargetPreprocessContext, *, gpu: int) -> list[Path]:
     paths = context.paths
     steps = paths.final_steps
     environment = build_environment(
@@ -559,14 +559,6 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
         use_front_reference=False,
     ), (steps[9] / "mesh_render_contact_sheet.png",))
     _numbered_views(steps[9])
-    if review:
-        command("29-invariance-review", commands.inward_review(context), (
-            steps[10] / "summary.json",
-            steps[10] / "multiview_base_vs_inward32.png",
-        ))
-        command("30-pipeline-review", commands.pipeline_review(context), (
-            steps[10] / "step_by_step_overview.png",
-        ))
     adopted = paths.final_texture / "adopted_target.env"
     action("31-adopted-handoff", (adopted,), lambda: _write_text(
         adopted, _adopted_environment(context)
@@ -574,7 +566,7 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int, review: bool) -> l
     return receipts
 
 
-def run_target_preprocess(plan: CandidateCasePlan, *, gpu: int = 0, review: bool = True) -> Path:
+def run_target_preprocess(plan: CandidateCasePlan, *, gpu: int = 0) -> Path:
     """Execute or resume the exact target-to-handoff graph for one case."""
 
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
@@ -606,7 +598,7 @@ def run_target_preprocess(plan: CandidateCasePlan, *, gpu: int = 0, review: bool
             f"detached input verification failed: {input_integrity['errors']}"
         )
 
-    receipts = _run_graph(context, gpu=gpu, review=review)
+    receipts = _run_graph(context, gpu=gpu)
     generated = _generated_records(context)
     payload = plan.to_dict()
     payload.update(
@@ -623,7 +615,7 @@ def run_target_preprocess(plan: CandidateCasePlan, *, gpu: int = 0, review: bool
             },
             "input_integrity": input_integrity,
             "generated_records": generated,
-            "review_panels": review,
+            "review_panels": False,
             "stage_receipts": [_artifact(path) for path in receipts],
             "preprocess_assets": {
                 "root": str(context.assets.root),

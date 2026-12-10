@@ -4,7 +4,7 @@ The EMMA authors release their own contributions, including their changes to the
 
 ## Code distributed with EMMA
 
-The source checkout includes the EMMA implementation and `environment/linux/emma-linux-x86_64.tar.gz`. Inside that archive, `staging/dependencies/` contains application code, and the Python packages live under `runtime/envs/*/lib/python3.10/site-packages/`. Preserve the notices in both trees, including those in `*.dist-info/`, when repackaging. The following attributions apply to source and compiled extensions.
+The source checkout includes the EMMA implementation and the Linux archive parts under `environment/linux/software/`. The installer joins the parts into `emma-linux-x86_64.tar.gz`. Inside that archive, `staging/dependencies/` contains application code, and the Python packages live under `runtime/envs/*/lib/python3.10/site-packages/`. Preserve the notices in both trees, including those in `*.dist-info/`, when repackaging. The following attributions apply to source and compiled extensions.
 
 | Covered material | Terms and obligations when sharing |
 | --- | --- |

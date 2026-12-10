@@ -234,4 +234,20 @@ class FullV11Recipe:
 
 FULL_V11_RECIPE = FullV11Recipe()
 
-__all__ = ["FULL_V11_RECIPE", "FullV11Recipe"]
+
+FULL_RECIPE_ID = FULL_V11_RECIPE.recipe_id
+
+
+class ExecutionRecipeError(RuntimeError):
+    """Raised when a run requests a configuration other than the paper settings."""
+
+
+def resolve_execution_recipe(recipe_id: str = FULL_RECIPE_ID) -> FullV11Recipe:
+    if recipe_id != FULL_RECIPE_ID:
+        raise ExecutionRecipeError(f"unsupported executable recipe: {recipe_id!r}")
+    return FULL_V11_RECIPE
+
+
+def execution_cache_run_id(run_id: str, recipe_id: str) -> str:
+    resolve_execution_recipe(recipe_id)
+    return run_id

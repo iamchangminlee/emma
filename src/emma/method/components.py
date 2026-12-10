@@ -43,7 +43,7 @@ _COMPONENTS = (
             "preblend_transport_floor",
             "preblend_src_pres_max",
         ),
-        change_guide="Follow the fitted target mesh into preblend and compare source_mesh_retained.",
+        change_guide="Follow the fitted target mesh into preblend.",
     ),
     MethodComponent(
         component_id="editability_maps",
@@ -72,7 +72,7 @@ _COMPONENTS = (
             "apply_per_gaussian_route_gradients",
         ),
         recipe_fields=(),
-        change_guide="Inspect the gates before the optimizer step or try no_gradient_modulation.",
+        change_guide="Inspect the gates before the optimizer step.",
     ),
     MethodComponent(
         component_id="adaptive_subdivision",

@@ -34,7 +34,7 @@ from emma.pipeline.native_map_commands import (
     remaining_map_commands,
 )
 from emma.runtime.profile import fingerprint
-from emma.optimization.recipes import execution_cache_run_id
+from emma.optimization.paper_recipe import execution_cache_run_id
 from emma.runtime.seeded_python import seeded_argv
 from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME, scientific_pythonpath
 

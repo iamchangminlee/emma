@@ -33,7 +33,7 @@ from emma.evaluation.provenance import (
     model_loader_provenance,
 )
 from emma.evaluation.protocol import EXACT_MOTION_FIELDS, EvaluationCase, load_evaluation_case
-from emma.optimization.recipes import FULL_RECIPE_ID
+from emma.optimization.paper_recipe import FULL_RECIPE_ID
 from emma.optimization.process import sha256
 from emma.runtime.profile import fingerprint
 

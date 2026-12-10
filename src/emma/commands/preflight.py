@@ -9,7 +9,7 @@ import sys
 from typing import Any
 
 from emma.config.paths import StoragePaths
-from emma.optimization.recipes import resolve_execution_recipe
+from emma.optimization.paper_recipe import resolve_execution_recipe
 from emma.paths import EMMS_FINAL_PREFIX
 from emma.pipeline.candidate_case import CandidateCaseError, plan_candidate_case
 from emma.preprocessing.landmark_alignment import (

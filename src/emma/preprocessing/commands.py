@@ -788,69 +788,6 @@ def final_consensus(context: TargetPreprocessContext) -> list[str | Path]:
     )
 
 
-def inward_review(context: TargetPreprocessContext) -> list[str | Path]:
-    steps = context.paths.final_steps
-    case = context.plan.case
-    return module(
-        "emma.preprocessing.tools.make_inward32_sample_review",
-        "--sample-label",
-        f"{case.identity}/{case.style}/{case.variant} official final texture",
-        "--base-texture",
-        steps[2] / "ga_front_refit_texture.png",
-        "--final-texture",
-        steps[8] / "consensus_blended_texture.png",
-        "--original-clean-mask",
-        steps[4] / "clean_front_region_mask.png",
-        "--core-protect-mask",
-        steps[5] / "core_clean_front_protect_mask.png",
-        "--released-band-mask",
-        steps[5] / "released_clean_boundary_band.png",
-        "--uv-masks",
-        context.assets.uv_masks,
-        "--mask-review",
-        steps[5] / "inward_release_mask_review.png",
-        "--checker-sheet",
-        steps[6] / "overlay_input_views" / "checker_mask_input_contact_sheet.png",
-        "--flux-compare",
-        steps[7] / "before_after_contact.png",
-        "--base-render-dir",
-        steps[3] / "actual_mesh",
-        "--final-render-dir",
-        steps[9],
-        "--output-dir",
-        steps[10],
-    )
-
-
-def pipeline_review(context: TargetPreprocessContext) -> list[str | Path]:
-    steps = context.paths.final_steps
-    case = context.plan.case
-    pairs: tuple[tuple[str, str, Path], ...] = (
-        ("00", "fresh aligned frontal target", steps[0] / "00000_00.png"),
-        ("01", "dense single-front UV projection", steps[1] / "uv_consensus_review_panel.png"),
-        ("02", "dense coverage and inward feather", steps[1] / "dense_front_coverage_overlay.png"),
-        ("03", "no-semantic front refit i100", steps[2] / "front_refit_compare.png"),
-        ("04", "base actual-texture 17-view", steps[3] / "actual_mesh" / "mesh_render_contact_sheet.png"),
-        ("05", "solid clean frontal region", steps[4] / "clean_front_region_uv_review.png"),
-        ("06", "inward32; clean ears/eyeballs locked", steps[5] / "inward_release_mask_review.png"),
-        ("07", "checker input, semantic protector off", steps[6] / "overlay_input_views" / "checker_mask_input_contact_sheet.png"),
-        ("08", "Flux2 before and after", steps[7] / "before_after_contact.png"),
-        ("09", "weighted consensus including front vote", steps[8] / "uv_consensus_review_panel.png"),
-        ("10", "final actual-texture 17-view", steps[9] / "mesh_render_contact_sheet.png"),
-        ("11", "base versus final UV texture", steps[10] / "texture_base_vs_inward32.png"),
-    )
-    command: list[str | Path] = module(
-        "emma.preprocessing.tools.make_final_pipeline_step_review",
-        "--sample",
-        f"{case.identity}/{case.style}/{case.variant}",
-        "--output-dir",
-        steps[10],
-    )
-    for number, label, path in pairs:
-        command.extend(("--step", number, label, path))
-    return command
-
-
 __all__ = [
     "checker_compose",
     "checker_prepare",
@@ -861,12 +798,10 @@ __all__ = [
     "final_consensus",
     "flux2",
     "inward_release_masks",
-    "inward_review",
     "landmark_align",
     "mesh_first",
     "neutralize_side_motion",
     "prepare_dense_front",
-    "pipeline_review",
     "render_check",
     "render_mesh",
     "reuse_aligned_check",
