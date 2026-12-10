@@ -4,9 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from emma.method.components import component_inventory
-from emma.method.objectives import objective_inventory
-from emma.optimization.paper_recipe import FULL_V11_RECIPE, FullV11Recipe
+from emma.optimization.paper_recipe import FULL_V11_RECIPE
 from emma.pipeline.candidate_case import plan_candidate_case
 
 
@@ -33,20 +31,18 @@ def build_execution_plan(
     run_id: str,
     gpu: int,
     save_video: bool,
-    recipe: FullV11Recipe = FULL_V11_RECIPE,
 ) -> dict[str, Any]:
     """Resolve every input and output path without creating run artifacts."""
 
+    recipe = FULL_V11_RECIPE
     plan = plan_candidate_case(
         case_key=case_key,
         run_id=run_id,
         recipe_id=recipe.recipe_id,
     )
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "kind": "emms.execution-plan",
-        "mode": "canonical-full-v11",
-        "canonical_full_v11": True,
         "case": plan.case.to_dict(),
         "run_id": run_id,
         "gpu": gpu,
@@ -55,10 +51,7 @@ def build_execution_plan(
             "recipe_id": recipe.recipe_id,
             "fingerprint": recipe.fingerprint,
             "random_seed": recipe.random_seed,
-            "parent_recipe_id": None,
-            "parent_fingerprint": None,
         },
-        "experiment": None,
         "paths": {
             "case_root": str(plan.case_root),
             "preprocess": str(plan.preprocess_manifest),
@@ -68,8 +61,7 @@ def build_execution_plan(
         },
         "input_record_count": len(plan.records),
         "workflow_stages": list(WORKFLOW_STAGES),
-        "method_components": list(component_inventory()),
-        "objective_hooks": list(objective_inventory()),
+        "implementation_guide": "src/emma/algorithms/README.md",
         "next_command": (
             f"python emma.py run --case {case_key} --run-id {run_id} --gpu {gpu}"
             + (" --save-video" if save_video else "")

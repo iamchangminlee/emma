@@ -119,13 +119,7 @@ def compute_neutral_gcd(
         case,
         case.optimization.paths.final_checkpoint,
         cache / "edited",
-        (
-            case.optimization.inputs.target_param
-            if getattr(
-                case.optimization.recipe, "target_mesh_refinement_enabled", True
-            )
-            else None
-        ),
+        case.optimization.inputs.target_param,
     )
     edited_motion = _apply_neutral_motion(edited_gaussians, case.neutral_motion)
     edited_xyz, edited_weight, edited_valid = _centers_and_weights(
@@ -174,22 +168,8 @@ def compute_neutral_gcd(
         },
         "edited": {
             "checkpoint": artifact(case.optimization.paths.final_checkpoint),
-            "target_shape": (
-                artifact(case.optimization.inputs.target_param)
-                if getattr(
-                    case.optimization.recipe,
-                    "target_mesh_refinement_enabled",
-                    True,
-                )
-                else None
-            ),
-            "source_supporting_mesh_retained": (
-                not getattr(
-                    case.optimization.recipe,
-                    "target_mesh_refinement_enabled",
-                    True,
-                )
-            ),
+            "target_shape": artifact(case.optimization.inputs.target_param),
+            "source_supporting_mesh_retained": False,
             "neutral_motion_verification": edited_motion,
         },
         "backend": "scipy.cKDTree",

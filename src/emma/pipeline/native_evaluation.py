@@ -401,15 +401,7 @@ def run_native_gcd(
             "protocol_sha256": case.protocol_sha256,
             "source_checkpoint_sha256": sha256(case.optimization.inputs.checkpoint),
             "edited_checkpoint_sha256": sha256(case.optimization.paths.final_checkpoint),
-            "target_shape_sha256": (
-                sha256(case.optimization.inputs.target_param)
-                if getattr(
-                    case.optimization.recipe,
-                    "target_mesh_refinement_enabled",
-                    True,
-                )
-                else None
-            ),
+            "target_shape_sha256": sha256(case.optimization.inputs.target_param),
             "checkpoint_loader": checkpoint_loader_provenance(),
             "flame_identity": flame_identity_provenance(),
             "gcd_numerical_core": gcd_metric_provenance(),

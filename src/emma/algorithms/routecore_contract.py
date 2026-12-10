@@ -59,7 +59,6 @@ class RouteCoreInputs:
     view_count: int
     motion_fields: str
     routes: Mapping[str, Path]
-    retain_source_supporting_mesh: bool = False
 
 
 @dataclass(frozen=True)
@@ -117,7 +116,6 @@ class RouteCoreOptions:
     rotation_lr: float = -1.0
     freeze_spatial: bool = False
     freeze_xyz: bool = False
-    gradient_modulation: bool = True
     cache_pose_states: bool = True
     cache_targets_gpu: bool = True
     skip_unused_render_outputs: bool = True

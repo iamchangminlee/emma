@@ -104,13 +104,6 @@ def _source_scene_transforms(source_scene: Path) -> dict[str, Any]:
 def expected_inputs(case: EvaluationCase, scope: str, save_video: bool) -> dict[str, Any]:
     optimization_manifest = _verified_optimization_manifest(case)
     motion_files = sorted(case.animation_motion_dir.glob("*.npz"))
-    target_shape = (
-        artifact(case.optimization.inputs.target_param)
-        if getattr(
-            case.optimization.recipe, "target_mesh_refinement_enabled", True
-        )
-        else None
-    )
     return {
         "protocol": artifact(case.protocol_path),
         "protocol_sha256": case.protocol_sha256,
@@ -131,7 +124,7 @@ def expected_inputs(case: EvaluationCase, scope: str, save_video: bool) -> dict[
         "checkpoint": artifact(case.optimization.paths.final_checkpoint),
         "source_scene": str(case.optimization.inputs.source_scene.resolve(strict=True)),
         "source_scene_transforms": _source_scene_transforms(case.optimization.inputs.source_scene),
-        "target_shape": target_shape,
+        "target_shape": artifact(case.optimization.inputs.target_param),
         "scope": scope,
         "identity": case.optimization.plan.case.identity,
         "test_sequence": case.animation_sequence if scope == "animation" else None,
@@ -252,13 +245,7 @@ def load_edited_model(case: EvaluationCase, output: Path, scope: str):
         source_path=str(case.optimization.inputs.source_scene),
         out_dir=str(output),
         checkpoint=str(case.optimization.paths.final_checkpoint),
-        vhap_param=(
-            str(case.optimization.inputs.target_param)
-            if getattr(
-                case.optimization.recipe, "target_mesh_refinement_enabled", True
-            )
-            else ""
-        ),
+        vhap_param=str(case.optimization.inputs.target_param),
         vhap_template_mesh="",
         flame_motion_source_dir=(str(case.animation_motion_dir) if scope == "animation" else ""),
         flame_motion_fields=",".join(EXACT_MOTION_FIELDS),

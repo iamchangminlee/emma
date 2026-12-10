@@ -83,10 +83,10 @@ python emma.py paper224 --batch-id "$BATCH_ID" --summarize
 
 ## Read the method
 
-The [implementation guide](../src/emma/algorithms/README.md) links each paper component to its code and [traces one optimization step](../src/emma/algorithms/README.md#trace-one-iteration). After `prepare`, inspect the recipe, workflow stages, implementation functions and losses without running the case.
+The [implementation guide](../src/emma/algorithms/README.md) links the paper components and losses to the code. After `prepare`, use `--plan` to see the stages, settings and paths for your case without running it.
 
 ```bash
 python emma.py run --case "$CASE" --run-id "$RUN" --plan
 ```
 
-Preprocessing, editability maps and optimization use [seed 0](../src/emma/optimization/paper_recipe.py#L171) for Python, NumPy and PyTorch. FLUX.2 uses the [texture completion seed](../src/emma/preprocessing/recipe.py#L110) selected for each paper case. New VHAP fits and GPU operations can still produce small differences between runs.
+Preprocessing, editability maps and optimization use [seed 0](../src/emma/optimization/paper_recipe.py#L172) for Python, NumPy and PyTorch. FLUX.2 uses the [texture completion seed](../src/emma/preprocessing/recipe.py#L110) selected for each paper case. New VHAP fits and GPU operations can still produce small differences between runs.

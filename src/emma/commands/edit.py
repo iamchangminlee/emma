@@ -134,7 +134,7 @@ def main(argv=None):
         video_args = ["--avatar", str(output), "--gpu", str(args.gpu)]
         status = render_video.main(video_args)
         if status:
-            print("Retry MP4 export:", shlex.join(["python", "emma.py", "viewer", *video_args]), file=sys.stderr)
+            print("Retry MP4 export:", shlex.join(["python", "emma.py", "render-video", *video_args]), file=sys.stderr)
         return status
     except (OSError, TypeError, ValueError, RuntimeError) as error:
         print(f"emma edit: {error}", file=sys.stderr)

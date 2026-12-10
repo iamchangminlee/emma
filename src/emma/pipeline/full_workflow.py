@@ -10,7 +10,6 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from emma.optimization.paper_recipe import FULL_RECIPE_ID
 from emma.pipeline.candidate_case import (
     CandidateCaseError,
     plan_candidate_case,
@@ -85,19 +84,12 @@ def _verified_skip(label: str, path: Path) -> None:
     print(f"[EMMA-RUN] stage={label} status=resume path={path}", flush=True)
 
 
-def prepare_and_run_map(
-    *,
-    case_key: str,
-    run_id: str,
-    gpu: int,
-    recipe_id: str = FULL_RECIPE_ID,
-) -> None:
-    """Prepare inputs and execute or authenticate the map graph."""
+def _prepare_target_and_maps(*, case_key: str, run_id: str, gpu: int) -> None:
+    """Prepare the target and maps, reusing verified outputs."""
 
     plan = plan_candidate_case(
         case_key=case_key,
         run_id=run_id,
-        recipe_id=recipe_id,
     )
     if _safe_existing_file(plan.preprocess_manifest, label="preprocess manifest"):
         verify_prepared_candidate_case(plan)
@@ -116,7 +108,6 @@ def prepare_and_run_map(
         verify_native_map_manifest(
             manifest,
             run_id=run_id,
-            recipe_id=recipe_id,
         )
         _verified_skip("map", manifest)
     else:
@@ -124,7 +115,6 @@ def prepare_and_run_map(
             case_key=case_key,
             run_id=run_id,
             gpu=gpu,
-            recipe_id=recipe_id,
         )
         print(f"[EMMA-RUN] stage=map status=ok manifest={manifest}", flush=True)
 
@@ -150,7 +140,7 @@ def _validate_request(
 
 def edit_avatar(*, case_key: str, run_id: str, gpu: int) -> Path:
     """Fit the target, build the editability maps and save the optimized avatar."""
-    prepare_and_run_map(case_key=case_key, run_id=run_id, gpu=gpu)
+    _prepare_target_and_maps(case_key=case_key, run_id=run_id, gpu=gpu)
 
     optimization_manifest = run_native_optimization(
         case_key=case_key,
@@ -250,6 +240,6 @@ __all__ = [
     "FULL_WORKFLOW_ERRORS",
     "FullCaseRun",
     "FullWorkflowError",
-    "prepare_and_run_map",
+    "edit_avatar",
     "run_full_case",
 ]

@@ -236,11 +236,6 @@ def refine_first_surface(arguments: argparse.Namespace) -> dict[str, Any]:
         mass_epsilon=arguments.mass_epsilon,
         backend=backend,
     )
-    gradient_update_selection = (
-        torch.ones_like(selected)
-        if arguments.disable_gradient_modulation
-        else selected
-    )
     pose_mesh_states, base_mesh_state = precompute_flame_pose_mesh_states(
         gaussians,
         selected_timestep,
@@ -284,7 +279,7 @@ def refine_first_surface(arguments: argparse.Namespace) -> dict[str, Any]:
         phase="phase_a_color_only",
         gaussians=gaussians,
         records=records,
-        selected=gradient_update_selection,
+        selected=selected,
         initial=initial,
         pipeline=pipeline,
         background=background,
@@ -305,7 +300,7 @@ def refine_first_surface(arguments: argparse.Namespace) -> dict[str, Any]:
     color_invariants = invariant_report(
         gaussians,
         initial,
-        gradient_update_selection,
+        selected,
         allow_selected_opacity=False,
         max_opacity=arguments.max_opacity,
     )
@@ -324,7 +319,7 @@ def refine_first_surface(arguments: argparse.Namespace) -> dict[str, Any]:
         phase="phase_b_joint",
         gaussians=gaussians,
         records=records,
-        selected=gradient_update_selection,
+        selected=selected,
         initial=initial,
         pipeline=pipeline,
         background=background,
@@ -345,7 +340,7 @@ def refine_first_surface(arguments: argparse.Namespace) -> dict[str, Any]:
     joint_invariants = invariant_report(
         gaussians,
         initial,
-        gradient_update_selection,
+        selected,
         allow_selected_opacity=True,
         max_opacity=arguments.max_opacity,
     )
@@ -382,7 +377,6 @@ def refine_first_surface(arguments: argparse.Namespace) -> dict[str, Any]:
         loaded_camera_ids=loaded_camera_ids,
         gaussian_count=gaussian_count,
         selected=selected,
-        gradient_update_selection=gradient_update_selection,
         dropped_numeric_mass=dropped_numeric_mass,
         conservation=conservation,
         records=records,
@@ -464,7 +458,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=1.0e-4,
     )
     parser.add_argument("--max-opacity", type=float, default=0.995)
-    parser.add_argument("--disable-gradient-modulation", action="store_true")
     return parser.parse_args(argv)
 
 

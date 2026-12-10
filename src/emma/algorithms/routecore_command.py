@@ -182,10 +182,7 @@ def build_optimizer_command(
     for flag, value in fixed_values:
         _append(command, flag, value)
 
-    if inputs.retain_source_supporting_mesh:
-        command.append("--retain_source_supporting_mesh")
-    if options.gradient_modulation:
-        command.append("--use_per_gaussian_route_gradients")
+    command.append("--use_per_gaussian_route_gradients")
     if options.cache_pose_states:
         command.append("--cache_mv_pose_mesh_states")
     if options.cache_targets_gpu:

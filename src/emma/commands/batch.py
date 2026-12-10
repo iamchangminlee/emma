@@ -17,9 +17,9 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from emma.commands.run import FULL_CASE_ERRORS, run_full_case
 from emma.paths import EMMS_DATA_ROOT
 from emma.pipeline.candidate_case import CandidateCaseError, plan_candidate_case
+from emma.pipeline.full_workflow import FULL_WORKFLOW_ERRORS, run_full_case
 from emma.runtime.profile import fingerprint
 
 
@@ -251,7 +251,7 @@ def run_batch(
                     if isinstance(value, Path)
                 },
             }
-        except FULL_CASE_ERRORS as error:
+        except FULL_WORKFLOW_ERRORS as error:
             failures += 1
             record = {
                 "case": case.case_key,

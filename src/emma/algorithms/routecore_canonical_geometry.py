@@ -19,16 +19,6 @@ def apply_canonical_geometry_to_gaussians(gaussians, dataset, args):
     if not dataset.bind_to_mesh:
         return
 
-    if bool(getattr(args, "retain_source_supporting_mesh", False)):
-        if args.flame_motion_source_dir:
-            apply_external_flame_motion_fields(
-                gaussians,
-                args.flame_motion_source_dir,
-                args.flame_motion_fields,
-            )
-        print("[SOURCE_MESH_RETAINED] kept checkpoint template, shape, static offsets, and Gaussian supporting frames")
-        return
-
     if args.vhap_canonical_flame_param:
         replace_flame_shape_static_from_npz(gaussians, args.vhap_canonical_flame_param)
         if args.flame_motion_source_dir:

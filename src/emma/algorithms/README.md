@@ -1,6 +1,6 @@
 # EMMA implementation guide
 
-Start with [`edit_avatar`](../pipeline/full_workflow.py#L151) to follow one edit from preprocessing through optimization. The [CLI command](../commands/edit.py) exports the rigged avatar and [renders the MP4](../commands/render_video.py).
+Start with [`edit_avatar`](../pipeline/full_workflow.py#L141) to follow one edit from preprocessing through optimization. The [CLI command](../commands/edit.py) exports the rigged avatar and [renders the MP4](../commands/render_video.py).
 
 ## Follow the paper
 
@@ -29,7 +29,7 @@ Start with [`edit_avatar`](../pipeline/full_workflow.py#L151) to follow one edit
 | Source preservation | [Penalize deviations from the source](source_anchor.py#L88) in protected regions. |
 | Animation preservation | [Constrain the Gaussian distribution and motion](human_distribution.py#L86) during fitting. [Export the avatar](../commands/export.py#L55) with held-out motion. |
 | Appearance and coverage | [Compute multi-view image losses](routecore_loop_runtime_phase.py#L356) and [refine first-surface coverage](first_surface_optimization.py#L76). |
-| Evaluation | [Render held-out views](../pipeline/native_evaluation.py#L59) and measure [image quality](../pipeline/native_evaluation.py#L259), [GCD](../pipeline/native_evaluation.py#L368) and [coverage](../pipeline/native_evaluation.py#L457). |
+| Evaluation | [Render held-out views](../pipeline/native_evaluation.py#L59) and measure [image quality](../pipeline/native_evaluation.py#L259), [GCD](../pipeline/native_evaluation.py#L368) and [coverage](../pipeline/native_evaluation.py#L449). |
 
 ## Trace one iteration
 

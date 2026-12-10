@@ -71,26 +71,6 @@ def editable_color_route(
     ).to(dtype=target_appearance.dtype)
 
 
-def optimization_color_route(
-    *,
-    target_appearance: torch.Tensor,
-    source_preservation: torch.Tensor,
-    source_preservation_threshold: float,
-    gradient_modulation: bool,
-) -> torch.Tensor:
-    """Select Full spatial modulation or the historical uniform ablation."""
-
-    if gradient_modulation:
-        return editable_color_route(
-            target_appearance=target_appearance,
-            source_preservation=source_preservation,
-            source_preservation_threshold=source_preservation_threshold,
-        )
-    if target_appearance.shape != source_preservation.shape:
-        raise Sh0FinishError("target and source routes must have the same shape")
-    return torch.ones_like(target_appearance)
-
-
 def freeze_except_sh0(gaussians: Any) -> None:
     """Freeze every learned Gaussian field except the DC color coefficient."""
 
@@ -193,11 +173,10 @@ def finish_sh0(arguments: argparse.Namespace) -> dict[str, Any]:
     target_appearance = load_route(
         route_dir, "tgt_app", gaussian_count, appended_default=1.0
     ).to(device)
-    editable_flat = optimization_color_route(
+    editable_flat = editable_color_route(
         target_appearance=target_appearance,
         source_preservation=source_preservation,
         source_preservation_threshold=arguments.src_pres_hard_threshold,
-        gradient_modulation=not arguments.disable_gradient_modulation,
     )
     editable = editable_flat.view(-1, 1, 1)
 
@@ -381,11 +360,9 @@ def finish_sh0(arguments: argparse.Namespace) -> dict[str, Any]:
         "epochs": int(arguments.epochs),
         "feature_lr": float(arguments.feature_lr),
         "feature_rest_lr_scale": 0.05,
-        "editable_route": (
-            "tgt_app" if not arguments.disable_gradient_modulation else "uniform"
-        ),
+        "editable_route": "tgt_app",
         "sh0_only": True,
-        "respect_src_pres": not arguments.disable_gradient_modulation,
+        "respect_src_pres": True,
         "coherent_src_pres_color_override": {
             "enabled": False,
             "selected": 0,
@@ -480,7 +457,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--checkpoint-iteration", type=int, default=400)
     parser.add_argument("--run-label", default="Targeted tgt_app SH0 finish")
     parser.add_argument("--error-threshold", type=float, default=0.05)
-    parser.add_argument("--disable-gradient-modulation", action="store_true")
     return parser.parse_args(argv)
 
 

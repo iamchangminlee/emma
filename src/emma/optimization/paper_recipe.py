@@ -167,7 +167,8 @@ class FastPaths:
 @dataclass(frozen=True)
 class FullV11Recipe:
     recipe_id: str = "emms_gpt_full_v11"
-    ablation: str = "full"
+    # Keep the field in the paper recipe fingerprint and saved output paths.
+    ablation: str = field(default="full", init=False)
     random_seed: int = 0
     preblend: float = 0.5
     preblend_transport_floor: float = 0.5
@@ -194,42 +195,6 @@ class FullV11Recipe:
     @property
     def fingerprint(self) -> str:
         return fingerprint(self.to_dict())
-
-    @property
-    def gradient_modulation_enabled(self) -> bool:
-        """Whether spatial editability weights modulate optimization gradients.
-
-        This is deliberately a derived property rather than a dataclass field.
-        The approved Full V11 serialization and fingerprint therefore remain
-        byte-for-byte unchanged while an ablation can select the historical
-        control branch through its explicit ``ablation`` identity.
-        """
-
-        return self.ablation != "no_gradient_modulation"
-
-    @property
-    def animation_preservation_enabled(self) -> bool:
-        """Whether distribution and kinematic preservation remain active."""
-
-        return self.ablation != "no_anim_loss"
-
-    @property
-    def adaptive_subdivision_enabled(self) -> bool:
-        """Whether persistent-parent selection and variable child birth run."""
-
-        return self.ablation != "no_adaptive_subdivision"
-
-    @property
-    def editability_maps_enabled(self) -> bool:
-        """Whether optimization consumes the learned spatial editability maps."""
-
-        return self.ablation != "no_editability_maps"
-
-    @property
-    def target_mesh_refinement_enabled(self) -> bool:
-        """Whether the target supporting mesh replaces the source mesh."""
-
-        return self.ablation != "source_mesh_retained"
 
 
 FULL_V11_RECIPE = FullV11Recipe()

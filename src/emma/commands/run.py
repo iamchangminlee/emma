@@ -6,17 +6,7 @@ import argparse
 import json
 
 from emma.pipeline.plan import build_execution_plan
-from emma.pipeline.full_workflow import (
-    FULL_WORKFLOW_ERRORS,
-    FullCaseRun,
-    FullWorkflowError,
-    prepare_and_run_map,
-    run_full_case,
-)
-
-
-FULL_CASE_ERRORS = FULL_WORKFLOW_ERRORS
-FullCaseRunError = FullWorkflowError
+from emma.pipeline.full_workflow import FULL_WORKFLOW_ERRORS, run_full_case
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -29,7 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--plan",
         action="store_true",
-        help="validate inputs and print the full stage/component plan without writing",
+        help="show the stages and paths for the case without running it",
     )
     return parser
 
@@ -55,17 +45,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         manifest = json.loads(result.optimization_manifest.read_text(encoding="utf-8"))
         print(f"Optimized avatar: {manifest['artifacts']['final_checkpoint']['path']}")
-    except FULL_CASE_ERRORS as error:
+    except FULL_WORKFLOW_ERRORS as error:
         print(f"[EMMA-RUN-ERROR] {error}")
         return 2
     return 0
-
-
-__all__ = [
-    "FULL_CASE_ERRORS",
-    "FullCaseRun",
-    "FullCaseRunError",
-    "build_parser",
-    "main",
-    "run_full_case",
-]

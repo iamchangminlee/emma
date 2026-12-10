@@ -77,7 +77,6 @@ def build_summary(
     loaded_camera_ids: list[int],
     gaussian_count: int,
     selected: torch.Tensor,
-    gradient_update_selection: torch.Tensor,
     dropped_numeric_mass: float,
     conservation: list[dict[str, Any]],
     records: list[dict[str, Any]],
@@ -196,10 +195,8 @@ def build_summary(
             ),
         },
         "optimization": {
-            "gradient_modulation": not arguments.disable_gradient_modulation,
-            "parameter_update_gaussians": int(
-                gradient_update_selection.sum().item()
-            ),
+            "gradient_modulation": True,
+            "parameter_update_gaussians": selection_count,
             "topology": "fixed",
             "gradient_accumulation": (
                 f"all {len(records)} configured views, then exactly one step per epoch"
@@ -211,20 +208,12 @@ def build_summary(
             "rgb_pixels": total_rgb_pixels,
             "coverage_mask": "fixed detected low-alpha pixels",
             "phase_a": {
-                "trainable": (
-                    ["all loss-connected SH0"]
-                    if arguments.disable_gradient_modulation
-                    else ["selected SH0"]
-                ),
+                "trainable": ["selected SH0"],
                 "epochs": arguments.phase_a_epochs,
                 "sh0_lr": arguments.phase_a_sh0_lr,
             },
             "phase_b": {
-                "trainable": (
-                    ["all loss-connected SH0", "all loss-connected opacity"]
-                    if arguments.disable_gradient_modulation
-                    else ["selected SH0", "selected opacity"]
-                ),
+                "trainable": ["selected SH0", "selected opacity"],
                 "epochs": arguments.phase_b_epochs,
                 "sh0_lr": arguments.phase_b_sh0_lr,
                 "opacity_lr": arguments.phase_b_opacity_lr,
@@ -239,11 +228,7 @@ def build_summary(
                 "SH-rest",
                 "binding",
                 "FLAME",
-                *(
-                    []
-                    if arguments.disable_gradient_modulation
-                    else ["all nonselected Gaussian attributes"]
-                ),
+                "all nonselected Gaussian attributes",
             ],
         },
         "invariants": {

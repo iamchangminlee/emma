@@ -60,9 +60,6 @@ def _inputs(
         view_count=camera.view_count,
         motion_fields=camera.motion_fields,
         routes=resolve_route_paths(base_route_dir, override_route_dir),
-        retain_source_supporting_mesh=(
-            not context.recipe.target_mesh_refinement_enabled
-        ),
     )
 
 
@@ -104,7 +101,6 @@ def _full_options(context: OptimizationContext, *, iterations: int) -> RouteCore
         xyz_residual_margin=recipe.xyz_residual_margin,
         opacity_mode=recipe.opacity_mode,
         scale_mode=recipe.scale_mode,
-        gradient_modulation=context.recipe.gradient_modulation_enabled,
         cache_pose_states=fast.cache_mv_pose_mesh_states,
         cache_targets_gpu=fast.cache_canonical_targets_gpu,
         skip_unused_render_outputs=fast.skip_unused_render_outputs,
@@ -179,7 +175,6 @@ def _hair_options(context: OptimizationContext, *, surface: bool) -> RouteCoreOp
         rotation_lr=recipe.surface_rotation_lr if surface else -1.0,
         freeze_spatial=not surface,
         freeze_xyz=surface,
-        gradient_modulation=context.recipe.gradient_modulation_enabled,
         cache_pose_states=fast.cache_mv_pose_mesh_states,
         cache_targets_gpu=fast.cache_canonical_targets_gpu,
         skip_unused_render_outputs=fast.skip_unused_render_outputs,
