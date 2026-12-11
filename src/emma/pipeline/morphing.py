@@ -15,8 +15,10 @@ from emma.optimization.process import (
 )
 from emma.paths import EMMS_SOURCE_ROOT
 from emma.pipeline.inputs import EditPlan
+from emma.runtime.dependency_lock import LOCK_PATH
 from emma.runtime.seeded_python import run_worker
 from emma.runtime.integrity import fingerprint, write_exclusive
+from emma.runtime.release import implementation_fingerprint
 
 
 class MorphingError(RuntimeError):
@@ -64,8 +66,17 @@ def morph_avatar(plan: EditPlan, records: dict[str, Path], *, gpu: int) -> Path:
     case_key, run_id = plan.case.legacy_case_key, plan.run_id
     context = optimization_context(plan, records)
     paths = context.paths
+    implementation = implementation_fingerprint()
+    previous = sha256(context.inputs.map_manifest)
+    fitting_fingerprint = fingerprint({
+        "implementation": implementation,
+        "settings": context.recipe.fingerprint,
+        "map_manifest": previous,
+        "runtime": sha256(LOCK_PATH),
+        "core_profile": sha256(EMMS_SOURCE_ROOT / "environment/linux/core.json"),
+    })
     if os.path.lexists(paths.final_manifest):
-        verify_final_checkpoint(context)
+        verify_final_checkpoint(context, fitting_fingerprint=fitting_fingerprint)
         return paths.final_manifest
 
     for directory in (paths.root, paths.stage_receipts, paths.logs):
@@ -77,18 +88,13 @@ def morph_avatar(plan: EditPlan, records: dict[str, Path], *, gpu: int) -> Path:
     # Workers inherit the paths already authenticated by the parent. They
     # retain independent CUDA processes and RNG state.
     environment["EMMA_OPTIMIZATION_INPUTS"] = json.dumps([vars(context.inputs), vars(paths)], default=str)
-    source = EMMS_SOURCE_ROOT / "src/emma"
-    implementation = fingerprint({
-        str(path.relative_to(source)): sha256(path) for path in sorted(source.rglob("*.py"))
-    })
-    previous = sha256(context.inputs.map_manifest)
 
     def step(name, outputs, *, action=None, optimizer=None, routes=None):
         nonlocal previous
         receipt = paths.stage_receipts / f"{name}.json"
         signature = fingerprint({
-            "stage": name, "previous": previous, "implementation": implementation,
-            "settings": context.recipe.fingerprint, "outputs": [str(p) for p in outputs],
+            "stage": name, "previous": previous, "fitting": fitting_fingerprint,
+            "outputs": [str(p) for p in outputs],
         })
         if stage_is_current(receipt, signature):
             print(f"[EMMA] Reusing {name}", flush=True)
@@ -164,9 +170,12 @@ def morph_avatar(plan: EditPlan, records: dict[str, Path], *, gpu: int) -> Path:
     step("refine-hair" if decision == "apply" else "refine",
          [paths.final_checkpoint], routes=paths.joint_routes)
 
+    if implementation_fingerprint() != implementation:
+        raise MorphingError("EMMA source changed during optimization. Choose a fresh --run-id.")
     document = {
         "status": "completed", "case_key": case_key, "run_id": run_id,
         "recipe_fingerprint": context.recipe.fingerprint,
+        "fitting_fingerprint": fitting_fingerprint,
         "last_stage_sha256": previous,
         "artifacts": {"final_checkpoint": {
             "path": str(paths.final_checkpoint), "sha256": sha256(paths.final_checkpoint),

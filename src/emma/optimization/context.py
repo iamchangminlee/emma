@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from emma.optimization.settings import PAPER_SETTINGS, PREVIOUS_PAPER_FINGERPRINT, PaperSettings
+from emma.optimization.settings import PAPER_SETTINGS, PaperSettings
 from emma.pipeline.inputs import EditPlan, plan_edit, prepared_record_paths
 from emma.runtime.integrity import verified_document, sha256_file
 
@@ -204,7 +204,7 @@ def optimization_context(plan: EditPlan, records: dict[str, Path]) -> Optimizati
     )
 
 
-def verify_final_checkpoint(context: OptimizationContext) -> None:
+def verify_final_checkpoint(context: OptimizationContext, *, fitting_fingerprint: str | None = None) -> None:
     """Check the final checkpoint before exporting or resuming a completed run."""
     path = context.paths.final_manifest
     document = verified_document(path, "manifest_payload_sha256")
@@ -214,12 +214,16 @@ def verify_final_checkpoint(context: OptimizationContext) -> None:
         document.get("status") != "completed"
         or document.get("run_id") != context.plan.run_id
         or document.get("case_key") != context.plan.case.legacy_case_key
-        or document.get("recipe_fingerprint") not in (context.recipe.fingerprint, PREVIOUS_PAPER_FINGERPRINT)
         or final.get("path") != str(checkpoint)
         or checkpoint.is_symlink()
         or final.get("sha256") != sha256_file(checkpoint)
     ):
         raise OptimizationContextError(f"completed checkpoint does not match {path}")
+    if fitting_fingerprint is not None and document.get("fitting_fingerprint") != fitting_fingerprint:
+        raise OptimizationContextError(
+            "this run was completed with different or unrecorded fitting code or settings. "
+            "Use a fresh --run-id to fit again, or --reexport to export the saved checkpoint."
+        )
 
 
 __all__ = [

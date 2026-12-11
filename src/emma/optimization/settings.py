@@ -161,8 +161,6 @@ PAPER_SETTINGS = PaperSettings()
 
 
 PAPER_RECIPE_ID = PAPER_SETTINGS.recipe_id
-# Completed checkpoints from the equivalent settings before consolidation.
-PREVIOUS_PAPER_FINGERPRINT = "2fb1a5f304350585b22b01656010e2cee0b9829e16488e841a732afcf71e6b87"
 
 
 class ExecutionRecipeError(RuntimeError):

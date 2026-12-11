@@ -1,12 +1,20 @@
 """Refine editability using calibrated source and target hair evidence."""
 
+from __future__ import annotations
+
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 
+if TYPE_CHECKING:
+    from emma.algorithms.editability.routes.build import InitialEditability
 
-def refine_maps(initial, source_hair_dir: Path, target_hair_dir: Path, output: Path) -> None:
-    geometry, appearance, source_volume, uncertainty, preserve_material = initial
+
+def refine_maps(initial: InitialEditability, source_hair_dir: Path, target_hair_dir: Path, output: Path) -> None:
+    geometry = initial.target_geometry
+    source_volume = initial.source_volume
+    preserve_material = initial.preserve_material
     n = geometry.size
 
     def mask(directory: Path, name: str) -> np.ndarray:
@@ -33,7 +41,7 @@ def refine_maps(initial, source_hair_dir: Path, target_hair_dir: Path, output: P
     target_geometry[keep_hair] = np.minimum(target_geometry[keep_hair], 0.04)
     target_geometry[preserve_material] = np.minimum(target_geometry[preserve_material], 0.02)
 
-    target_appearance = appearance.copy()
+    target_appearance = initial.target_appearance.copy()
     target_appearance[keep_hair] = 0.0
     target_appearance[hair_to_skin] = np.maximum(target_appearance[hair_to_skin], 0.92)
     target_appearance[weak_hair] = np.maximum(target_appearance[weak_hair], 0.72)
@@ -52,6 +60,7 @@ def refine_maps(initial, source_hair_dir: Path, target_hair_dir: Path, output: P
     coverage[preserve_material] = np.maximum(coverage[preserve_material], source_volume[preserve_material])
     source_preservation = np.where(keep_hair | preserve_material, coverage, 0.0)
 
+    uncertainty = initial.uncertainty.copy()
     uncertainty[hair_to_skin] = np.maximum(uncertainty[hair_to_skin], 0.60)
     uncertainty[weak_hair] = np.maximum(uncertainty[weak_hair], 0.62)
     maps = {

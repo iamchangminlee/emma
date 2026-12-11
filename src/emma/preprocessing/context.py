@@ -123,7 +123,15 @@ class TargetPreprocessPaths:
     landmark_align: Path
     aligned_depth_normal: Path
     mesh_first: Path
-    final_texture: Path
+    frontal_target: Path
+    front_projection: Path
+    front_refit: Path
+    base_renders: Path
+    front_masks: Path
+    protected_uv: Path
+    checker: Path
+    completion: Path
+    consensus: Path
     manifest: Path
 
     @classmethod
@@ -144,7 +152,15 @@ class TargetPreprocessPaths:
             landmark_align=root / "target" / "landmark-alignment",
             aligned_depth_normal=root / "target" / "aligned-depth-normal",
             mesh_first=root / "target" / "mesh-first",
-            final_texture=final_texture,
+            frontal_target=final_texture / "00_fresh_front_target",
+            front_projection=final_texture / "01_dense_front_projection",
+            front_refit=final_texture / "02_front_refit_nomask_i100",
+            base_renders=final_texture / "03_base_renders",
+            front_masks=final_texture / "04_clean_front_mask",
+            protected_uv=final_texture / "05_inward32_noeareye_masks",
+            checker=final_texture / "06_checker",
+            completion=final_texture / "07_flux2",
+            consensus=final_texture / "08_consensus",
             manifest=plan.preprocess_manifest,
         )
 
@@ -161,39 +177,56 @@ class TargetPreprocessPaths:
         return self.source_init / "source_t0_full_motion.npz"
 
     @property
-    def final_steps(self) -> tuple[Path, ...]:
-        names = (
-            "00_fresh_front_target",
-            "01_dense_front_projection",
-            "02_front_refit_nomask_i100",
-            "03_base_renders",
-            "04_clean_front_mask",
-            "05_inward32_noeareye_masks",
-            "06_checker",
-            "07_flux2",
-            "08_consensus",
-        )
-        return tuple(self.final_texture / name for name in names)
-
-    @property
     def final_front(self) -> Path:
         return self.landmark_align / "front_lmk_aligned_to_ga_mesh.png"
 
     @property
+    def front_refit_mesh(self) -> Path:
+        return self.front_refit / "ga_front_refit_mesh.obj"
+
+    @property
+    def front_refit_texture(self) -> Path:
+        return self.front_refit / "ga_front_refit_texture.png"
+
+    @property
+    def protect_mask(self) -> Path:
+        return self.protected_uv / "core_clean_front_protect_mask.png"
+
+    @property
+    def checker_views(self) -> Path:
+        return self.checker / "overlay_input_views"
+
+    @property
+    def checker_mask_views(self) -> Path:
+        return self.checker / "binary_mask_render_views"
+
+    @property
+    def reference_views(self) -> Path:
+        return self.base_renders / "with_front_reference"
+
+    @property
+    def completed_views(self) -> Path:
+        return self.completion / "refined_views"
+
+    @property
+    def front_projection_coverage(self) -> Path:
+        return self.front_projection / "dense_front_coverage_mask.png"
+
+    @property
     def final_param(self) -> Path:
-        return self.final_steps[2] / "ga_front_refit_shape_static.npz"
+        return self.front_refit / "ga_front_refit_shape_static.npz"
 
     @property
     def final_obj(self) -> Path:
-        return self.final_steps[8] / "consensus_texture_mesh.obj"
+        return self.consensus / "consensus_texture_mesh.obj"
 
     @property
     def final_mtl(self) -> Path:
-        return self.final_steps[8] / "consensus_texture_mesh.mtl"
+        return self.consensus / "consensus_texture_mesh.mtl"
 
     @property
     def final_texture_image(self) -> Path:
-        return self.final_steps[8] / "consensus_blended_texture.png"
+        return self.consensus / "consensus_blended_texture.png"
 
     @property
     def raw_target_template(self) -> Path:

@@ -20,7 +20,6 @@ from emma.algorithms.morphing.surface.inputs import (
     checkpoint_iteration,
     enforce_invariants,
     freeze_validation_state,
-    invariant_report,
     snapshot_invariant_state,
     validate_arguments,
     verify_source_timestep_motion,
@@ -171,7 +170,7 @@ def refine_first_surface(arguments: argparse.Namespace) -> None:
     # Accumulate all views before each step. Only the second phase updates opacity.
     phases = (
         ("color", arguments.phase_a_epochs, arguments.phase_a_sh0_lr, 0.0, False),
-        ("joint", arguments.phase_b_epochs, arguments.phase_b_sh0_lr, arguments.phase_b_opacity_lr, True),
+        ("color and opacity", arguments.phase_b_epochs, arguments.phase_b_sh0_lr, arguments.phase_b_opacity_lr, True),
     )
     for phase, epochs, sh0_lr, opacity_lr, optimize_opacity in phases:
         run_phase(
@@ -181,12 +180,12 @@ def refine_first_surface(arguments: argparse.Namespace) -> None:
             optimize_opacity=optimize_opacity, rgb_weight=arguments.rgb_weight,
             coverage_weight=arguments.coverage_weight, alpha_floor=arguments.alpha_floor,
             max_opacity=arguments.max_opacity, base_mesh_state=base_mesh_state,
+            total_rgb_pixels=total_rgb_pixels, total_problem_pixels=total_problem_pixels,
         )
-        report = invariant_report(
-            gaussians, initial, selected, allow_selected_opacity=optimize_opacity,
+        enforce_invariants(
+            phase, gaussians, initial, selected, allow_selected_opacity=optimize_opacity,
             max_opacity=arguments.max_opacity,
         )
-        enforce_invariants(phase, report)
 
     joint_checkpoint.parent.mkdir(parents=True, exist_ok=True)
     torch.save((gaussians.capture(), source_iteration), joint_checkpoint)

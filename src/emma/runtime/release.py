@@ -1,22 +1,21 @@
-"""Check the public optimizer sources against the pinned paper recipe."""
+"""Identify the EMMA sources used by training and by the release check."""
 
-
-from emma.optimization.settings import PAPER_SETTINGS
 from emma.paths import EMMS_SOURCE_ROOT
-from emma.runtime.integrity import sha256_file, verified_document
+from emma.runtime.integrity import fingerprint, sha256_file, verified_document
 
 RELEASE_SEAL = EMMS_SOURCE_ROOT / "configs/releases/source_lock.json"
-OPTIMIZER = EMMS_SOURCE_ROOT / "src/emma/algorithms/morphing/optimizer"
+SOURCE = EMMS_SOURCE_ROOT / "src/emma"
 
 
-def verify_release() -> None:
+def implementation_fingerprint() -> str:
+    # ponytail: Hash the whole package while fitting code lives under src/emma.
+    # Declare and include additional source roots if fitting gains external plugins.
+    return fingerprint({
+        path.relative_to(SOURCE).as_posix(): sha256_file(path)
+        for path in sorted(SOURCE.rglob("*.py"))
+    })
+
+
+def matches_release() -> bool:
     release = verified_document(RELEASE_SEAL, "seal_sha256")
-    if release.get("recipe") != {
-        "recipe_id": PAPER_SETTINGS.recipe_id,
-        "fingerprint": PAPER_SETTINGS.fingerprint,
-    }:
-        raise ValueError("EMMA source release does not match the paper settings")
-    for name in ("backend.py", "loop.py"):
-        path = OPTIMIZER / name
-        if path.is_symlink() or sha256_file(path) != release["optimizer_sha256"].get(name):
-            raise ValueError(f"optimizer source does not match the release: {path}")
+    return implementation_fingerprint() == release["implementation_sha256"]

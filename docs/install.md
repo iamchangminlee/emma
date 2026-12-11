@@ -113,7 +113,7 @@ FLUX.2 uses the portrait to complete missing texture. To guide this optional ste
 | `--texture-hint watercolor` | `work/avatars/avatar-watercolor/` |
 | `--run-id portrait-01` | `work/avatars/portrait-01/` |
 
-Repeat an interrupted edit with the same source release to reuse verified stages. Choose a new `--run-id` for changed inputs or incomplete stage outputs. To re-export a finished edit, keep its inputs and run ID and choose a new directory with `--output`. Existing avatar directories are preserved.
+Repeat an interrupted edit with the same code, settings and inputs to reuse verified stages. Choose a new `--run-id` for changed code or inputs, or for incomplete stage outputs. To export a previously finished edit, keep its inputs and run ID and pass `--reexport --output NEW_DIRECTORY`. This also works for finished runs from earlier releases. Existing avatar directories are preserved.
 
 ### Change the animation
 

@@ -79,6 +79,8 @@ def run_phase(
     alpha_floor: float,
     max_opacity: float,
     base_mesh_state: dict[str, Any],
+    total_rgb_pixels: int,
+    total_problem_pixels: int,
 ) -> None:
     from gaussian_renderer import render
 
@@ -91,24 +93,8 @@ def run_phase(
     if optimize_opacity:
         groups.append({"params": [gaussians._opacity], "lr": opacity_lr})
     optimizer = torch.optim.Adam(groups)
-    total_rgb_pixels = sum(
-        int(record["rgb_pixels"].sum().item()) for record in records
-    )
-    total_problem_pixels = sum(
-        int(record["problem"].sum().item()) for record in records
-    )
-    if total_rgb_pixels <= 0:
-        raise FirstSurfaceError(
-            "selected contributors influence no stable foreground RGB pixel"
-        )
-    if optimize_opacity and total_problem_pixels <= 0:
-        raise FirstSurfaceError("coverage loss has no detected low-alpha pixel")
-
     for epoch in range(epochs):
         optimizer.zero_grad(set_to_none=True)
-        rgb_numerator_value = 0.0
-        coverage_numerator_value = 0.0
-        rendered_views = 0
         for record in records:
             with cached_flame_pose_mesh_state(
                 gaussians,
@@ -126,7 +112,6 @@ def run_phase(
                     .sum()
                 )
                 view_loss = rgb_weight * rgb_numerator / total_rgb_pixels
-                rgb_numerator_value += float(rgb_numerator.detach().item())
                 if optimize_opacity:
                     surface_alpha = visibility.render_contribution_alpha(
                         gaussians,
@@ -144,17 +129,8 @@ def run_phase(
                         * coverage_numerator
                         / total_problem_pixels
                     )
-                    coverage_numerator_value += float(
-                        coverage_numerator.detach().item()
-                    )
                 view_loss.backward()
-            rendered_views += 1
 
-        if rendered_views != len(records):
-            raise FirstSurfaceError(
-                f"{phase} accumulated {rendered_views} views, "
-                f"expected {len(records)}"
-            )
         if gaussians._features_dc.grad is None:
             raise FirstSurfaceError(f"{phase} produced no SH0 gradient")
         gaussians._features_dc.grad[~selected] = 0
@@ -201,17 +177,7 @@ def run_phase(
                     f"{phase} opacity decreased in epoch {epoch + 1}"
                 )
 
-        rgb_loss = rgb_numerator_value / total_rgb_pixels
-        coverage_loss = (
-            coverage_numerator_value / total_problem_pixels
-            if optimize_opacity
-            else 0.0
-        )
-        print(
-            f"[{phase}] epoch={epoch + 1:03d}/{epochs:03d} "
-            f"rgb={rgb_loss:.7f} coverage={coverage_loss:.7f} "
-            f"views={len(records)} step=1"
-        )
+        print(f"[{phase}] epoch={epoch + 1:03d}/{epochs:03d} views={len(records)}", flush=True)
 
 
 def resize_rgb(image: torch.Tensor, height: int, width: int) -> torch.Tensor:

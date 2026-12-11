@@ -6,6 +6,7 @@ import pickle
 from argparse import ArgumentParser
 from collections import Counter
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import torch
@@ -56,6 +57,14 @@ SOURCE_HAIR_RGB_WEIGHT = 0.95
 INNER_LIP_RGB_WEIGHT = 0.85
 TEETH_RGB_WEIGHT = 0.95
 SOURCE_ALPHA_WEIGHT = 0.92
+
+
+class InitialEditability(NamedTuple):
+    target_geometry: np.ndarray
+    target_appearance: np.ndarray
+    source_volume: np.ndarray
+    uncertainty: np.ndarray
+    preserve_material: np.ndarray
 
 
 def robust01(x, qlo=0.10, qhi=0.97):
@@ -144,7 +153,7 @@ def load_human_ga_mesh_zero(checkpoint: Path, source_path: str, vhap_param: Path
     return verts, faces
 
 
-def initial_maps(checkpoint: Path, source_scene: Path, target_param: Path, material_dir: Path, work_dir: Path):
+def initial_maps(checkpoint: Path, source_scene: Path, target_param: Path, material_dir: Path, work_dir: Path) -> InitialEditability:
     """Measure neutral FLAME deformation and project the initial maps to Gaussians."""
     human_v, faces = load_human_ga_mesh_zero(checkpoint, str(source_scene), work_dir=work_dir)
     target_v, target_faces = load_human_ga_mesh_zero(checkpoint, str(source_scene), target_param, work_dir=work_dir)
@@ -224,4 +233,10 @@ def initial_maps(checkpoint: Path, source_scene: Path, target_param: Path, mater
         tgt_geo,
     ])
     uncertain_region = np.clip(1.0 - active_region, 0, 1)
-    return tgt_geo, tgt_app, source_volume_keep, uncertain_region, (fine == INNER_LIP_FINE_ID) | (fine == 21)
+    return InitialEditability(
+        target_geometry=tgt_geo,
+        target_appearance=tgt_app,
+        source_volume=source_volume_keep,
+        uncertainty=uncertain_region,
+        preserve_material=(fine == INNER_LIP_FINE_ID) | (fine == 21),
+    )

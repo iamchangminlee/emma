@@ -253,7 +253,7 @@ def _generated_records(context: TargetPreprocessContext) -> list[dict[str, Any]]
         (
             f"handoff/{prefix}/front_reliable_protect_mask.png",
             "generated_front_reliable_protect_mask",
-            context.paths.final_steps[5] / "core_clean_front_protect_mask.png",
+            context.paths.protect_mask,
         ),
         (f"map_prerequisites/{prefix}/source_neutral_motion.npz", "generated_source_neutral_motion", context.paths.source_neutral_motion),
         (f"map_prerequisites/{prefix}/source_side_motion.npz", "generated_source_side_motion", context.paths.source_side_motion),
@@ -278,7 +278,6 @@ def _run_graph(
     vhap_python_runtime: Environment, flux_runtime: Environment,
 ) -> list[Path]:
     paths = context.paths
-    steps = paths.final_steps
     environment = build_environment(
         run_id=context.plan.run_id,
         gpu=gpu,
@@ -323,6 +322,7 @@ def _run_graph(
         _action_stage(context, stage, outputs, function)
     )
 
+    # Fit and align the target in the source camera.
     command("01-depth-normal", commands.depth_normal(context), (
         paths.depth_normal / "depth.png",
         paths.depth_normal / "depth_mask.png",
@@ -390,6 +390,7 @@ def _run_graph(
         paths.aligned_depth_normal / "depth_mask.png",
         paths.aligned_depth_normal / "dsine_normal.npy",
     ))
+    # Transfer frontal appearance and identify UV texels to protect.
     command("11-mesh-first-refit", commands.mesh_first(
         context, textured_obj=paths.raw_target_template
     ), (
@@ -397,58 +398,56 @@ def _run_graph(
         paths.mesh_first / "ga_front_refit_shape_static.npz",
         paths.mesh_first / "ga_front_refit_texture.png",
     ), timeout=14_400)
-    front_target = steps[0] / "00000_00.png"
+    front_target = paths.frontal_target / "00000_00.png"
     action("12-copy-front-target", (front_target,), lambda: _copy(paths.final_front, front_target))
     command("13-dense-front-projection", commands.dense_front_projection(context), (
-        steps[1] / "consensus_texture_mesh.obj",
-        steps[1] / "consensus_blended_texture.png",
+        paths.front_projection / "consensus_texture_mesh.obj",
+        paths.front_projection / "consensus_blended_texture.png",
     ))
     command("14-prepare-dense-front", commands.prepare_dense_front(context), (
-        steps[1] / "dense_front_projection_mesh.obj",
-        steps[1] / "dense_front_coverage_mask.png",
+        paths.front_projection / "dense_front_projection_mesh.obj",
+        paths.front_projection_coverage,
     ))
     command("15-dense-front-refit", commands.dense_front_refit(context), (
-        steps[2] / "ga_front_refit_mesh.obj",
-        steps[2] / "ga_front_refit_shape_static.npz",
-        steps[2] / "ga_front_refit_texture.png",
+        paths.front_refit_mesh,
+        paths.final_param,
+        paths.front_refit_texture,
     ), timeout=14_400)
-    reference_views = steps[3] / "with_front_reference"
     command("16-base-render-reference", commands.render_mesh(
         context,
-        aligned_obj=steps[2] / "ga_front_refit_mesh.obj",
-        target_param=steps[2] / "ga_front_refit_shape_static.npz",
-        texture_obj=steps[2] / "ga_front_refit_mesh.obj",
-        output_dir=reference_views,
+        aligned_obj=paths.front_refit_mesh,
+        target_param=paths.final_param,
+        texture_obj=paths.front_refit_mesh,
+        output_dir=paths.reference_views,
         use_front_reference=True,
-    ), _views(reference_views))
-    _check_views(reference_views)
+    ), _views(paths.reference_views))
+    _check_views(paths.reference_views)
     command("18-clean-front-mask", commands.clean_front_mask(context), (
-        steps[4] / "clean_front_region_mask.png",
-        steps[4] / "outside_clean_front_update_mask.png",
+        paths.front_masks / "clean_front_region_mask.png",
+        paths.front_masks / "outside_clean_front_update_mask.png",
     ))
     command("19-inward-release-masks", commands.inward_release_masks(context), (
-        steps[5] / "expanded_checker_update_mask.png",
-        steps[5] / "inward_release_consensus_update_w32.png",
-        steps[5] / "core_clean_front_protect_mask.png",
+        paths.protected_uv / "expanded_checker_update_mask.png",
+        paths.protected_uv / "inward_release_consensus_update_w32.png",
+        paths.protect_mask,
     ))
     command("21-checker-mask", commands.checker_prepare(context), (
-        steps[6] / "binary_mask_mesh.obj",
-        steps[6] / "binary_mask_mesh.mtl",
-        steps[6] / "binary_mask_texture.png",
+        paths.checker / "binary_mask_mesh.obj",
+        paths.checker / "binary_mask_mesh.mtl",
+        paths.checker / "binary_mask_texture.png",
     ))
-    mask_render = steps[6] / "binary_mask_render_views"
     command("22-checker-mask-render", commands.render_mesh(
         context,
-        aligned_obj=steps[2] / "ga_front_refit_mesh.obj",
-        target_param=steps[2] / "ga_front_refit_shape_static.npz",
-        texture_obj=steps[6] / "binary_mask_mesh.obj",
-        output_dir=mask_render,
+        aligned_obj=paths.front_refit_mesh,
+        target_param=paths.final_param,
+        texture_obj=paths.checker / "binary_mask_mesh.obj",
+        output_dir=paths.checker_mask_views,
         use_front_reference=False,
-    ), (*_views(mask_render, start=1), *_views(mask_render / "_mesh_alpha", start=1)))
-    _check_views(mask_render)
-    checker_views = steps[6] / "overlay_input_views"
-    command("23-checker-compose", commands.checker_compose(context), _views(checker_views))
-    _check_views(checker_views)
+    ), (*_views(paths.checker_mask_views, start=1), *_views(paths.checker_mask_views / "_mesh_alpha", start=1)))
+    _check_views(paths.checker_mask_views)
+    command("23-checker-compose", commands.checker_compose(context), _views(paths.checker_views))
+    _check_views(paths.checker_views)
+    # Complete the side views, then project them back into the texture atlas.
     offload = os.environ.get("EMMA_FLUX_OFFLOAD", "model")
     if offload not in {"model", "sequential"}:
         raise TargetPreprocessError("EMMA_FLUX_OFFLOAD must be model or sequential")
@@ -457,7 +456,7 @@ def _run_graph(
         flux_environment,
         "25-flux2-completion",
         commands.flux2(context, python=flux_runtime.python, sequential_offload=offload == "sequential"),
-        _views(steps[7] / "refined_views", start=1),
+        _views(paths.completed_views, start=1),
         timeout=14_400,
         runtime_bindings={
             "flux2_runtime": str(flux_runtime.root),
@@ -467,7 +466,7 @@ def _run_graph(
         },
         python=flux_runtime.python,
     ))
-    refined_front = steps[7] / "refined_views" / "00000_00.png"
+    refined_front = paths.completed_views / "00000_00.png"
     action("26-restore-fixed-front", (refined_front,), lambda: _copy(
         paths.final_front, refined_front
     ))

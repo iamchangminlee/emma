@@ -74,6 +74,7 @@ def main(argv=None):
     texture.add_argument("--style", dest="texture_hint", help=argparse.SUPPRESS)
     p.add_argument("--run-id", help="name to create or resume (default: result, demo name, or avatar folder and texture hint)")
     p.add_argument("--output", type=Path, help="new avatar and MP4 directory (default: work/avatars/<run-id>)")
+    p.add_argument("--reexport", action="store_true", help="export an existing completed run without fitting")
     p.add_argument("--gpu", default=0, type=int)
     paths = p.add_argument_group("explicit paths")
     paths.add_argument("--scene", type=Path, help="self-contained tracked GA sequence")
@@ -123,8 +124,9 @@ def main(argv=None):
         validate_view(args.scene, args.target, args.front_camera)
         animation = animation_scene(args.avatar, args.scene, args.target, args.animation)
         prepare(case, args.run_id, args.assets, args.checkpoint, args.target, scene=args.scene, front_camera=args.front_camera)
-        manifest = edit_avatar(case_key=case, run_id=args.run_id, gpu=args.gpu)
-        print("Optimized checkpoint:", json.loads(manifest.read_text())["artifacts"]["final_checkpoint"]["path"], flush=True)
+        if not args.reexport:
+            manifest = edit_avatar(case_key=case, run_id=args.run_id, gpu=args.gpu)
+            print("Optimized checkpoint:", json.loads(manifest.read_text())["artifacts"]["final_checkpoint"]["path"], flush=True)
         status = export.export_run(case, args.run_id, output, gpu=args.gpu, animation=animation)
         if status:
             return status

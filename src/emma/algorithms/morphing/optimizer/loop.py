@@ -22,7 +22,6 @@ from emma.algorithms.morphing.objectives.multiview.loss import (
     cache_canonical_mvc_targets_on_device,
     multiview_mesh_loss,
 )
-from emma.algorithms.morphing.objectives.multiview.masks import canonical_mvc_target_tensor
 from emma.algorithms.morphing.objectives.photometric import (
     l1_loss,
     ssim,
@@ -47,7 +46,6 @@ from emma.algorithms.morphing.optimizer.rig.pose import (
     install_mv_pose_mesh_state_cache,
 )
 from emma.algorithms.morphing.optimizer.views.cameras import (
-    get_target_center,
     pick_reference_scene_camera,
 )
 from emma.algorithms.morphing.optimizer.views.canonical_targets import (
@@ -109,7 +107,6 @@ def prepare_views(ga, args, dataset, opt, pipe, scene, gaussians, background):
     """Cache the posed meshes and source references before fitting the target."""
     reference_cam = pick_reference_scene_camera(scene, timestep=0)
     base_timestep = getattr(reference_cam, "timestep", 0) or 0
-    get_target_center(gaussians).to(reference_cam.world_view_transform.device)
     mv_items = []
     if not args.skip_mv and str(getattr(args, "mv_camera_source", "vhap")) == "ga_scene":
         (mv_items, ga_mv_selected_timestep) = build_ga_scene_multiview_items(scene, args)
@@ -174,7 +171,6 @@ def prepare_views(ga, args, dataset, opt, pipe, scene, gaussians, background):
         mv_items,
         base_timestep,
         pipe,
-        background,
         args,
         source_alpha_reference_gaussians=canonical_mvc_source_alpha_reference,
     )
@@ -199,38 +195,24 @@ def prepare_views(ga, args, dataset, opt, pipe, scene, gaussians, background):
 
 def load_route_maps_and_priors(args, gaussians, source_anchor_refs):
     """Read the per-Gaussian controls and optional source distribution prior."""
-    source_anchor_preserve_mask = None
-    source_anchor_geo_edit_map = None
-    source_anchor_app_edit_map = None
-    source_anchor_opacity_edit_map = None
+    editability = {}
+
+    def load_edit_map(path, name):
+        path = str(path or "")
+        if path not in editability:
+            editability[path] = load_static_gaussian_scalar_map(
+                path, gaussians, device="cuda", default=0.0, name=name, require_exact=True
+            )
+        return editability[path]
+
+    preserve = geometry = appearance = opacity = None
     if args.use_source_anchor:
-        preserve_path = str(getattr(args, "source_anchor_preserve_map_path", "") or "")
-        if preserve_path:
-            source_anchor_preserve_mask = load_static_gaussian_scalar_map(
-                preserve_path, gaussians, device="cuda", default=0.0, name="source_anchor_human_preserve"
-            )
-            if source_anchor_preserve_mask is not None:
-                print(
-                    f"[INFO] Source anchor preserve mask enabled: mean={float(source_anchor_preserve_mask.mean().item()):.3f}, floor={args.source_anchor_preserve_mask_floor}, power={args.source_anchor_preserve_mask_power}"
-                )
-        for attr, label in (
-            ("source_anchor_geo_edit_map_path", "source_anchor_geo_edit"),
-            ("source_anchor_app_edit_map_path", "source_anchor_app_edit"),
-            ("source_anchor_opacity_edit_map_path", "source_anchor_opacity_edit"),
-        ):
-            map_path = str(getattr(args, attr, "") or "")
-            loaded = load_static_gaussian_scalar_map(
-                map_path, gaussians, device="cuda", default=0.0, name=label, require_exact=True
-            )
-            if attr == "source_anchor_geo_edit_map_path":
-                source_anchor_geo_edit_map = loaded
-            elif attr == "source_anchor_app_edit_map_path":
-                source_anchor_app_edit_map = loaded
-            else:
-                source_anchor_opacity_edit_map = loaded
-            print(
-                f"[INFO] {label} map enabled: mean={float(loaded.mean().item()):.3f}, max={float(loaded.max().item()):.3f}"
-            )
+        preserve = load_static_gaussian_scalar_map(
+            args.source_anchor_preserve_map_path, gaussians, device="cuda", name="source_anchor_preserve"
+        )
+        geometry = load_edit_map(args.source_anchor_geo_edit_map_path, "geometry editability")
+        appearance = load_edit_map(args.source_anchor_app_edit_map_path, "appearance editability")
+        opacity = load_edit_map(args.source_anchor_opacity_edit_map_path, "opacity editability")
     human_distribution_maps = None
     if bool(getattr(args, "use_human_distribution_prior", False)):
         prior_dir = Path(args.human_distribution_prior_dir)
@@ -250,16 +232,8 @@ def load_route_maps_and_priors(args, gaussians, source_anchor_refs):
             ("app_edit", args.human_distribution_app_edit_map_path),
             ("opacity_edit", args.human_distribution_opacity_edit_map_path),
         ):
-            human_distribution_maps[name] = load_static_gaussian_scalar_map(
-                path, gaussians, device="cuda", default=0.0, name=name, require_exact=True
-            )
-    anchors = Anchors(
-        source_anchor_refs,
-        source_anchor_preserve_mask,
-        source_anchor_geo_edit_map,
-        source_anchor_app_edit_map,
-        source_anchor_opacity_edit_map,
-    )
+            human_distribution_maps[name] = load_edit_map(path, name)
+    anchors = Anchors(source_anchor_refs, preserve, geometry, appearance, opacity)
     return anchors, human_distribution_maps
 
 
@@ -315,8 +289,6 @@ def multiview_loss(
                 else float(getattr(args, "canonical_mvc_side_photo_weight", 0.0))
             )
             loss = loss * photo_weight
-            if canonical_mvc_front_view:
-                canonical_mvc_target_tensor(canonical_mvc_target, "front_focus", out, mode="bilinear")
             monitor_active = not canonical_mvc_front_view or bool(
                 getattr(args, "canonical_mvc_monitor_front", False)
             )

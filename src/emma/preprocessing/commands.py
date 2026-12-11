@@ -352,7 +352,7 @@ def render_mesh(
 
 
 def dense_front_projection(context: TargetPreprocessContext) -> list[str | Path]:
-    steps = context.paths.final_steps
+    paths = context.paths
     recipe = context.recipe
     return script(
         TOOLS / "build_uv_consensus_texture.py",
@@ -362,9 +362,9 @@ def dense_front_projection(context: TargetPreprocessContext) -> list[str | Path]
         "--vhap-param",
         context.paths.mesh_first / "ga_front_refit_shape_static.npz",
         "--target-dir",
-        steps[0],
+        paths.frontal_target,
         "--output-dir",
-        steps[1],
+        paths.front_projection,
         "--camera-ids",
         "",
         *_calibration(context),
@@ -388,7 +388,7 @@ def prepare_dense_front(context: TargetPreprocessContext) -> list[str | Path]:
         "--source-obj",
         context.paths.mesh_first / "ga_front_refit_mesh.obj",
         "--projection-dir",
-        context.paths.final_steps[1],
+        context.paths.front_projection,
         "--feather-sigma",
         str(context.recipe.dense_front_feather_sigma),
     )
@@ -396,23 +396,23 @@ def prepare_dense_front(context: TargetPreprocessContext) -> list[str | Path]:
 
 def dense_front_refit(context: TargetPreprocessContext) -> list[str | Path]:
     recipe = context.recipe
-    steps = context.paths.final_steps
+    paths = context.paths
     return script(
         TOOLS / "ga_front_texture_refit.py",
         *_source(context),
         "--texture-obj",
-        steps[1] / "dense_front_projection_mesh.obj",
+        paths.front_projection / "dense_front_projection_mesh.obj",
         "--vhap-param",
         context.paths.mesh_first / "ga_front_refit_shape_static.npz",
         "--front-image",
         context.paths.final_front,
         "--output-dir",
-        steps[2],
+        paths.front_refit,
         *_calibration(context),
         "--texture-size",
         str(recipe.texture_size),
         "--texture-update-mask",
-        steps[1] / "dense_front_coverage_mask.png",
+        paths.front_projection_coverage,
         "--iters",
         str(recipe.dense_front_refit_iterations),
         "--lr",
@@ -430,17 +430,17 @@ def dense_front_refit(context: TargetPreprocessContext) -> list[str | Path]:
 
 def clean_front_mask(context: TargetPreprocessContext) -> list[str | Path]:
     recipe = context.recipe
-    steps = context.paths.final_steps
+    paths = context.paths
     return module(
         "emma.preprocessing.tools.build_clean_front_region_mask",
         "--raw-coverage",
-        steps[1] / "dense_front_coverage_mask.png",
+        paths.front_projection_coverage,
         "--base-texture",
-        steps[2] / "ga_front_refit_texture.png",
+        paths.front_refit_texture,
         "--uv-masks",
         context.assets.uv_masks,
         "--output-dir",
-        steps[4],
+        paths.front_masks,
         "--min-component-pixels",
         str(recipe.clean_min_component_pixels),
         "--closing-iterations",
@@ -456,15 +456,15 @@ def clean_front_mask(context: TargetPreprocessContext) -> list[str | Path]:
 
 def inward_release_masks(context: TargetPreprocessContext) -> list[str | Path]:
     recipe = context.recipe
-    steps = context.paths.final_steps
+    paths = context.paths
     return module(
         "emma.preprocessing.tools.build_inward_release_masks_noeareye",
         "--clean-mask",
-        steps[4] / "clean_front_region_mask.png",
+        paths.front_masks / "clean_front_region_mask.png",
         "--outside-update-mask",
-        steps[4] / "outside_clean_front_update_mask.png",
+        paths.front_masks / "outside_clean_front_update_mask.png",
         "--base-texture",
-        steps[2] / "ga_front_refit_texture.png",
+        paths.front_refit_texture,
         "--width",
         str(recipe.inward_release_width),
         "--uv-masks",
@@ -472,38 +472,38 @@ def inward_release_masks(context: TargetPreprocessContext) -> list[str | Path]:
         "--exclude-release-keys",
         recipe.inward_release_exclusions,
         "--output-dir",
-        steps[5],
+        paths.protected_uv,
     )
 
 
 def checker_prepare(context: TargetPreprocessContext) -> list[str | Path]:
-    steps = context.paths.final_steps
+    paths = context.paths
     return module(
         "emma.preprocessing.tools.checker_views",
         "prepare-mask",
         "--base-obj",
-        steps[2] / "ga_front_refit_mesh.obj",
+        paths.front_refit_mesh,
         "--base-texture",
-        steps[2] / "ga_front_refit_texture.png",
+        paths.front_refit_texture,
         "--update-mask",
-        steps[5] / "expanded_checker_update_mask.png",
+        paths.protected_uv / "expanded_checker_update_mask.png",
         "--output-dir",
-        steps[6],
+        paths.checker,
     )
 
 
 def checker_compose(context: TargetPreprocessContext) -> list[str | Path]:
     recipe = context.recipe
-    steps = context.paths.final_steps
+    paths = context.paths
     return module(
         "emma.preprocessing.tools.checker_views",
         "compose-views",
         "--base-dir",
-        steps[3] / "with_front_reference",
+        paths.reference_views,
         "--mask-render-dir",
-        steps[6] / "binary_mask_render_views",
+        paths.checker_mask_views,
         "--output-dir",
-        steps[6] / "overlay_input_views",
+        paths.checker_views,
         "--style-tone-image",
         context.paths.final_front,
         "--front-id",
@@ -525,7 +525,7 @@ def flux2(
     context: TargetPreprocessContext, *, python: Path = PYTHON, sequential_offload: bool = False
 ) -> list[str | Path]:
     recipe = context.recipe
-    steps = context.paths.final_steps
+    paths = context.paths
     return [
         python,
         "-m",
@@ -533,9 +533,9 @@ def flux2(
         "--offload",
         "sequential" if sequential_offload else "model",
         "--input-dir",
-        steps[6] / "overlay_input_views",
+        paths.checker_views,
         "--output-dir",
-        steps[7],
+        paths.completion,
         "--front-id",
         str(recipe.front_id),
         "--model-id",
@@ -564,31 +564,31 @@ def flux2(
 
 def final_consensus(context: TargetPreprocessContext) -> list[str | Path]:
     recipe = context.recipe
-    steps = context.paths.final_steps
+    paths = context.paths
     return script(
         TOOLS / "build_uv_consensus_texture.py",
         *_source(context),
         "--aligned-obj",
-        steps[2] / "ga_front_refit_mesh.obj",
+        paths.front_refit_mesh,
         "--vhap-param",
-        steps[2] / "ga_front_refit_shape_static.npz",
+        paths.final_param,
         "--target-dir",
-        steps[7] / "refined_views",
+        paths.completed_views,
         "--output-dir",
-        steps[8],
+        paths.consensus,
         "--camera-ids",
         recipe.side_camera_ids,
         *_calibration(context, side_views=True),
         "--texture-size",
         str(recipe.texture_size),
         "--texture-update-mask",
-        steps[5] / "inward_release_consensus_update_w32.png",
+        paths.protected_uv / "inward_release_consensus_update_w32.png",
         "--texture-update-mask-blur",
         "0.0",
         "--texture-update-mask-min",
         "0.0",
         "--texture-protect-mask",
-        steps[5] / "core_clean_front_protect_mask.png",
+        paths.protect_mask,
         "--target-blur",
         str(recipe.consensus_target_blur),
         "--front-target-blur",

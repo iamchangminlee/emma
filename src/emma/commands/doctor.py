@@ -23,17 +23,18 @@ def main(argv=None):
     from emma.runtime.environments import verify_environment
     from emma.runtime.preprocess_assets import verify_preprocess_assets
     from emma.runtime.gpu import check_gpu
-    from emma.runtime.release import verify_release
+    from emma.runtime.release import matches_release
 
     parser = argparse.ArgumentParser(prog="emma doctor", description=__doc__)
     parser.add_argument("--gpu", type=int, help="also run the CUDA import and nearest-neighbor check")
     args = parser.parse_args(argv)
     try:
-        for name, check in (("core Python", _verify_python), ("EMMA source release", verify_release),
+        for name, check in (("core Python", _verify_python),
                             ("scientific dependencies", verify_scientific_dependencies),
                             ("preprocessing models", verify_preprocess_assets)):
             check()
             print(f"OK  {name}", flush=True)
+        print("OK  EMMA source release" if matches_release() else "INFO  EMMA source has local changes", flush=True)
         profiles = {name: verify_environment(name) for name in ("ga", "vhap", "flux")}
         for name in profiles:
             print(f"OK  {name} Python", flush=True)

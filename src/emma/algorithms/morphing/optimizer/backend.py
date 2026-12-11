@@ -5,7 +5,6 @@ from pathlib import Path
 
 from emma.external.gaussian_avatar import gaussian_avatar_module
 from emma.runtime.integrity import verified_document
-from emma.runtime.release import verify_release
 
 
 def main(argv=None):
@@ -19,7 +18,6 @@ def main(argv=None):
     if Path(settings["model_path"]) != recipe.parent:
         raise ValueError(f"optimizer output directory does not match stage: {recipe}")
 
-    verify_release()
     framework = gaussian_avatar_module("optimize_character")
     from emma.algorithms.morphing.optimizer.loop import main_opt
 

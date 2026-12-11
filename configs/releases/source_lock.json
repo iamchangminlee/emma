@@ -1,11 +1,4 @@
 {
-  "recipe": {
-    "recipe_id": "emms_gpt_full_v11",
-    "fingerprint": "078354b7439724303bce25c78b5ffed0a15d7104d43a9a03c1dd00133b447719"
-  },
-  "optimizer_sha256": {
-    "backend.py": "7d720294162e430c7454da33d0ab29ee78b32af466bf14650c6bf05b6cf86d2b",
-    "loop.py": "2935f35aa94d3f89e1114641ad979644a3e75db1d93fd7e0a8577aa537acc3ec"
-  },
-  "seal_sha256": "4ddadf22deed25da83661176955a658cdb6a93db154838be40aaba665c6aa3d0"
+  "implementation_sha256": "249ef2c6b13fc5bb264f9d6e94bc9abe06ce74357c457800863b1f4f79ec1e26",
+  "seal_sha256": "47750b8be66d5dd862254140ad72bf8a5894ae7f8140c987d56f0e40cf2e0d78"
 }
