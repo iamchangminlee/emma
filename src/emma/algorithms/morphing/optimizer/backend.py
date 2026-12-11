@@ -22,9 +22,12 @@ def main(argv=None):
     verify_release()
     framework = gaussian_avatar_module("optimize_character")
     from emma.algorithms.morphing.optimizer.loop import main_opt
-    from emma.algorithms.morphing.optimizer.options import build_optimizer_parser
 
-    defaults, model, optimization, pipeline = build_optimizer_parser(framework)
+    defaults = argparse.ArgumentParser(description="Neutral-state Gaussian optimization")
+    model = framework.ModelParams(defaults)
+    optimization = framework.OptimizationParams(defaults)
+    pipeline = framework.PipelineParams(defaults)
+    framework.add_optimizer_args(defaults)
     arguments = defaults.parse_args([
         "--checkpoint", settings["checkpoint"],
         "--soap_animation_dir", settings["soap_animation_dir"],

@@ -9,7 +9,5 @@ ems4d/tools/distill_mesh_texture.py
 ems4d/tools/export_vhap_init_from_ga.py
 ems4d/tools/ga_front_texture_refit.py
 ems4d/tools/render_mesh_views.py
-ems4d/tools/render_shape_static_check.py
-ems4d/tools/reuse_shape_static_check.py
 ems4d/tools/vhap_front_render.py
 ems4d/tools/warp_depth_normal_by_alignment.py

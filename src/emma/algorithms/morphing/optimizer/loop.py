@@ -30,7 +30,6 @@ from emma.algorithms.morphing.objectives.photometric import (
 from emma.algorithms.morphing.objectives.route_gradients import apply_per_gaussian_route_gradients
 from emma.algorithms.morphing.objectives.source_anchor import (
     capture_source_anchor_reference,
-    select_source_anchor_edit_signal,
     source_anchor_regularization,
 )
 from emma.algorithms.morphing.optimizer.parameters import (
@@ -336,8 +335,6 @@ def multiview_loss(
                         mesh_feature_terms.append(mesh_rgb_term)
                 if mvc_reg is not None:
                     loss = loss + mvc_reg
-        if gaussians.binding is not None:
-            ga.surface_attachment_loss(gaussians, pkg["visibility_filter"], None, None, None, args, it)
         loss_weight = 1.0 if canonical_mvc_target is not None else float(args.mv_loss_weight)
         loss = loss * loss_weight
         total = loss if total is None else total + loss
@@ -353,20 +350,13 @@ def multiview_loss(
     return total / float(denom), mesh_feature_terms
 
 
-def regularize(ga, args, it, gaussians, total, runtime_mesh_state, anchors, human_distribution_maps):
+def regularize(args, it, gaussians, total, anchors, human_distribution_maps):
     """Add source and distribution penalties in the original summation order."""
-    ga.runtime_mesh_responsibility_regularization(gaussians, runtime_mesh_state, args)
     if args.use_source_anchor and anchors.reference is not None:
-        source_anchor_signal = select_source_anchor_edit_signal(
-            None, None, args, device=gaussians.get_xyz.device
-        )
-        src_reg, _ = source_anchor_regularization(
+        src_reg = source_anchor_regularization(
             gaussians,
             anchors.reference,
-            source_anchor_signal,
             args,
-            persistent_score=None,
-            persistent_obs=None,
             preserve_mask=anchors.preserve,
             geo_edit_signal=anchors.geometry,
             app_edit_signal=anchors.appearance,
@@ -375,13 +365,11 @@ def regularize(ga, args, it, gaussians, total, runtime_mesh_state, anchors, huma
         if src_reg is not None:
             total = total + src_reg
     if args.use_human_distribution_prior and it >= 1:
-        human_dist_reg, _ = human_distribution_prior_regularization(
+        human_dist_reg = human_distribution_prior_regularization(
             gaussians, human_distribution_maps, args
         )
         if human_dist_reg is not None:
             total = total + human_dist_reg
-    # Preserve external hooks in order. Their return values do not enter the objective.
-    ga.source_transition_collapse_regularization(gaussians, None, args)
     return total
 
 
@@ -448,7 +436,7 @@ def run_optimization_iterations(
             runtime_mesh_state,
         )
         total = regularize(
-            ga, args, it, gaussians, total, runtime_mesh_state, anchors, human_distribution_maps
+            args, it, gaussians, total, anchors, human_distribution_maps
         )
         update_gaussians(
             ga,

@@ -104,7 +104,7 @@ def load_route_inventory(gaussians: Any, args: Any) -> dict[str, torch.Tensor]:
 
 def build_route_gradient_gates(
     routes: Mapping[str, torch.Tensor], args: Any
-) -> dict[str, torch.Tensor | bool]:
+) -> dict[str, torch.Tensor]:
     """Construct immutable attribute gates from the six scalar routes."""
 
     required = {spec[0] for spec in _ROUTE_SPECS}
@@ -123,21 +123,6 @@ def build_route_gradient_gates(
     )
     hard_preserve = src_pres >= hard_threshold
     soft_editable = (1.0 - src_pres).clamp(0.0, 1.0)
-    uniform = bool(getattr(args, "gaussian_route_uniform_target_weights", False))
-
-    if uniform:
-        active_sum = soft_editable.sum().clamp_min(1.0e-8)
-        mean_geo = (soft_editable * geo_edit).sum() / active_sum
-        mean_app = (soft_editable * app_edit).sum() / active_sum
-        geo_used = mean_geo.expand_as(geo_edit).clone()
-        app_used = mean_app.expand_as(app_edit).clone()
-        print(
-            f"[UNIFORM_TARGET_WEIGHTS] mean_geo={float(mean_geo):.6f} "
-            f"mean_app={float(mean_app):.6f} active_mass={float(active_sum):.2f}"
-        )
-    else:
-        geo_used = geo_edit
-        app_used = app_edit
 
     def make_gate(route: torch.Tensor, floor: float) -> torch.Tensor:
         gate = torch.maximum(
@@ -152,14 +137,11 @@ def build_route_gradient_gates(
         "hard_preserve": hard_preserve.detach(),
         "geo_raw": geo_edit.detach(),
         "geo": make_gate(
-            geo_used,
-            0.0 if uniform else getattr(args, "gaussian_route_geo_floor", 0.15),
+            geo_edit, getattr(args, "gaussian_route_geo_floor", 0.15),
         ),
         "app": make_gate(
-            app_used,
-            0.0 if uniform else getattr(args, "gaussian_route_app_floor", 0.10),
+            app_edit, getattr(args, "gaussian_route_app_floor", 0.10),
         ),
-        "uniform_target_weights": uniform,
         "opacity": make_gate(
             opacity_edit, getattr(args, "gaussian_route_opacity_floor", 0.25)
         ),
@@ -182,7 +164,7 @@ def _apply_gate(param: torch.Tensor | None, gate: torch.Tensor) -> None:
 
 
 def apply_route_gradient_gates(
-    gaussians: Any, gates: Mapping[str, torch.Tensor | bool], args: Any
+    gaussians: Any, gates: Mapping[str, torch.Tensor]
 ) -> None:
     """Apply cached route gates in the historical parameter and sign order."""
 
@@ -191,25 +173,6 @@ def apply_route_gradient_gates(
     _apply_gate(getattr(gaussians, "_features_dc", None), gates["app"])
     _apply_gate(getattr(gaussians, "_features_rest", None), gates["app"])
     _apply_gate(getattr(gaussians, "_opacity", None), gates["opacity"])
-
-    lineage = getattr(gaussians, "_selective_app_split_lineage", None)
-    features_only = bool(
-        getattr(args, "selective_app_split_features_only", False)
-    ) and lineage is not None
-    split_mask = None
-    if features_only:
-        split_mask = lineage.to(device=gaussians._xyz.device) > 0.5
-        for param in (
-            getattr(gaussians, "_xyz", None),
-            getattr(gaussians, "_rotation", None),
-            getattr(gaussians, "_opacity", None),
-        ):
-            if param is None or param.grad is None:
-                continue
-            count = min(int(param.grad.shape[0]), int(split_mask.shape[0]))
-            indices = torch.nonzero(split_mask[:count], as_tuple=False).squeeze(-1)
-            if indices.numel() > 0:
-                param.grad[indices] = 0
 
     scaling = getattr(gaussians, "_scaling", None)
     if scaling is None or scaling.grad is None:
@@ -235,17 +198,10 @@ def apply_route_gradient_gates(
     )
     if count < int(scaling.grad.shape[0]):
         scaling.grad[count:].zero_()
-    if features_only and split_mask is not None:
-        lineage_count = min(int(scaling.grad.shape[0]), int(split_mask.shape[0]))
-        indices = torch.nonzero(
-            split_mask[:lineage_count], as_tuple=False
-        ).squeeze(-1)
-        if indices.numel() > 0:
-            scaling.grad[indices] = 0
 
 
 def _log_gradient_gates(
-    gates: Mapping[str, torch.Tensor | bool], *, iteration: int
+    gates: Mapping[str, torch.Tensor], *, iteration: int
 ) -> None:
     print(
         f"[PER_GAUSSIAN_ROUTE_GRAD][{iteration:06d}] "
@@ -261,7 +217,7 @@ def _log_gradient_gates(
 
 def apply_per_gaussian_route_gradients(
     gaussians: Any, args: Any, iteration: int
-) -> dict[str, torch.Tensor | bool] | None:
+) -> dict[str, torch.Tensor] | None:
     """Drop-in numerical boundary used after backward and before Adam."""
 
     if not bool(getattr(args, "use_per_gaussian_route_gradients", False)):
@@ -270,7 +226,7 @@ def apply_per_gaussian_route_gradients(
     if cache is None:
         cache = build_route_gradient_gates(load_route_inventory(gaussians, args), args)
         gaussians._per_gaussian_route_gradient_cache = cache
-    apply_route_gradient_gates(gaussians, cache, args)
+    apply_route_gradient_gates(gaussians, cache)
     interval = max(1, int(getattr(args, "gaussian_route_grad_log_interval", 100)))
     if (
         iteration == 1

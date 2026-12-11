@@ -60,7 +60,7 @@ class TargetPreprocessRecipe:
     clean_opening_iterations: int = 2
     clean_smooth_sigma: float = 4.0
     clean_smooth_threshold: float = 0.5
-    clean_feather_width: float = 4.0
+    clean_feather_width: float = 4.0  # Preserve the fingerprint of existing runs.
     inward_release_width: int = 32
     inward_release_exclusions: str = "ears,eyeballs"
 
@@ -119,14 +119,10 @@ class TargetPreprocessPaths:
     vhap_track: Path
     vhap_results: Path
     raw_compare: Path
-    vhap_direct: Path
-    alpha_mismatch: Path
     silhouette_align: Path
-    aligned_compare: Path
     landmark_align: Path
     aligned_depth_normal: Path
     mesh_first: Path
-    texture_first: Path
     final_texture: Path
     manifest: Path
 
@@ -144,14 +140,10 @@ class TargetPreprocessPaths:
             vhap_track=root / "target" / "vhap-track",
             vhap_results=root / "target" / "vhap-results",
             raw_compare=root / "target" / "raw-shape-static-check",
-            vhap_direct=root / "target" / "vhap-direct-front",
-            alpha_mismatch=root / "target" / "front-alpha-mismatch",
             silhouette_align=root / "target" / "silhouette-alignment",
-            aligned_compare=root / "target" / "aligned-shape-static-check",
             landmark_align=root / "target" / "landmark-alignment",
             aligned_depth_normal=root / "target" / "aligned-depth-normal",
             mesh_first=root / "target" / "mesh-first",
-            texture_first=root / "target" / "texture-first",
             final_texture=final_texture,
             manifest=plan.preprocess_manifest,
         )

@@ -142,24 +142,22 @@ def _vhap_landmark_reference(context: TargetPreprocessContext) -> Path:
     return context.paths.vhap_tmp / sequence / f"{sequence}_000000.png"
 
 
-def render_check(
+def render_alignment_front(
     context: TargetPreprocessContext, *, textured_obj: Path
 ) -> list[str | Path]:
-    recipe = context.recipe
-    return script(
-        TOOLS / "render_shape_static_check.py",
+    return module(
+        "emma.preprocessing.tools.render_alignment_front",
         *_source(context),
         "--vhap-param",
         _vhap_param(context),
-        "--front-image",
-        context.inputs.target_image,
         "--texture-obj",
         textured_obj,
         "--output-dir",
         context.paths.raw_compare,
-        "--camera-ids",
-        recipe.side_camera_ids,
-        *_calibration(context),
+        "--front-camera-json", context.inputs.front_camera,
+        "--ga-timestep", str(context.recipe.ga_timestep),
+        "--motion-npz", context.paths.source_neutral_motion,
+        "--motion-fields", context.recipe.motion_fields,
     )
 
 
@@ -191,21 +189,6 @@ def silhouette_align(context: TargetPreprocessContext) -> list[str | Path]:
     )
 
 
-def reuse_aligned_check(context: TargetPreprocessContext) -> list[str | Path]:
-    return script(
-        TOOLS / "reuse_shape_static_check.py",
-        "--source-dir",
-        context.paths.raw_compare,
-        "--output-dir",
-        context.paths.aligned_compare,
-        "--front-image",
-        context.paths.silhouette_align
-        / "front_style_synthfront_shape_static_aligned_headonly.png",
-        "--front-id",
-        str(context.recipe.front_id),
-    )
-
-
 def landmark_align(context: TargetPreprocessContext) -> list[str | Path]:
     return script(
         TOOLS / "align_front_by_landmarks.py",
@@ -213,7 +196,7 @@ def landmark_align(context: TargetPreprocessContext) -> list[str | Path]:
         context.paths.silhouette_align
         / "front_style_synthfront_shape_static_aligned_headonly.png",
         "--target-image",
-        context.paths.aligned_compare / "mesh_texture_render_00.png",
+        context.paths.raw_compare / "mesh_texture_render_00.png",
         "--output-dir",
         context.paths.landmark_align,
         "--output-name",
@@ -242,7 +225,7 @@ def landmark_align_saved_source(
         "--source-prealign-summary",
         context.paths.silhouette_align / "summary.json",
         "--target-image",
-        context.paths.aligned_compare / "mesh_texture_render_00.png",
+        context.paths.raw_compare / "mesh_texture_render_00.png",
         "--output-dir",
         context.paths.landmark_align,
         "--output-name",
@@ -396,7 +379,6 @@ def dense_front_projection(context: TargetPreprocessContext) -> list[str | Path]
         "--consensus-reduction",
         "mean",
         "--force-observed-replace",
-        "--save-view-projections",
     )
 
 
@@ -455,8 +437,6 @@ def clean_front_mask(context: TargetPreprocessContext) -> list[str | Path]:
         steps[1] / "dense_front_coverage_mask.png",
         "--base-texture",
         steps[2] / "ga_front_refit_texture.png",
-        "--source-obj",
-        steps[2] / "ga_front_refit_mesh.obj",
         "--uv-masks",
         context.assets.uv_masks,
         "--output-dir",
@@ -471,8 +451,6 @@ def clean_front_mask(context: TargetPreprocessContext) -> list[str | Path]:
         str(recipe.clean_smooth_sigma),
         "--smooth-threshold",
         str(recipe.clean_smooth_threshold),
-        "--feather-width",
-        str(recipe.clean_feather_width),
     )
 
 
@@ -651,7 +629,6 @@ def final_consensus(context: TargetPreprocessContext) -> list[str | Path]:
         "0",
         "--boundary-nearest-strength",
         "0.0",
-        "--save-view-projections",
     )
 
 
@@ -668,9 +645,8 @@ __all__ = [
     "landmark_align",
     "mesh_first",
     "prepare_dense_front",
-    "render_check",
+    "render_alignment_front",
     "render_mesh",
-    "reuse_aligned_check",
     "silhouette_align",
     "source_init",
     "vhap",

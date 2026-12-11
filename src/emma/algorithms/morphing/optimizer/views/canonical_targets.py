@@ -125,19 +125,6 @@ def precompute_canonical_mvc_targets(
             "canonical MVC src_pres Gaussian mask",
             pad_value=0.0,
         )
-    if bool(getattr(args, "gaussian_route_uniform_target_weights", False)) and mesh_rgb_mask_scores is not None:
-        if src_pres_scores is None:
-            raise RuntimeError("Uniform target weights require the src_pres map for the image-space target mask")
-        active = (1.0 - src_pres_scores).clamp(0.0, 1.0)
-        active_sum = active.sum().clamp_min(1.0e-8)
-        mean_app = (active * mesh_rgb_mask_scores).sum() / active_sum
-        mesh_rgb_mask_scores = (active * mean_app).detach()
-        gaussians._canonical_mvc_mesh_rgb_mask_scores = mesh_rgb_mask_scores.clone()
-        print(
-            f"[UNIFORM_TARGET_WEIGHTS] image_mask_mean_app={float(mean_app):.6f} "
-            f"active_mass={float(active_sum):.2f}"
-        )
-
     source_alpha_floor_active = float(getattr(args, "canonical_mvc_source_alpha_floor_weight", 0.0)) > 0.0
     source_alpha_preserve_scores = None
     if source_alpha_floor_active:

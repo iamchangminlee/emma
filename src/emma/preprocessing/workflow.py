@@ -121,10 +121,15 @@ def _publish_stage(
             vhap_nvdiffrast_runtime=context.assets.vhap_nvdiffrast_root,
             runtime_bindings=bindings,
         )
-        if document.get("schema_version") == 2 and [
-            record["path"] for record in document["outputs"]
-        ] != list(map(str, outputs)):
-            raise TargetPreprocessError(f"stage output inventory mismatch: {receipt}")
+        if document.get("schema_version") == 2:
+            recorded = [Path(record["path"]) for record in document["outputs"]]
+            # Earlier releases included these unused files in authenticated receipts.
+            previous = {
+                "06-raw-render-check": (outputs[0].parent / "summary.json", *outputs),
+                "19-inward-release-masks": (*outputs, outputs[0].parent / "released_clean_boundary_band.png"),
+            }.get(stage_id)
+            if tuple(recorded) not in (tuple(outputs), previous):
+                raise TargetPreprocessError(f"stage output inventory mismatch: {receipt}")
         for path in outputs:
             if not path.is_file() or path.is_symlink():
                 raise TargetPreprocessError(f"missing or unsafe preprocess output: {path}")
@@ -354,20 +359,15 @@ def _run_graph(
         )
     )
     _artifact(paths.raw_target_template)
-    command("06-raw-render-check", commands.render_check(
+    command("06-raw-render-check", commands.render_alignment_front(
         context, textured_obj=paths.raw_target_template
     ), (
-        paths.raw_compare / "summary.json",
         paths.raw_compare / "bound_mesh_alpha_00.png",
         paths.raw_compare / "mesh_texture_render_00.png",
     ))
     command("07-silhouette-align", commands.silhouette_align(context), (
         paths.silhouette_align / "front_style_synthfront_shape_static_aligned_headonly.png",
         paths.silhouette_align / "summary.json",
-    ))
-    command("08-aligned-render-check", commands.reuse_aligned_check(context), (
-        paths.aligned_compare / "summary.json",
-        paths.aligned_compare / "mesh_texture_render_00.png",
     ))
     receipts.append(
         _publish_stage(
@@ -430,7 +430,6 @@ def _run_graph(
         steps[5] / "expanded_checker_update_mask.png",
         steps[5] / "inward_release_consensus_update_w32.png",
         steps[5] / "core_clean_front_protect_mask.png",
-        steps[5] / "released_clean_boundary_band.png",
     ))
     command("21-checker-mask", commands.checker_prepare(context), (
         steps[6] / "binary_mask_mesh.obj",
@@ -531,7 +530,7 @@ def run_target_preprocess(plan: EditPlan, *, gpu: int = 0) -> Path:
             },
             "input_integrity": input_integrity,
             "generated_records": generated,
-            "preprocess_stage_layout": 2,
+            "preprocess_stage_layout": 3,
             "stage_receipts": [_artifact(path) for path in receipts],
             "preprocess_assets": {
                 "root": str(context.assets.root),

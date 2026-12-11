@@ -1,5 +1,6 @@
 """Build the Linux release's native extensions and patched sources from a reference installation."""
 import argparse
+import ast
 import csv
 import gzip
 import hashlib
@@ -7,6 +8,7 @@ import io
 import re
 import json
 from pathlib import Path
+import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
 from install_runtime import LOCKS, PROFILES, digest
@@ -20,21 +22,58 @@ EDITOR_INPUTS = {
     "utils/graphics_utils.py", "utils/vector_ops.py", "utils/thmodel.py", "utils/loss_utils.py",
 }
 EMMA_SOURCES = LOCKS / "ems4d-sources.txt"
+EDITOR_HELPERS = json.loads((LOCKS / "editor-helpers.json").read_text())
+EDITOR_MODULES = {"local_renderer.py", "optimizer_args.py", *EDITOR_HELPERS}
 
 
-def public_source(name, content):
+def include_editor_file(path):
+    """Keep the importable renderer and model, plus the required fitting helpers."""
+    if path.suffix != ".py":
+        return True
+    if len(path.parts) == 1:
+        return path.name in EDITOR_MODULES
+    return path.parts[0] != "tools"
+
+
+def trim_editor_module(content, symbols):
+    """Select the helpers at archive build time without rewriting their bodies."""
+    source = content.decode()
+    lines = source.splitlines(keepends=True)
+    definitions = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+    nodes = ast.parse(source).body
+    missing = set(symbols) - {node.name for node in nodes if isinstance(node, definitions)}
+    if missing:
+        raise ValueError(f"required editor helpers are missing: {sorted(missing)}")
+    for node in reversed(nodes):
+        if isinstance(node, definitions) and node.name not in symbols:
+            start = min([node.lineno, *(decorator.lineno for decorator in node.decorator_list)])
+        elif isinstance(node, ast.If) and ast.unparse(node.test) == "__name__ == '__main__'":
+            start = node.lineno
+        else:
+            continue
+        del lines[start - 1:node.end_lineno]
+    trimmed = re.sub(r"\n{4,}", "\n\n\n", "".join(lines)).rstrip() + "\n"
+    compile(trimmed, "<editor helper module>", "exec")
+    return trimmed.encode()
+
+
+def public_source(name, path):
     """Remove lab-only paths from retained preprocessing helpers."""
+    content = path.read_bytes()
     if name.endswith(".py") and "/ems4d/tools/" in name:
         source = content.decode()
         file = Path(name).name
+        if file == "build_uv_consensus_texture.py":
+            return subprocess.run(
+                ["patch", "--batch", "--forward", "--silent", "--fuzz=0", "--reject-file=-", "--output=-",
+                 "--input", str(LOCKS / "uv-consensus.patch"), str(path)],
+                check=True, stdout=subprocess.PIPE,
+            ).stdout
         if file == "distill_mesh_texture.py" and "DEFAULT_SOURCE_PATH =" in source:
             start = source.index("DEFAULT_SOURCE_PATH =")
             end = source.index("DEFAULT_TARGET_DIR", start)
             source = source[:start] + source[end:]
             source = re.sub(r"default=DEFAULT_(SOURCE_PATH|CHECKPOINT|ALIGNED_OBJ)", "required=True", source)
-        if file == "render_shape_static_check.py":
-            source = re.sub(r"^(SOURCE_PATH|CHECKPOINT|DEFAULT_TEXTURE_OBJ)=.*\n", "", source, flags=re.M)
-            source = re.sub(r"default=(SOURCE_PATH|CHECKPOINT|DEFAULT_TEXTURE_OBJ)", "required=True", source)
         if file == "vhap_front_render.py" and "VHAP_ROOT =" in source:
             start = source.index("VHAP_ROOT =")
             end = source.index("from vhap.util.render_nvdiffrast", start)
@@ -75,6 +114,8 @@ def build(root, output, ga_rasterizer):
             if not file.is_file():
                 continue
             rel = relative.as_posix()
+            if path == ga and not include_editor_file(relative):
+                continue
             if rel == "vhap/img_preprocess_video.py":
                 continue  # Unused lab video utility with private background paths.
             if path == ga and rel in EDITOR_INPUTS:
@@ -160,7 +201,7 @@ def build(root, output, ga_rasterizer):
 
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists(): raise FileExistsError(output)
-    emma_digests = {}
+    helper_digests = {}
     with TemporaryDirectory(dir=output.parent) as tmp:
         archive = Path(tmp) / output.name
         with archive.open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0, compresslevel=9) as gz, tarfile.open(fileobj=gz, mode="w|") as tar:
@@ -169,8 +210,14 @@ def build(root, output, ga_rasterizer):
                 info.mode = 0o755 if path.stat().st_mode & 0o111 else 0o644
                 if path.is_relative_to(science / "ems4d"):
                     relative = path.relative_to(science).as_posix()
-                    data = public_source(key, path.read_bytes())
-                    emma_digests[relative] = hashlib.sha256(data).hexdigest()
+                    data = public_source(key, path)
+                    helper_digests[relative] = hashlib.sha256(data).hexdigest()
+                    info.size = len(data)
+                    tar.addfile(info, io.BytesIO(data))
+                elif path.parent == ga and path.name in EDITOR_HELPERS:
+                    data = trim_editor_module(path.read_bytes(), EDITOR_HELPERS[path.name])
+                    relative = path.relative_to(science).as_posix()
+                    helper_digests[relative] = hashlib.sha256(data).hexdigest()
                     info.size = len(data)
                     tar.addfile(info, io.BytesIO(data))
                 else:
@@ -189,7 +236,7 @@ def build(root, output, ga_rasterizer):
     document["required_entrypoints"] = {
         name: digest for name, digest in document["required_entrypoints"].items()
         if not name.startswith("ems4d/")
-    } | emma_digests
+    } | helper_digests
     payload = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     document["lock_sha256"] = hashlib.sha256(payload.encode()).hexdigest()
     lock.write_text(json.dumps(document, indent=2) + "\n")

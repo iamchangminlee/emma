@@ -7,25 +7,20 @@ from pathlib import Path
 
 from emma.algorithms.morphing.optimizer.options import (
     OptimizerInputs,
-    OptimizerOptions,
     resolve_route_paths,
     validate_inputs,
 )
 from emma.optimization.context import OptimizationContext
+from emma.optimization.settings import PAPER_SETTINGS
 from emma.optimization.process import PYTHON
 from emma.runtime.gpu import SCIENTIFIC_RUNTIME
 
 
-def optimizer_settings(
-    inputs: OptimizerInputs, options: OptimizerOptions
-) -> dict[str, str | int | float | bool]:
-    """Build the typed settings consumed by the neutral-state optimizer."""
-
-    validate_inputs(inputs, options)
+def neutral_settings(inputs: OptimizerInputs, iterations: int) -> dict:
+    """Common renderer, view, loss and gradient settings for all four passes."""
     routes = inputs.routes
-    interval = options.iterations
-    animation_dir = SCIENTIFIC_RUNTIME / 'assets' / 'animation' / f'{inputs.identity}_EMO1_dummy'
-    settings = dict(
+    animation_dir = SCIENTIFIC_RUNTIME / "assets" / "animation" / f"{inputs.identity}_EMO1_dummy"
+    return dict(
         source_path=str(inputs.source_scene),
         model_path=str(inputs.model_path),
         checkpoint=str(inputs.initial_checkpoint),
@@ -55,9 +50,9 @@ def optimizer_settings(
         use_mv_global_pose=True,
         soap_animation_dir=str(animation_dir),
         skip_animation=True,
-        soap_iterations=options.iterations,
-        save_interval=interval,
-        vis_interval=interval,
+        soap_iterations=iterations,
+        save_interval=iterations,
+        vis_interval=iterations,
         debug_render_mesh_strip=True,
         fix_gs_number=True,
         freeze_gs_sh_rest=True,
@@ -79,43 +74,43 @@ def optimizer_settings(
         canonical_mvc_mesh_alpha_source='textured',
 
         # Textured mesh supervision.
-        canonical_mvc_mesh_sil_weight=options.mesh_sil_weight,
+        canonical_mvc_mesh_sil_weight=1.0,
         canonical_mvc_mesh_sil_mask_floor=1.0,
         canonical_mvc_mesh_edge_weight=0.12,
-        canonical_mvc_mesh_outside_weight=options.mesh_outside_weight,
+        canonical_mvc_mesh_outside_weight=1.0,
         canonical_mvc_mesh_outside_band_dilate=0,
         canonical_mvc_mesh_outside_band_floor=0.0,
         canonical_mvc_mesh_outside_power=1.0,
         canonical_mvc_mesh_outside_alpha_power=1.0,
         canonical_mvc_mesh_outside_smooth=0,
         canonical_mvc_mesh_outside_mask_floor=0.0,
-        runtime_mesh_outside_opacity_weight=options.runtime_mesh_outside_opacity_weight,
-        runtime_mesh_outside_ratio_floor=options.runtime_mesh_outside_ratio_floor,
-        runtime_mesh_outside_mass_floor=options.runtime_mesh_outside_mass_floor,
-        runtime_mesh_outside_opacity_cap=options.runtime_mesh_outside_opacity_cap,
-        runtime_mesh_outside_hard_cap_interval=options.runtime_mesh_outside_hard_cap_interval,
-        runtime_mesh_outside_hard_cap_src_pres_max=options.runtime_mesh_outside_hard_cap_src_pres_max,
-        runtime_mesh_outside_hard_cap_geo_max=options.runtime_mesh_outside_hard_cap_geo_max,
-        runtime_mesh_outside_geometry_interval=options.runtime_mesh_outside_geometry_interval,
-        runtime_mesh_outside_geometry_ratio_floor=options.runtime_mesh_outside_geometry_ratio_floor,
-        runtime_mesh_outside_geometry_xyz_ratio_floor=options.runtime_mesh_outside_geometry_xyz_ratio_floor,
-        runtime_mesh_outside_geometry_xyz_blend=options.runtime_mesh_outside_geometry_xyz_blend,
-        runtime_mesh_outside_geometry_scale_decay=options.runtime_mesh_outside_geometry_scale_decay,
-        runtime_mesh_outside_geometry_src_pres_max=options.runtime_mesh_outside_geometry_src_pres_max,
-        runtime_mesh_outside_geometry_fallback_scale_max=options.runtime_mesh_outside_geometry_fallback_scale_max,
-        runtime_mesh_outside_geometry_fallback_ratio_floor=options.runtime_mesh_outside_geometry_fallback_ratio_floor,
-        runtime_mesh_outside_geometry_fallback_force_ratio_floor=options.runtime_mesh_outside_geometry_fallback_force_ratio_floor,
-        runtime_mesh_outside_geometry_fallback_src_pres_max=options.runtime_mesh_outside_geometry_fallback_src_pres_max,
-        runtime_mesh_outside_geometry_fallback_start_iter=options.runtime_mesh_outside_geometry_fallback_start_iter,
-        runtime_mesh_outside_geometry_fallback_opacity_cap=options.runtime_mesh_outside_geometry_fallback_opacity_cap,
-        runtime_mesh_disconnected_alpha_threshold=options.runtime_mesh_disconnected_alpha_threshold,
-        runtime_mesh_disconnected_src_pres_max=options.runtime_mesh_disconnected_src_pres_max,
-        canonical_mvc_mesh_rgb_weight=options.mesh_rgb_weight,
-        canonical_mvc_mesh_rgb_ssim_weight=options.mesh_rgb_ssim_weight,
-        canonical_mvc_mesh_rgb_gradient_weight=options.mesh_rgb_gradient_weight,
-        canonical_mvc_mesh_rgb_spurious_gradient_weight=options.mesh_rgb_spurious_gradient_weight,
-        canonical_mvc_mesh_rgb_spurious_gradient_margin=options.mesh_rgb_spurious_gradient_margin,
-        canonical_mvc_mesh_rgb_lowpass_kernel=options.mesh_rgb_lowpass,
+        runtime_mesh_outside_opacity_weight=0.0,
+        runtime_mesh_outside_ratio_floor=0.9,
+        runtime_mesh_outside_mass_floor=0.05,
+        runtime_mesh_outside_opacity_cap=0.05,
+        runtime_mesh_outside_hard_cap_interval=0,
+        runtime_mesh_outside_hard_cap_src_pres_max=0.25,
+        runtime_mesh_outside_hard_cap_geo_max=1.0,
+        runtime_mesh_outside_geometry_interval=25,
+        runtime_mesh_outside_geometry_ratio_floor=0.9,
+        runtime_mesh_outside_geometry_xyz_ratio_floor=0.9,
+        runtime_mesh_outside_geometry_xyz_blend=0.0,
+        runtime_mesh_outside_geometry_scale_decay=1.0,
+        runtime_mesh_outside_geometry_src_pres_max=1.0,
+        runtime_mesh_outside_geometry_fallback_scale_max=0.0,
+        runtime_mesh_outside_geometry_fallback_ratio_floor=0.9,
+        runtime_mesh_outside_geometry_fallback_force_ratio_floor=0.9,
+        runtime_mesh_outside_geometry_fallback_src_pres_max=0.25,
+        runtime_mesh_outside_geometry_fallback_start_iter=150,
+        runtime_mesh_outside_geometry_fallback_opacity_cap=0.001,
+        runtime_mesh_disconnected_alpha_threshold=0.02,
+        runtime_mesh_disconnected_src_pres_max=0.25,
+        canonical_mvc_mesh_rgb_weight=0.8,
+        canonical_mvc_mesh_rgb_ssim_weight=0.0,
+        canonical_mvc_mesh_rgb_gradient_weight=0.2,
+        canonical_mvc_mesh_rgb_spurious_gradient_weight=0.0,
+        canonical_mvc_mesh_rgb_spurious_gradient_margin=0.01,
+        canonical_mvc_mesh_rgb_lowpass_kernel=1,
         gaussian_route_src_pres_path=str(routes['src_pres']),
         gaussian_route_geo_edit_path=str(routes['geo_edit']),
         gaussian_route_app_edit_path=str(routes['app_edit']),
@@ -123,129 +118,128 @@ def optimizer_settings(
         gaussian_route_scale_expand_path=str(routes['scale_expand']),
         gaussian_route_scale_shrink_path=str(routes['scale_shrink']),
         gaussian_route_src_pres_hard_threshold=0.5,
-        gaussian_route_geo_floor=options.route_geo_floor,
-        gaussian_route_app_floor=options.route_app_floor,
-        gaussian_route_opacity_floor=options.route_opacity_floor,
-        gaussian_route_grad_log_interval=options.log_interval,
-        canonical_mvc_log_interval=options.log_interval,
+        gaussian_route_geo_floor=0.15,
+        gaussian_route_app_floor=0.1,
+        gaussian_route_opacity_floor=0.25,
+        gaussian_route_grad_log_interval=100,
+        canonical_mvc_log_interval=100,
         canonical_mvc_src_pres_gaussian_mask_path=str(routes['src_pres']),
-        canonical_mvc_source_alpha_floor_weight=options.source_alpha_floor_weight,
+        canonical_mvc_source_alpha_floor_weight=0.08,
         canonical_mvc_source_alpha_floor=0.96,
         canonical_mvc_source_alpha_floor_threshold=0.04,
         canonical_mvc_source_alpha_floor_softness=0.12,
         canonical_mvc_source_alpha_reference_checkpoint=str(inputs.source_checkpoint),
         canonical_mvc_source_alpha_preserve_gaussian_mask_path=str(routes['source_alpha_preserve']),
         canonical_mvc_source_alpha_preserve_floor=0.0,
+        use_per_gaussian_route_gradients=True,
+        cache_mv_pose_mesh_states=True,
+        canonical_mvc_cache_targets_on_gpu=True,
+        fast_skip_unused_render_outputs=True,
+        fast_preserve_pose_cache_restore=True,
+        fast_defer_monitor_stats=True,
+        fast_skip_zero_weight_prep=True,
+        fast_skip_routecore_diagnostics=True,
     )
-    settings['use_per_gaussian_route_gradients'] = True
-    if options.cache_pose_states:
-        settings['cache_mv_pose_mesh_states'] = True
-    if options.cache_targets_gpu:
-        settings['canonical_mvc_cache_targets_on_gpu'] = True
-    if options.skip_unused_render_outputs:
-        settings['fast_skip_unused_render_outputs'] = True
-    if options.preserve_pose_cache_restore:
-        settings['fast_preserve_pose_cache_restore'] = True
-    if options.defer_monitor_stats:
-        settings['fast_defer_monitor_stats'] = True
-    if options.skip_zero_weight_preparation:
-        settings['fast_skip_zero_weight_prep'] = True
-    if options.skip_diagnostics:
-        settings['fast_skip_routecore_diagnostics'] = True
-    if options.runtime_mesh_disconnected_only:
-        settings['runtime_mesh_disconnected_only'] = True
-    if options.mesh_rgb_features_only:
-        settings['canonical_mvc_mesh_rgb_features_only'] = True
-    if options.mesh_rgb_mask != 'none':
-        mask = routes['tgt_app'] if options.mesh_rgb_mask == 'route' else options.mesh_rgb_mask
-        settings['canonical_mvc_mesh_rgb_gaussian_mask_path'] = str(mask)
-    settings['canonical_mvc_mesh_rgb_gaussian_mask_pad_value'] = options.mesh_rgb_mask_pad_value
-    if options.distribution_mode != 'none':
-        prior = inputs.distribution_prior_dir
+
+
+def morphing_settings(inputs: OptimizerInputs) -> dict:
+    """Apply local anchors and distribution priors to warmup and joint fitting."""
+    routes = inputs.routes
+    prior = inputs.distribution_prior_dir
+    return dict(
+        use_human_distribution_prior=True,
+        use_source_anchor=True,
+        freeze_gs_opacity=True,
+        canonical_mvc_mesh_rgb_features_only=True,
+        canonical_mvc_mesh_rgb_gaussian_mask_path=str(routes["tgt_app"]),
+        canonical_mvc_mesh_rgb_gaussian_mask_pad_value=0.0,
+        runtime_mesh_disconnected_only=True,
+        human_distribution_color_dev_weight=0.012,
+        human_distribution_color_dev_ratio=1.2,
+        human_distribution_color_dev_margin=0.05,
+        human_distribution_residual_moment_weight=0.01,
+        human_distribution_xyz_residual_weight=0.05,
+        human_distribution_xyz_residual_margin=0.020,
+        human_distribution_prior_dir=str(prior),
+        human_distribution_geo_edit_map_path=str(routes['geo_edit']),
+        human_distribution_app_edit_map_path=str(routes['app_edit']),
+        human_distribution_opacity_edit_map_path=str(routes['opacity_edit']),
+        human_distribution_opacity_edit_suppress=1.0,
+        human_distribution_scale_geo_suppress=0.0,
+        human_distribution_moment_edit_suppress=1.0,
+        human_distribution_support_neighbor_weight=0.0,
+        human_distribution_prior_weight_floor=0.0,
+        human_distribution_opacity_floor_weight=0.04,
+        human_distribution_opacity_floor_ratio=0.9,
+        human_distribution_opacity_floor_margin=0.015,
+        human_distribution_opacity_source_threshold=0.15,
+        human_distribution_opacity_moment_weight=0.01,
+        human_distribution_scale_cap_weight=0.05,
+        human_distribution_scale_cap_ratio=1.2,
+        human_distribution_scale_cap_margin=0.015,
+        human_distribution_scale_axis_cap_weight=0.08,
+        human_distribution_scale_axis_cap_ratio=1.35,
+        human_distribution_scale_axis_cap_margin=0.02,
+        human_distribution_scale_moment_weight=0.01,
+        human_distribution_bright_low_op_weight=0.0,
+        human_distribution_gray_low_op_weight=0.0,
+        human_distribution_risk_moment_weight=0.0,
+        human_distribution_log_interval=100,
+        source_anchor_lambda_xyz=0.02,
+        source_anchor_lambda_scale=0.0,
+        source_anchor_lambda_rotation=0.008,
+        source_anchor_lambda_opacity=0.0,
+        source_anchor_lambda_features=0.0,
+        source_anchor_xyz_threshold=0.2,
+        source_anchor_rotation_threshold=0.15,
+        source_anchor_edit_signal='edit_map',
+        source_anchor_edit_floor=0.1,
+        source_anchor_edit_ceil=0.8,
+        source_anchor_edit_power=1.0,
+        source_anchor_min_preserve=0.03,
+        source_anchor_geo_min_preserve=0.03,
+        source_anchor_preserve_map_path=str(prior / "source_distribution_weight.npy"),
+        source_anchor_preserve_mask_floor=0.0,
+        source_anchor_geo_edit_map_path=str(routes['geo_edit']),
+        source_anchor_app_edit_map_path=str(routes['app_edit']),
+        source_anchor_opacity_edit_map_path=str(routes['opacity_edit']),
+    )
+
+
+def hair_settings(inputs: OptimizerInputs, *, surface: bool) -> dict:
+    """Fit the appearance first, then opacity and shape, where hair recedes."""
+    hair = PAPER_SETTINGS.hair_to_skin
+    settings = dict(
+        gaussian_route_geo_floor=0.0,
+        gaussian_route_app_floor=0.0,
+        gaussian_route_opacity_floor=0.0,
+        gaussian_route_grad_log_interval=25,
+        canonical_mvc_log_interval=25,
+        canonical_mvc_source_alpha_floor_weight=0.0,
+        canonical_mvc_mesh_rgb_weight=1.0,
+        runtime_mesh_outside_geometry_interval=0,
+        runtime_mesh_outside_geometry_fallback_start_iter=0,
+        runtime_mesh_outside_geometry_fallback_opacity_cap=0.03,
+        runtime_mesh_disconnected_alpha_threshold=0.0,
+        runtime_mesh_disconnected_src_pres_max=-1.0,
+    )
+    if surface:
         settings.update(
-            human_distribution_prior_dir=str(prior),
-            human_distribution_geo_edit_map_path=str(routes['geo_edit']),
-            human_distribution_app_edit_map_path=str(routes['app_edit']),
-            human_distribution_opacity_edit_map_path=str(routes['opacity_edit']),
-            human_distribution_opacity_edit_suppress=1.0,
-            human_distribution_scale_geo_suppress=0.0,
-            human_distribution_moment_edit_suppress=1.0,
-            human_distribution_support_neighbor_weight=0.0,
-            human_distribution_prior_weight_floor=0.0,
-            human_distribution_opacity_floor_weight=0.04,
-            human_distribution_opacity_floor_ratio=0.9,
-            human_distribution_opacity_floor_margin=0.015,
-            human_distribution_opacity_source_threshold=0.15,
-            human_distribution_opacity_moment_weight=0.01,
-            human_distribution_scale_cap_weight=0.05,
-            human_distribution_scale_cap_ratio=1.2,
-            human_distribution_scale_cap_margin=0.015,
-            human_distribution_scale_axis_cap_weight=0.08,
-            human_distribution_scale_axis_cap_ratio=1.35,
-            human_distribution_scale_axis_cap_margin=0.02,
-            human_distribution_scale_moment_weight=0.01,
-            human_distribution_bright_low_op_weight=0.0,
-            human_distribution_gray_low_op_weight=0.0,
-            human_distribution_risk_moment_weight=0.0,
-            human_distribution_log_interval=100,
+            canonical_mvc_mesh_rgb_gaussian_mask_pad_value=1.0,
+            feature_lr=hair.surface_feature_lr,
+            opacity_lr=hair.surface_opacity_lr,
+            scaling_lr=hair.surface_scaling_lr,
+            rotation_lr=hair.surface_rotation_lr,
+            freeze_gs_xyz=True,
         )
-        settings['use_human_distribution_prior'] = True
-        if options.distribution_mode in {'full', 'full_local'}:
-            settings.update(
-                human_distribution_color_dev_weight=0.012,
-                human_distribution_color_dev_ratio=1.2,
-                human_distribution_color_dev_margin=0.05,
-                human_distribution_residual_moment_weight=0.01,
-            )
-        else:
-            settings['human_distribution_color_dev_weight'] = 0.0
-            settings['human_distribution_residual_moment_weight'] = 0.0
-        if options.distribution_mode == 'full_local':
-            settings['human_distribution_xyz_residual_weight'] = options.xyz_residual_weight
-            settings['human_distribution_xyz_residual_margin'] = options.xyz_residual_margin
-        else:
-            settings['human_distribution_xyz_residual_weight'] = 0.0
-    if options.kinematic_mode == 'route_trust':
-        preserve = inputs.distribution_prior_dir / 'source_distribution_weight.npy'
-        if not preserve.is_file() or preserve.is_symlink():
-            raise FileNotFoundError(f'missing source distribution weight: {preserve}')
-        settings['use_source_anchor'] = True
+    else:
         settings.update(
-            source_anchor_lambda_xyz=0.02,
-            source_anchor_lambda_scale=0.0,
-            source_anchor_lambda_rotation=0.008,
-            source_anchor_lambda_opacity=0.0,
-            source_anchor_lambda_features=0.0,
-            source_anchor_xyz_threshold=0.2,
-            source_anchor_rotation_threshold=0.15,
-            source_anchor_edit_signal='edit_map',
-            source_anchor_edit_floor=0.1,
-            source_anchor_edit_ceil=0.8,
-            source_anchor_edit_power=1.0,
-            source_anchor_min_preserve=0.03,
-            source_anchor_geo_min_preserve=0.03,
-            source_anchor_preserve_map_path=str(preserve),
-            source_anchor_preserve_mask_floor=0.0,
-            source_anchor_geo_edit_map_path=str(routes['geo_edit']),
-            source_anchor_app_edit_map_path=str(routes['app_edit']),
-            source_anchor_opacity_edit_map_path=str(routes['opacity_edit']),
+            canonical_mvc_mesh_rgb_gaussian_mask_path=str(inputs.routes["app_edit"]),
+            canonical_mvc_mesh_rgb_gaussian_mask_pad_value=0.0,
+            feature_lr=hair.appearance_feature_lr,
+            opacity_lr=hair.appearance_opacity_lr,
+            freeze_gs_spatial=True,
         )
-    if options.feature_lr >= 0.0:
-        settings['feature_lr'] = options.feature_lr
-    if options.opacity_lr >= 0.0:
-        settings['opacity_lr'] = options.opacity_lr
-    if options.scaling_lr >= 0.0:
-        settings['scaling_lr'] = options.scaling_lr
-    if options.rotation_lr >= 0.0:
-        settings['rotation_lr'] = options.rotation_lr
-    if options.freeze_spatial:
-        settings['freeze_gs_spatial'] = True
-    if options.freeze_xyz:
-        settings['freeze_gs_xyz'] = True
-    if options.opacity_mode == 'frozen':
-        settings['freeze_gs_opacity'] = True
-    if options.scale_mode == 'frozen':
-        settings['freeze_gs_scaling'] = True
     return settings
 
 
@@ -253,7 +247,17 @@ def optimizer_settings(
 class OptimizerStage:
     stage_name: str
     inputs: OptimizerInputs
-    options: OptimizerOptions
+    iterations: int
+
+    @property
+    def settings(self) -> dict:
+        validate_inputs(self.inputs)
+        settings = neutral_settings(self.inputs, self.iterations)
+        if self.stage_name in {"hair-appearance", "hair-surface"}:
+            settings.update(hair_settings(self.inputs, surface=self.stage_name == "hair-surface"))
+        else:
+            settings.update(morphing_settings(self.inputs))
+        return settings
 
     @property
     def command(self) -> list[str | Path]:
@@ -297,151 +301,41 @@ def _inputs(
     )
 
 
-def _full_options(context: OptimizationContext, *, iterations: int) -> OptimizerOptions:
-    recipe = context.recipe.routecore
-    fast = context.recipe.fast
-    return OptimizerOptions(
-        iterations=iterations,
-        mesh_rgb_weight=recipe.mesh_rgb_weight,
-        mesh_rgb_ssim_weight=recipe.mesh_rgb_ssim_weight,
-        mesh_rgb_gradient_weight=recipe.mesh_rgb_gradient_weight,
-        mesh_rgb_spurious_gradient_weight=recipe.mesh_rgb_spurious_gradient_weight,
-        mesh_rgb_spurious_gradient_margin=recipe.mesh_rgb_spurious_gradient_margin,
-        mesh_rgb_lowpass=recipe.mesh_rgb_lowpass,
-        mesh_rgb_mask="route",
-        mesh_rgb_mask_pad_value=recipe.mesh_rgb_gaussian_mask_pad_value,
-        mesh_rgb_features_only=recipe.mesh_rgb_features_only,
-        runtime_mesh_outside_opacity_weight=recipe.runtime_mesh_outside_opacity_weight,
-        runtime_mesh_outside_hard_cap_interval=recipe.runtime_mesh_outside_hard_cap_interval,
-        runtime_mesh_outside_geometry_interval=recipe.runtime_mesh_outside_geometry_interval,
-        runtime_mesh_outside_geometry_xyz_blend=recipe.runtime_mesh_outside_geometry_xyz_blend,
-        runtime_mesh_outside_geometry_scale_decay=recipe.runtime_mesh_outside_geometry_scale_decay,
-        runtime_mesh_outside_geometry_fallback_start_iter=(
-            recipe.runtime_mesh_outside_geometry_fallback_start_iter
-        ),
-        runtime_mesh_outside_geometry_fallback_opacity_cap=(
-            recipe.runtime_mesh_outside_geometry_fallback_opacity_cap
-        ),
-        runtime_mesh_disconnected_alpha_threshold=(
-            recipe.runtime_mesh_disconnected_alpha_threshold
-        ),
-        runtime_mesh_disconnected_src_pres_max=(
-            recipe.runtime_mesh_disconnected_src_pres_max
-        ),
-        runtime_mesh_disconnected_only=recipe.runtime_mesh_disconnected_only,
-        distribution_mode=recipe.distribution_mode,
-        kinematic_mode=recipe.kinematic_mode,
-        xyz_residual_weight=recipe.xyz_residual_weight,
-        xyz_residual_margin=recipe.xyz_residual_margin,
-        opacity_mode=recipe.opacity_mode,
-        scale_mode=recipe.scale_mode,
-        cache_pose_states=fast.cache_mv_pose_mesh_states,
-        cache_targets_gpu=fast.cache_canonical_targets_gpu,
-        skip_unused_render_outputs=fast.skip_unused_render_outputs,
-        preserve_pose_cache_restore=fast.preserve_pose_cache_restore,
-        defer_monitor_stats=fast.defer_monitor_stats,
-        skip_zero_weight_preparation=fast.skip_zero_weight_preparation,
-        skip_diagnostics=fast.skip_routecore_diagnostics,
-    )
-
-
 def warmup_stage(context: OptimizationContext) -> OptimizerStage:
+    paths = context.paths
     return OptimizerStage(
-        stage_name="warmup",
-        inputs=_inputs(
-            context,
-            initial_checkpoint=context.paths.preblend_checkpoint,
-            model_path=context.paths.warmup_model,
-            base_route_dir=context.paths.warmup_routes,
-            override_route_dir=context.paths.warmup_routes,
-        ),
-        options=_full_options(context, iterations=context.recipe.warmup_iterations),
+        "warmup", _inputs(context, initial_checkpoint=paths.preblend_checkpoint,
+                          model_path=paths.warmup_model, base_route_dir=paths.warmup_routes,
+                          override_route_dir=paths.warmup_routes),
+        context.recipe.warmup_iterations,
     )
 
 
 def joint_stage(context: OptimizationContext) -> OptimizerStage:
+    paths = context.paths
     return OptimizerStage(
-        stage_name="joint",
-        inputs=_inputs(
-            context,
-            initial_checkpoint=context.paths.birth_checkpoint,
-            model_path=context.paths.joint_model,
-            base_route_dir=context.paths.joint_routes,
-            override_route_dir=context.paths.joint_routes,
-        ),
-        options=_full_options(context, iterations=context.recipe.joint_iterations),
-    )
-
-
-def _hair_options(context: OptimizationContext, *, surface: bool) -> OptimizerOptions:
-    recipe = context.recipe.hair_to_skin
-    fast = context.recipe.fast
-    route_dir = context.paths.hair_surface_routes if surface else context.paths.hair_appearance_routes
-    return OptimizerOptions(
-        iterations=recipe.surface_iterations if surface else recipe.appearance_iterations,
-        log_interval=25,
-        route_geo_floor=0.0,
-        route_app_floor=0.0,
-        route_opacity_floor=0.0,
-        source_alpha_floor_weight=0.0,
-        mesh_rgb_weight=1.0,
-        mesh_rgb_ssim_weight=0.0,
-        mesh_rgb_gradient_weight=0.2,
-        mesh_rgb_spurious_gradient_weight=0.0,
-        mesh_rgb_spurious_gradient_margin=0.01,
-        mesh_rgb_lowpass=1,
-        mesh_rgb_mask="none" if surface else route_dir / "gaussian_app_edit.npy",
-        mesh_rgb_mask_pad_value=1.0 if surface else 0.0,
-        mesh_rgb_features_only=False,
-        runtime_mesh_outside_geometry_interval=0,
-        runtime_mesh_outside_geometry_fallback_start_iter=0,
-        runtime_mesh_outside_geometry_fallback_opacity_cap=0.03,
-        runtime_mesh_disconnected_alpha_threshold=0.0,
-        runtime_mesh_disconnected_src_pres_max=-1.0,
-        runtime_mesh_disconnected_only=False,
-        distribution_mode="none",
-        kinematic_mode="none",
-        opacity_mode="current",
-        scale_mode="current",
-        feature_lr=recipe.surface_feature_lr if surface else recipe.appearance_feature_lr,
-        opacity_lr=recipe.surface_opacity_lr if surface else recipe.appearance_opacity_lr,
-        scaling_lr=recipe.surface_scaling_lr if surface else -1.0,
-        rotation_lr=recipe.surface_rotation_lr if surface else -1.0,
-        freeze_spatial=not surface,
-        freeze_xyz=surface,
-        cache_pose_states=fast.cache_mv_pose_mesh_states,
-        cache_targets_gpu=fast.cache_canonical_targets_gpu,
-        skip_unused_render_outputs=fast.skip_unused_render_outputs,
-        preserve_pose_cache_restore=fast.preserve_pose_cache_restore,
-        defer_monitor_stats=fast.defer_monitor_stats,
-        skip_zero_weight_preparation=fast.skip_zero_weight_preparation,
-        skip_diagnostics=fast.skip_routecore_diagnostics,
+        "joint", _inputs(context, initial_checkpoint=paths.birth_checkpoint,
+                         model_path=paths.joint_model, base_route_dir=paths.joint_routes,
+                         override_route_dir=paths.joint_routes),
+        context.recipe.joint_iterations,
     )
 
 
 def hair_appearance_stage(context: OptimizationContext) -> OptimizerStage:
+    paths = context.paths
     return OptimizerStage(
-        stage_name="hair-appearance",
-        inputs=_inputs(
-            context,
-            initial_checkpoint=context.paths.sh0_checkpoint,
-            model_path=context.paths.hair_appearance_model,
-            base_route_dir=context.paths.joint_routes,
-            override_route_dir=context.paths.hair_appearance_routes,
-        ),
-        options=_hair_options(context, surface=False),
+        "hair-appearance", _inputs(context, initial_checkpoint=paths.sh0_checkpoint,
+                                   model_path=paths.hair_appearance_model, base_route_dir=paths.joint_routes,
+                                   override_route_dir=paths.hair_appearance_routes),
+        context.recipe.hair_to_skin.appearance_iterations,
     )
 
 
 def hair_surface_stage(context: OptimizationContext) -> OptimizerStage:
+    paths = context.paths
     return OptimizerStage(
-        stage_name="hair-surface",
-        inputs=_inputs(
-            context,
-            initial_checkpoint=context.paths.hair_normal_checkpoint,
-            model_path=context.paths.hair_surface_model,
-            base_route_dir=context.paths.joint_routes,
-            override_route_dir=context.paths.hair_surface_routes,
-        ),
-        options=_hair_options(context, surface=True),
+        "hair-surface", _inputs(context, initial_checkpoint=paths.hair_normal_checkpoint,
+                                model_path=paths.hair_surface_model, base_route_dir=paths.joint_routes,
+                                override_route_dir=paths.hair_surface_routes),
+        context.recipe.hair_to_skin.surface_iterations,
     )

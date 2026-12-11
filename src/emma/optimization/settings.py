@@ -33,38 +33,6 @@ class CameraRecipe:
 
 
 @dataclass(frozen=True)
-class OptimizerRecipe:
-    transport_blend: float = 0.5
-    transport_normal_weight: float = 0.0
-    transport_tangent_weight: float = 0.0
-    distribution_mode: str = "full_local"
-    kinematic_mode: str = "route_trust"
-    xyz_residual_weight: float = 0.05
-    xyz_residual_margin: float = 0.020
-    opacity_mode: str = "frozen"
-    scale_mode: str = "current"
-    mesh_rgb_lowpass: int = 1
-    mesh_rgb_weight: float = 0.8
-    mesh_rgb_ssim_weight: float = 0.0
-    mesh_rgb_gradient_weight: float = 0.2
-    mesh_rgb_spurious_gradient_weight: float = 0.0
-    mesh_rgb_spurious_gradient_margin: float = 0.01
-    mesh_rgb_gaussian_mask_pad_value: float = 0.0
-    runtime_mesh_outside_opacity_weight: float = 0.0
-    runtime_mesh_outside_hard_cap_interval: int = 0
-    runtime_mesh_outside_geometry_interval: int = 25
-    runtime_mesh_outside_geometry_xyz_blend: float = 0.0
-    runtime_mesh_outside_geometry_scale_decay: float = 1.0
-    runtime_mesh_outside_geometry_fallback_start_iter: int = 150
-    runtime_mesh_outside_geometry_fallback_opacity_cap: float = 0.001
-    runtime_mesh_disconnected_alpha_threshold: float = 0.02
-    runtime_mesh_disconnected_src_pres_max: float = 0.25
-    runtime_mesh_disconnected_only: bool = True
-    mesh_rgb_features_only: bool = True
-    selective_app_split: bool = False
-
-
-@dataclass(frozen=True)
 class ScaleRouteRecipe:
     pixel_floor: float = 0.08
     hit_threshold: float = 0.05
@@ -159,20 +127,6 @@ class FirstSurfaceRecipe:
 
 
 @dataclass(frozen=True)
-class FastPaths:
-    cache_mv_pose_mesh_states: bool = True
-    cache_canonical_targets_gpu: bool = True
-    skip_unused_render_outputs: bool = True
-    preserve_pose_cache_restore: bool = True
-    defer_monitor_stats: bool = True
-    skip_zero_weight_preparation: bool = True
-    skip_routecore_diagnostics: bool = True
-    skip_diagnostic_io: bool = True
-    fast_provenance: bool = True
-    final_only_io: bool = True
-
-
-@dataclass(frozen=True)
 class PaperSettings:
     recipe_id: str = "emms_gpt_full_v11"
     # Keep the field in the paper recipe fingerprint and saved output paths.
@@ -189,13 +143,11 @@ class PaperSettings:
     sh0_checkpoint_iteration: int = 400
     sh0_feature_lr: float = 0.01
     camera: CameraRecipe = field(default_factory=CameraRecipe)
-    routecore: OptimizerRecipe = field(default_factory=OptimizerRecipe)
     scale_routes: ScaleRouteRecipe = field(default_factory=ScaleRouteRecipe)
     selector: ParentSelectorRecipe = field(default_factory=ParentSelectorRecipe)
     variable_children: VariableChildRecipe = field(default_factory=VariableChildRecipe)
     hair_to_skin: HairToSkinRecipe = field(default_factory=HairToSkinRecipe)
     first_surface: FirstSurfaceRecipe = field(default_factory=FirstSurfaceRecipe)
-    fast: FastPaths = field(default_factory=FastPaths)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -209,6 +161,8 @@ PAPER_SETTINGS = PaperSettings()
 
 
 PAPER_RECIPE_ID = PAPER_SETTINGS.recipe_id
+# Completed checkpoints from the equivalent settings before consolidation.
+PREVIOUS_PAPER_FINGERPRINT = "2fb1a5f304350585b22b01656010e2cee0b9829e16488e841a732afcf71e6b87"
 
 
 class ExecutionRecipeError(RuntimeError):

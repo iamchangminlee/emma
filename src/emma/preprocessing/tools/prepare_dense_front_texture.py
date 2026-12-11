@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 import numpy as np
@@ -89,47 +88,13 @@ def main() -> None:
     dense = base * (1.0 - feather_weight[..., None]) + hard * feather_weight[..., None]
 
     dense_texture_path = projection_dir / "dense_front_projection_texture.png"
-    hard_texture_path = projection_dir / "dense_front_projection_hard_texture.png"
     raw_mask_path = projection_dir / "dense_front_coverage_mask.png"
-    feather_mask_path = projection_dir / "dense_front_feather_weight.png"
-    overlay_path = projection_dir / "dense_front_coverage_overlay.png"
     output_obj = projection_dir / "dense_front_projection_mesh.obj"
     output_mtl = projection_dir / "dense_front_projection_mesh.mtl"
 
-    save_rgb(hard, hard_texture_path)
     save_rgb(dense, dense_texture_path)
     save_gray(raw_coverage, raw_mask_path)
-    save_gray(feather_weight, feather_mask_path)
-    overlay = base * (1.0 - 0.55 * raw_coverage[..., None])
-    overlay += np.asarray([0.0, 1.0, 0.0], dtype=np.float32)[None, None] * (0.55 * raw_coverage[..., None])
-    save_rgb(overlay, overlay_path)
     write_obj_with_texture(source_obj, output_obj, output_mtl, dense_texture_path.name)
-
-    abs_delta = np.abs(dense - base).mean(axis=2)
-    hard_abs_delta = np.abs(hard - base).mean(axis=2)
-    inside = raw_coverage > 0.5
-    outside = ~inside
-    summary = {
-        "method": "single synthetic-front target projected directly to UV; square raster footprint splat; inward-only feather",
-        "source_obj": str(source_obj),
-        "base_texture": str(base_path),
-        "hard_projected_texture": str(hard_texture_path),
-        "dense_texture": str(dense_texture_path),
-        "raw_coverage_mask": str(raw_mask_path),
-        "feather_weight": str(feather_mask_path),
-        "feather_sigma": float(args.feather_sigma),
-        "atlas_texels": int(raw_coverage.size),
-        "covered_texels": int(inside.sum()),
-        "covered_fraction": float(inside.mean()),
-        "hard_changed_fraction_gt_1_over_255": float((hard_abs_delta > (1.0 / 255.0)).mean()),
-        "feathered_changed_fraction_gt_1_over_255": float((abs_delta > (1.0 / 255.0)).mean()),
-        "inside_mean_abs_delta": float(abs_delta[inside].mean()) if inside.any() else 0.0,
-        "outside_max_abs_delta": float(abs_delta[outside].max()) if outside.any() else 0.0,
-        "output_obj": str(output_obj),
-    }
-    (projection_dir / "dense_front_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(json.dumps(summary, indent=2))
-
 
 if __name__ == "__main__":
     main()

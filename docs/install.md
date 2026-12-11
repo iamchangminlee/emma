@@ -166,10 +166,10 @@ We re-exported both subject 306 portraits with EXP-2 on an RTX A5000. All 116 fr
 
 ## Software in the native archive
 
-The Linux archive contains the pinned preprocessing and rendering helpers, third-party packages, native extensions, and notices. The [helper list](../environment/linux/ems4d-sources.txt) records the EMMA sources required by installation and editing. The EMMA application runs from [`src/emma`](../src/emma) in the checkout. Keep the checkout, installer and archive from the same release. [Component inventory and terms](../LICENSES/README.md)
+The Linux archive contains the pinned preprocessing and rendering helpers, third-party packages, native extensions, and notices. The package keeps the [preprocessing tools](../environment/linux/ems4d-sources.txt) and the [GaussianAvatar-Editor helpers](../environment/linux/editor-helpers.json) used by the public workflow. The build selects these helper definitions before packaging. The EMMA application runs from [`src/emma`](../src/emma) in the checkout. Keep the checkout, installer and archive from the same release. [Component inventory and terms](../LICENSES/README.md)
 
 For an offline installation, prepare both the model directory and the package cache on a connected machine.
 
 The platform package lists and archive parts live in [environment/linux](../environment/linux). The installer joins the parts and verifies the archive checksum. To inspect the archive, run `cat environment/linux/software/*.part | tar -tzf -`.
 
-Maintainers can regenerate `emma-linux-x86_64.tar.gz` with [build_runtime_software.py](../tools/build_runtime_software.py), then write the release parts to an empty `environment/linux/software/` directory with `split -b 8388606 -d --additional-suffix=.part emma-linux-x86_64.tar.gz environment/linux/software/part-`. The installer also accepts the complete archive via `--software`.
+Maintainers can regenerate `emma-linux-x86_64.tar.gz` from the untrimmed reference installation with GNU patch and [build_runtime_software.py](../tools/build_runtime_software.py). Write the release parts to an empty `environment/linux/software/` directory with `split -b 8388606 -d --additional-suffix=.part emma-linux-x86_64.tar.gz environment/linux/software/part-`. The installer also accepts the complete archive via `--software`.

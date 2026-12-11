@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
-from typing import Any, Mapping
+from typing import Mapping
 
 
 from emma.algorithms.editability.routes.materialize import ROUTE_OVERRIDE_FILENAMES as ROUTE_FILENAMES
@@ -41,88 +40,6 @@ class OptimizerInputs:
     routes: Mapping[str, Path]
 
 
-@dataclass(frozen=True)
-class OptimizerOptions:
-    """Result-affecting options for one paper Optimizer stage."""
-
-    iterations: int
-    log_interval: int = 100
-    route_geo_floor: float = 0.15
-    route_app_floor: float = 0.10
-    route_opacity_floor: float = 0.25
-    source_alpha_floor_weight: float = 0.08
-    mesh_sil_weight: float = 1.0
-    mesh_outside_weight: float = 1.0
-    mesh_rgb_weight: float = 0.8
-    mesh_rgb_ssim_weight: float = 0.0
-    mesh_rgb_gradient_weight: float = 0.2
-    mesh_rgb_spurious_gradient_weight: float = 0.0
-    mesh_rgb_spurious_gradient_margin: float = 0.01
-    mesh_rgb_lowpass: int = 1
-    mesh_rgb_mask: str | Path = "route"
-    mesh_rgb_mask_pad_value: float = 0.0
-    mesh_rgb_features_only: bool = True
-    runtime_mesh_outside_opacity_weight: float = 0.0
-    runtime_mesh_outside_ratio_floor: float = 0.90
-    runtime_mesh_outside_mass_floor: float = 0.05
-    runtime_mesh_outside_opacity_cap: float = 0.05
-    runtime_mesh_outside_hard_cap_interval: int = 0
-    runtime_mesh_outside_hard_cap_src_pres_max: float = 0.25
-    runtime_mesh_outside_hard_cap_geo_max: float = 1.0
-    runtime_mesh_outside_geometry_interval: int = 25
-    runtime_mesh_outside_geometry_ratio_floor: float = 0.90
-    runtime_mesh_outside_geometry_xyz_ratio_floor: float = 0.90
-    runtime_mesh_outside_geometry_xyz_blend: float = 0.0
-    runtime_mesh_outside_geometry_scale_decay: float = 1.0
-    runtime_mesh_outside_geometry_src_pres_max: float = 1.0
-    runtime_mesh_outside_geometry_fallback_scale_max: float = 0.0
-    runtime_mesh_outside_geometry_fallback_ratio_floor: float = 0.90
-    runtime_mesh_outside_geometry_fallback_force_ratio_floor: float = 0.90
-    runtime_mesh_outside_geometry_fallback_src_pres_max: float = 0.25
-    runtime_mesh_outside_geometry_fallback_start_iter: int = 150
-    runtime_mesh_outside_geometry_fallback_opacity_cap: float = 0.001
-    runtime_mesh_disconnected_alpha_threshold: float = 0.02
-    runtime_mesh_disconnected_src_pres_max: float = 0.25
-    runtime_mesh_disconnected_only: bool = True
-    distribution_mode: str = "full_local"
-    kinematic_mode: str = "route_trust"
-    xyz_residual_weight: float = 0.05
-    xyz_residual_margin: float = 0.020
-    opacity_mode: str = "frozen"
-    scale_mode: str = "current"
-    feature_lr: float = -1.0
-    opacity_lr: float = -1.0
-    scaling_lr: float = -1.0
-    rotation_lr: float = -1.0
-    freeze_spatial: bool = False
-    freeze_xyz: bool = False
-    cache_pose_states: bool = True
-    cache_targets_gpu: bool = True
-    skip_unused_render_outputs: bool = True
-    preserve_pose_cache_restore: bool = True
-    defer_monitor_stats: bool = True
-    skip_zero_weight_preparation: bool = True
-    skip_diagnostics: bool = True
-
-    def validate(self) -> None:
-        if self.iterations <= 0:
-            raise OptimizerContractError("iterations must be positive")
-        if self.log_interval <= 0:
-            raise OptimizerContractError("log_interval must be positive")
-        if self.distribution_mode not in {"none", "structural", "full", "full_local"}:
-            raise OptimizerContractError(
-                f"unsupported distribution mode: {self.distribution_mode}"
-            )
-        if self.kinematic_mode not in {"none", "route_trust"}:
-            raise OptimizerContractError(
-                f"unsupported kinematic mode: {self.kinematic_mode}"
-            )
-        if self.opacity_mode not in {"current", "frozen"}:
-            raise OptimizerContractError(f"unsupported opacity mode: {self.opacity_mode}")
-        if self.scale_mode not in {"current", "frozen"}:
-            raise OptimizerContractError(f"unsupported scale mode: {self.scale_mode}")
-
-
 def resolve_route_paths(base_dir: Path, override_dir: Path) -> dict[str, Path]:
     """Resolve the complete 14-route set without padding or fallback roots."""
 
@@ -143,10 +60,9 @@ def resolve_route_paths(base_dir: Path, override_dir: Path) -> dict[str, Path]:
     return result
 
 
-def validate_inputs(inputs: OptimizerInputs, options: OptimizerOptions) -> None:
+def validate_inputs(inputs: OptimizerInputs) -> None:
     """Fail closed before constructing a scientific optimizer command."""
 
-    options.validate()
     required = {
         "source scene": inputs.source_scene,
         "source checkpoint": inputs.source_checkpoint,
@@ -168,21 +84,5 @@ def validate_inputs(inputs: OptimizerInputs, options: OptimizerOptions) -> None:
     for name, path in inputs.routes.items():
         if not path.is_file() or path.is_symlink():
             raise OptimizerContractError(f"missing or unsafe route {name}: {path}")
-    if options.distribution_mode != "none" or options.kinematic_mode != "none":
-        if not inputs.distribution_prior_dir.is_dir() or inputs.distribution_prior_dir.is_symlink():
-            raise OptimizerContractError(
-                f"missing distribution prior: {inputs.distribution_prior_dir}"
-            )
-
-
-def build_optimizer_parser(detached: ModuleType) -> tuple[Any, Any, Any, Any]:
-    """Return the parser and parameter groups without changing their order."""
-
-    parser = detached.ArgumentParser(
-        description="Joint optimization: multi-view confidence + animation"
-    )
-    model = detached.ModelParams(parser)
-    optimization = detached.OptimizationParams(parser)
-    pipeline = detached.PipelineParams(parser)
-    detached.add_optimizer_args(parser)
-    return parser, model, optimization, pipeline
+    if not inputs.distribution_prior_dir.is_dir() or inputs.distribution_prior_dir.is_symlink():
+        raise OptimizerContractError(f"missing distribution prior: {inputs.distribution_prior_dir}")

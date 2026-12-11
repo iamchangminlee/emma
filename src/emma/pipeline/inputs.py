@@ -345,9 +345,10 @@ def _verify_generated_preprocess_records(
         else frozenset()
     )
     layout = document.get("preprocess_stage_layout", 1)
-    if layout == 2:
+    if layout in (2, 3):
         expected_inventories = [required_logical | {protect_mask_logical}]
-        stages = [n for n in range(1, 28) if n not in {2, 17, 20, 24}]
+        skipped = {2, 17, 20, 24} | ({8} if layout == 3 else set())
+        stages = [n for n in range(1, 28) if n not in skipped]
     elif layout == 1:
         required_logical.add(f"handoff/{prefix}/adopted_target.env")
         expected_inventories = [required_logical, required_logical | {protect_mask_logical}]

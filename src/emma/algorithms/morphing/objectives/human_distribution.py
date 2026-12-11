@@ -79,12 +79,12 @@ def gaussian_per_face_residual(values, binding):
 
 def human_distribution_prior_regularization(gaussians, maps, args):
     if not getattr(args, "use_human_distribution_prior", False):
-        return None, None
+        return None
     if maps is None or not hasattr(gaussians, "_features_dc"):
-        return None, None
+        return None
     required = ["weight", "color_dev", "opacity", "log_scale", "bright_low_op", "gray_low_op"]
     if any(maps.get(k) is None for k in required):
-        return None, None
+        return None
 
     fdc = gaussians._features_dc
     cur_sh = fdc[:, 0, :] if fdc.ndim == 3 else fdc
@@ -94,7 +94,6 @@ def human_distribution_prior_regularization(gaussians, maps, args):
     opacity = torch.nan_to_num(torch.sigmoid(gaussians._opacity.to(device=device, dtype=dtype)).view(-1), nan=0.0, posinf=1.0, neginf=0.0)
     log_scale_axes = torch.nan_to_num(gaussians._scaling.to(device=device, dtype=dtype), nan=-12.0, posinf=2.0, neginf=-20.0)
     log_scale = log_scale_axes.mean(dim=1)
-    scale = torch.exp(log_scale.clamp(-20.0, 2.0))
 
     n = min(
         int(rgb.shape[0]),
@@ -111,15 +110,15 @@ def human_distribution_prior_regularization(gaussians, maps, args):
     axis_cap_w = float(getattr(args, "human_distribution_scale_axis_cap_weight", 0.0))
     if axis_cap_w > 0.0:
         if maps.get("log_scale_axes") is None:
-            return None, None
+            return None
         n = min(n, int(maps["log_scale_axes"].shape[0]))
     xyz_residual_w = float(getattr(args, "human_distribution_xyz_residual_weight", 0.0))
     if xyz_residual_w > 0.0:
         if maps.get("xyz_face_residual") is None:
-            return None, None
+            return None
         n = min(n, int(maps["xyz_face_residual"].shape[0]))
     if n <= 0:
-        return None, None
+        return None
 
     support_start = int(getattr(gaussians, "_surface_support_start_index", -1))
     source_n = n
@@ -202,7 +201,7 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         w = torch.where(w > 0, w.clamp_min(floor), w)
     w = w.detach()
     if not bool((w > 1e-8).any()):
-        return None, {"loss": 0.0, "active": 0.0, "support_active": 0.0}
+        return None
 
     # Opacity, color, scale and risk start with the same validity mask.
     # Children outside the source topology get zero in this mask.
@@ -229,14 +228,6 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         return (base * release).clamp(0.0, 1.0)
 
     losses = []
-    stats = {
-        "active": float((w > 1e-8).float().mean().detach().item()),
-        "support_active": float((support_valid > 0).float().mean().detach().item()) if source_n < n else 0.0,
-        "geo_edit_mean": float(geo_edit.mean().detach().item()),
-        "app_edit_mean": float(app_edit.mean().detach().item()),
-        "opacity_edit_mean": float(opacity_edit.mean().detach().item()),
-    }
-
     def _weighted_mean(x, ww=w):
         return (ww * x).sum() / ww.sum().clamp_min(1e-6)
 
@@ -254,7 +245,7 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         ref_std = _weighted_std(ref, ref_mean, ww).detach()
         std_mult = float(getattr(args, "human_distribution_moment_std_mult", 1.0))
         raw = (cur_mean - ref_mean).pow(2) + std_mult * (cur_std - ref_std).pow(2)
-        return raw, cur_mean, ref_mean, cur_std, ref_std
+        return raw
 
     cur_color_dev = None
     color_w = float(getattr(args, "human_distribution_color_dev_weight", 0.0))
@@ -266,21 +257,14 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         wc = _typed_weight("color_weight")
         raw = (wc * excess.pow(2)).sum() / wc.sum().clamp_min(1e-6)
         losses.append(color_w * raw)
-        stats["color_dev"] = float(raw.detach().item())
-        stats["color_dev_mean"] = float(cur_color_dev.mean().detach().item())
 
     residual_moment_w = float(getattr(args, "human_distribution_residual_moment_weight", 0.0))
     if residual_moment_w > 0.0:
         if cur_color_dev is None:
             cur_color_dev = gaussian_per_face_deviation(rgb, gaussians.binding)[:n]
             cur_color_dev = torch.nan_to_num(cur_color_dev, nan=0.0, posinf=1.0, neginf=0.0)
-        raw, cur_mean, ref_mean, cur_std, ref_std = _moment_match_loss(cur_color_dev, src_color_dev, _typed_weight("color_weight"))
+        raw = _moment_match_loss(cur_color_dev, src_color_dev, _typed_weight("color_weight"))
         losses.append(residual_moment_w * raw)
-        stats["residual_moment"] = float(raw.detach().item())
-        stats["residual_cur_mean"] = float(cur_mean.detach().item())
-        stats["residual_ref_mean"] = float(ref_mean.detach().item())
-        stats["residual_cur_std"] = float(cur_std.detach().item())
-        stats["residual_ref_std"] = float(ref_std.detach().item())
 
     if xyz_residual_w > 0.0 and src_xyz_face_residual is not None:
         cur_xyz_residual = gaussian_per_face_residual(gaussians._xyz[:n], gaussians.binding[:n])
@@ -290,8 +274,6 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         excess = (delta - float(args.human_distribution_xyz_residual_margin)).clamp_min(0.0)
         raw = (w * excess.pow(2)).sum() / w.sum().clamp_min(1e-6)
         losses.append(xyz_residual_w * raw)
-        stats["xyz_residual"] = float(raw.detach().item())
-        stats["xyz_residual_mean"] = float(delta.mean().detach().item())
 
     op_w = float(getattr(args, "human_distribution_opacity_floor_weight", 0.0))
     if op_w > 0.0:
@@ -301,8 +283,6 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         wo = _typed_weight("opacity_weight")
         raw = (wo * high * gap.pow(2)).sum() / (wo * high).sum().clamp_min(1e-6)
         losses.append(op_w * raw)
-        stats["opacity_floor"] = float(raw.detach().item())
-        stats["opacity_mean"] = float(opacity.mean().detach().item())
 
     opacity_moment_w = float(getattr(args, "human_distribution_opacity_moment_weight", 0.0))
     if opacity_moment_w > 0.0:
@@ -310,13 +290,8 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         moment_suppress = float(getattr(args, "human_distribution_moment_edit_suppress", 0.0))
         if moment_suppress > 0.0:
             wo_moment = (wo_moment * (1.0 - moment_suppress * opacity_edit).clamp(0.0, 1.0)).clamp(0.0, 1.0)
-        raw, cur_mean, ref_mean, cur_std, ref_std = _moment_match_loss(opacity, src_opacity, wo_moment)
+        raw = _moment_match_loss(opacity, src_opacity, wo_moment)
         losses.append(opacity_moment_w * raw)
-        stats["opacity_moment"] = float(raw.detach().item())
-        stats["opacity_cur_mean"] = float(cur_mean.detach().item())
-        stats["opacity_ref_mean"] = float(ref_mean.detach().item())
-        stats["opacity_cur_std"] = float(cur_std.detach().item())
-        stats["opacity_ref_std"] = float(ref_std.detach().item())
 
     scale_w = float(getattr(args, "human_distribution_scale_cap_weight", 0.0))
     if scale_w > 0.0:
@@ -325,8 +300,6 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         ws = _typed_weight("scale_weight")
         raw = (ws * excess.pow(2)).sum() / ws.sum().clamp_min(1e-6)
         losses.append(scale_w * raw)
-        stats["scale_cap"] = float(raw.detach().item())
-        stats["scale_mean"] = float(scale[:n].mean().detach().item())
 
     if axis_cap_w > 0.0 and src_log_scale_axes is not None:
         axis_margin = (
@@ -337,8 +310,6 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         ws_axis = _typed_weight("scale_weight")
         raw = (ws_axis[:, None] * axis_excess.pow(2)).sum() / (3.0 * ws_axis.sum().clamp_min(1e-6))
         losses.append(axis_cap_w * raw)
-        stats["scale_axis_cap"] = float(raw.detach().item())
-        stats["scale_axis_excess_active"] = float((axis_excess > 0).float().mean().detach().item())
 
     scale_moment_w = float(getattr(args, "human_distribution_scale_moment_weight", 0.0))
     if scale_moment_w > 0.0:
@@ -347,13 +318,8 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         if moment_suppress > 0.0:
             edit = torch.maximum(geo_edit, opacity_edit)
             ws_moment = (ws_moment * (1.0 - moment_suppress * edit).clamp(0.0, 1.0)).clamp(0.0, 1.0)
-        raw, cur_mean, ref_mean, cur_std, ref_std = _moment_match_loss(log_scale, src_log_scale, ws_moment)
+        raw = _moment_match_loss(log_scale, src_log_scale, ws_moment)
         losses.append(scale_moment_w * raw)
-        stats["scale_moment"] = float(raw.detach().item())
-        stats["scale_cur_mean"] = float(cur_mean.detach().item())
-        stats["scale_ref_mean"] = float(ref_mean.detach().item())
-        stats["scale_cur_std"] = float(cur_std.detach().item())
-        stats["scale_ref_std"] = float(ref_std.detach().item())
 
     luma = (0.299 * rgb[:, 0] + 0.587 * rgb[:, 1] + 0.114 * rgb[:, 2]).clamp(0.0, 1.0)
     saturation = (rgb.max(dim=1).values - rgb.min(dim=1).values).clamp(0.0, 1.0)
@@ -367,7 +333,6 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         wr = _typed_weight("risk_weight")
         raw = (wr * excess.pow(2)).sum() / wr.sum().clamp_min(1e-6)
         losses.append(bright_w * raw)
-        stats["bright_low_op"] = float(raw.detach().item())
 
     gray_w = float(getattr(args, "human_distribution_gray_low_op_weight", 0.0))
     if gray_w > 0.0:
@@ -376,24 +341,18 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         wr = _typed_weight("risk_weight")
         raw = (wr * excess.pow(2)).sum() / wr.sum().clamp_min(1e-6)
         losses.append(gray_w * raw)
-        stats["gray_low_op"] = float(raw.detach().item())
-        stats["gray_low_op_mean"] = float(gray_risk.mean().detach().item())
 
     risk_moment_w = float(getattr(args, "human_distribution_risk_moment_weight", 0.0))
     if risk_moment_w > 0.0:
         wr = _typed_weight("risk_weight")
-        bright_raw, _, _, _, _ = _moment_match_loss(bright_risk, src_bright, wr)
-        gray_raw, _, _, _, _ = _moment_match_loss(gray_risk, src_gray, wr)
+        bright_raw = _moment_match_loss(bright_risk, src_bright, wr)
+        gray_raw = _moment_match_loss(gray_risk, src_gray, wr)
         raw = 0.5 * (bright_raw + gray_raw)
         losses.append(risk_moment_w * raw)
-        stats["risk_moment"] = float(raw.detach().item())
 
     if not losses:
-        return None, None
+        return None
     total = sum(losses)
     if not torch.isfinite(total):
-        stats["loss"] = 0.0
-        stats["skipped_nonfinite"] = 1.0
-        return None, stats
-    stats["loss"] = float(total.detach().item())
-    return total, stats
+        return None
+    return total

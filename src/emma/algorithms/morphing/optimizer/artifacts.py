@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from emma.algorithms.morphing.optimizer.schedule import OptimizerStage, optimizer_settings
+from emma.algorithms.morphing.optimizer.schedule import OptimizerStage
 from emma.optimization.process import GA_ROOT, sha256
 from emma.algorithms.editability.routes.materialize import checkpoint_count
 from emma.optimization.settings import SOURCE_PRIORS
@@ -68,7 +68,7 @@ def _build_recipe_document(
         "kind": "emms.native-routecore-recipe",
         "stage": stage.stage_name,
         "identity": inputs.identity,
-        "iterations": stage.options.iterations,
+        "iterations": stage.iterations,
         "initial_checkpoint": {
             "path": str(inputs.initial_checkpoint.resolve()),
             "gaussians": inventory.initial_count,
@@ -91,11 +91,10 @@ def _build_recipe_document(
             "view_count": inputs.view_count,
             "motion_fields": inputs.motion_fields,
         },
-        "options": _json_value(asdict(stage.options)),
         "optimizer": {
             "path": str((GA_ROOT / "optimize_character.py").resolve()),
             "sha256": _cached_sha256(GA_ROOT / "optimize_character.py"),
-            "settings": optimizer_settings(inputs, stage.options),
+            "settings": stage.settings,
         },
     }
 
@@ -173,13 +172,3 @@ def _file_record(path: Path) -> dict[str, Any]:
         "size_bytes": path.stat().st_size,
         "sha256": _cached_sha256(path),
     }
-
-
-def _json_value(value: Any) -> Any:
-    if isinstance(value, Path):
-        return str(value)
-    if isinstance(value, dict):
-        return {str(key): _json_value(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_json_value(item) for item in value]
-    return value

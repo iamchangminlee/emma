@@ -1,0 +1,285 @@
+--- build_uv_consensus_texture.py
++++ build_uv_consensus_texture.py
+@@ -2,7 +2,6 @@
+ from __future__ import annotations
+
+ import argparse
+-import json
+ import sys
+ import types
+ from argparse import ArgumentParser
+@@ -12,9 +11,9 @@
+ import torch
+ import torch.nn.functional as F
+ import nvdiffrast.torch as dr
+-from PIL import Image, ImageDraw, ImageFilter
++from PIL import Image, ImageFilter
+
+-from ems4d.paths import GA_ROOT as ROOT, add_ga_to_path
++from ems4d.paths import add_ga_to_path
+
+ add_ga_to_path()
+
+@@ -207,7 +206,6 @@
+         default=0.0,
+         help="If >0, avoid using very dark context texels for nearest boundary repair unless no alternatives exist.",
+     )
+-    p.add_argument("--save-view-projections", action="store_true")
+     return p.parse_args()
+
+
+@@ -417,17 +415,6 @@
+     return ((residual - float(threshold)) / softness).clamp(0, 1)
+
+
+-def overlay(base_flipped: torch.Tensor, mask_flipped: torch.Tensor, color=(1.0, 0.0, 0.0), alpha=0.5) -> Image.Image:
+-    base = base_flipped.detach().cpu().float().clamp(0, 1).numpy()[::-1].copy()
+-    m = mask_flipped.detach().cpu().float().clamp(0, 1).numpy()
+-    if m.ndim == 3:
+-        m = m[..., 0]
+-    m = m[::-1].copy()[..., None]
+-    c = np.asarray(color, dtype=np.float32).reshape(1, 1, 3)
+-    out = base * (1 - alpha * m) + c * (alpha * m)
+-    return Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGB")
+-
+-
+ def write_obj_with_texture(source_obj: Path, out_obj: Path, out_mtl: Path, texture_name: str) -> None:
+     lines = source_obj.read_text(encoding="utf-8", errors="ignore").splitlines()
+     new_lines = []
+@@ -445,19 +432,6 @@
+     out_mtl.write_text(f"newmtl Material\nmap_Kd {texture_name}\n", encoding="utf-8")
+
+
+-def make_panel(items: list[tuple[Image.Image, str]], out_path: Path, tile: int = 512) -> None:
+-    w = tile
+-    h = tile
+-    sheet = Image.new("RGB", (len(items) * w, h + 28), (255, 255, 255))
+-    draw = ImageDraw.Draw(sheet)
+-    for i, (img, label) in enumerate(items):
+-        resized = img.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
+-        x = i * w
+-        sheet.paste(resized, (x, 28))
+-        draw.text((x + 8, 8), label, fill=(0, 0, 0))
+-    sheet.save(out_path)
+-
+-
+ def nearest_fill_unobserved_update(
+     consensus: torch.Tensor,
+     observed_update: torch.Tensor,
+@@ -586,21 +560,6 @@
+     return out, w
+
+
+-def make_projection_sheet(paths: list[Path], out_path: Path, title: str = "per-view colors splatted into common UV atlas") -> None:
+-    images = [Image.open(p).convert("RGB") for p in paths]
+-    tile_w = 256
+-    tile_h = 256
+-    sheet = Image.new("RGB", (4 * tile_w, 4 * tile_h + 26), (255, 255, 255))
+-    draw = ImageDraw.Draw(sheet)
+-    draw.text((8, 6), title, fill=(0, 0, 0))
+-    for i, img in enumerate(images):
+-        x = (i % 4) * tile_w
+-        y = 26 + (i // 4) * tile_h
+-        sheet.paste(img.resize((tile_w, tile_h), Image.Resampling.LANCZOS), (x, y))
+-        draw.text((x + 5, y + 5), f"{i:02d}", fill=(255, 255, 255))
+-    sheet.save(out_path)
+-
+-
+ def rasterize_uv(renderer, mesh: CanonicalMVCTexturedMesh, render_v: torch.Tensor, cam, min_alpha: float):
+     h, w = int(cam.image_height), int(cam.image_width)
+     render_h = ((h + 7) // 8) * 8
+@@ -636,8 +595,6 @@
+     base_residual_softness: float = 0.12,
+     consensus_reduction: str = "mean",
+     exclude_front_view_votes: bool = False,
+-    save_projection_dir: Path | None = None,
+-    projection_underlay: torch.Tensor | None = None,
+ ):
+     render_vs = render_v if isinstance(render_v, (list, tuple)) else None
+     first_render_v = render_vs[0] if render_vs else render_v
+@@ -651,7 +608,6 @@
+     max_lin_chunks: list[torch.Tensor] = []
+     max_rgb_chunks: list[torch.Tensor] = []
+     max_score_chunks: list[torch.Tensor] = []
+-    proj_paths: list[Path] = []
+     for idx, (_name, cam, _gt, _pose, _conf) in enumerate(mv_items):
+         if bool(exclude_front_view_votes) and int(idx) == int(front_id):
+             continue
+@@ -704,35 +660,6 @@
+             max_lin_chunks.append(lin.detach())
+             max_rgb_chunks.append(rgbv.detach())
+             max_score_chunks.append(weight.detach().squeeze(-1))
+-        if save_projection_dir is not None:
+-            p_sum = torch.zeros_like(sum_rgb)
+-            p_count = torch.zeros_like(count)
+-            p_sum.index_add_(0, lin, rgbv)
+-            p_count.index_add_(0, lin, torch.ones_like(weight))
+-            p_tex = (p_sum / p_count.clamp_min(1e-6)).view(htex, wtex, 3).clamp(0, 1)
+-            p_count_img = (p_count.view(htex, wtex, 1) > 0).float()
+-            if projection_underlay is not None:
+-                # Debug visualization only: show each view's observed samples on
+-                # top of the base atlas instead of white for unobserved texels.
+-                # This makes sparsity/readability clear without implying that
+-                # unobserved UV texels voted for white.
+-                underlay = projection_underlay.to(device=device, dtype=torch.float32).clamp(0, 1)
+-                p_vis = underlay * (1.0 - p_count_img) + p_tex * p_count_img
+-                mask_vis = torch.cat([p_count_img, torch.zeros_like(p_count_img), torch.zeros_like(p_count_img)], dim=-1)
+-                p_vis = (0.72 * p_vis + 0.28 * mask_vis).clamp(0, 1)
+-                delta = torch.linalg.vector_norm(p_tex - underlay, dim=-1, keepdim=True).clamp(0, 1) * p_count_img
+-                delta_rgb = torch.cat([delta, 0.25 * delta, torch.zeros_like(delta)], dim=-1).clamp(0, 1)
+-            else:
+-                p_vis = p_tex * p_count_img + (1.0 - p_count_img)
+-                delta_rgb = p_count_img.repeat(1, 1, 3)
+-            out = save_projection_dir / f"view_{idx:02d}_uv_projection.png"
+-            save_tex(p_vis, out)
+-            # Projection-only: unobserved texels are dark gray, observed texels show
+-            # the actual FLUX2 color splatted into UV.
+-            only = p_tex * p_count_img + 0.18 * (1.0 - p_count_img)
+-            save_tex(only, save_projection_dir / f"view_{idx:02d}_uv_projection_only.png")
+-            save_tex(delta_rgb, save_projection_dir / f"view_{idx:02d}_uv_delta_from_base.png")
+-            proj_paths.append(out)
+     mean = (sum_rgb / count.clamp_min(1e-6)).view(htex, wtex, 3).clamp(0, 1)
+     sq = (sum_sq / count.clamp_min(1e-6)).view(htex, wtex, 3).clamp(0, 1)
+     var = (sq - mean * mean).clamp_min(0).mean(dim=-1, keepdim=True)
+@@ -762,17 +689,13 @@
+         mean = best_mean * best_obs + mean * (1.0 - best_obs)
+     count_tex = count.view(htex, wtex, 1)
+     residual_need = (residual_need_sum / residual_need_count.clamp_min(1e-6)).view(htex, wtex, 1).clamp(0, 1)
+-    return mean, var, count_tex, residual_need, proj_paths
++    return mean, var, count_tex, residual_need
+
+
+ def main() -> None:
+     args = parse_args()
+     out = Path(args.output_dir)
+     out.mkdir(parents=True, exist_ok=True)
+-    proj_dir = out / "per_view_uv_projections"
+-    if args.save_view_projections:
+-        proj_dir.mkdir(exist_ok=True)
+-
+     ga_args, dataset, opt, _pipe = build_ga_args(args)
+     gaussians = FlameGaussianModel(dataset.sh_degree, dataset.disable_flame_static_offset, dataset.not_finetune_flame_params)
+     scene = Scene(dataset, gaussians)
+@@ -827,7 +750,7 @@
+     protect_mask = (protect_mask > 0.5).float()
+     update_mask = (update_mask * (1.0 - protect_mask)).clamp(0, 1)
+
+-    first_mean, _first_var, _first_count, first_residual_need, proj_paths = scatter_pass(
++    first_mean, _, _, _ = scatter_pass(
+         renderer,
+         mesh,
+         render_v,
+@@ -846,10 +769,8 @@
+         base_residual_softness=float(args.base_residual_softness),
+         consensus_reduction=str(args.consensus_reduction),
+         exclude_front_view_votes=bool(args.exclude_front_view_votes),
+-        save_projection_dir=proj_dir if args.save_view_projections else None,
+-        projection_underlay=tex_init,
+     )
+-    consensus, var, count, residual_need, _ = scatter_pass(
++    consensus, var, count, residual_need = scatter_pass(
+         renderer,
+         mesh,
+         render_v,
+@@ -870,7 +791,6 @@
+         base_residual_softness=float(args.base_residual_softness),
+         consensus_reduction=str(args.consensus_reduction),
+         exclude_front_view_votes=bool(args.exclude_front_view_votes),
+-        save_projection_dir=None,
+     )
+
+     observed = (count >= float(args.min_count)).float()
+@@ -884,7 +804,6 @@
+     confidence = (observed * var_conf * count_conf).clamp(0, 1)
+     confidence_for_blend = (confidence * float(args.confidence_gain) + float(args.confidence_bias) * observed).clamp(0, 1)
+     blend = (update_mask * confidence_for_blend).clamp(0, 1) ** max(float(args.blend_power), 1e-6)
+-    residual_blend = torch.zeros_like(blend)
+     if float(args.base_residual_blend_gain) > 0 or float(args.base_residual_blend_bias) > 0:
+         residual_blend = (
+             update_mask
+@@ -920,7 +839,7 @@
+         final_tex = (tex_init + blend * (consensus_for_blend - tex_init)).clamp(0, 1)
+     else:
+         final_tex = (tex_init * (1.0 - blend) + consensus_for_blend * blend).clamp(0, 1)
+-    final_tex, boundary_harmonize_weight = harmonize_update_boundary(
++    final_tex, _ = harmonize_update_boundary(
+         final_tex,
+         update_mask,
+         int(args.boundary_harmonize_width),
+@@ -929,7 +848,7 @@
+         str(args.boundary_harmonize_mode),
+         lock_mask=protect_mask,
+     )
+-    final_tex, boundary_nearest_weight = repair_update_boundary_nearest(
++    final_tex, _ = repair_update_boundary_nearest(
+         final_tex,
+         update_mask,
+         int(args.boundary_nearest_width),
+@@ -939,67 +858,14 @@
+     )
+
+     save_tex(tex_init, out / "base_texture.png")
+-    save_tex(first_mean, out / "first_pass_mean_texture.png")
+-    save_tex(consensus, out / "robust_consensus_texture.png")
+-    save_tex(smooth_consensus, out / "smooth_consensus_texture.png")
+-    save_tex(consensus_for_blend, out / "consensus_for_blend_texture.png")
+     save_tex(final_tex, out / "consensus_blended_texture.png")
+-    save_gray((count / torch.quantile(count[count > 0], 0.98).clamp_min(1.0)).clamp(0, 1), out / "sample_count_map.png")
+-    save_gray((var / torch.quantile(var[var > 0], 0.98).clamp_min(1e-6)).clamp(0, 1), out / "variance_map.png")
+     save_gray(observed, out / "side_observed_vote_mask.png")
+-    save_gray(protect_mask, out / "texture_protect_mask.png")
+-    overlay(tex_init, protect_mask, color=(1, 0, 0), alpha=0.45).save(out / "texture_protect_overlay.png")
+-    save_gray(observed_update, out / "update_with_vote_mask.png")
+-    save_gray(no_vote_update, out / "update_without_vote_mask.png")
+-    overlay(tex_init, observed_update, color=(0, 1, 0), alpha=0.60).save(out / "update_with_vote_overlay.png")
+-    overlay(tex_init, no_vote_update, color=(1, 0, 0), alpha=0.60).save(out / "update_without_vote_overlay.png")
+-    save_gray(confidence, out / "confidence_map.png")
+-    save_gray(confidence_for_blend, out / "confidence_for_blend_map.png")
+-    save_gray(first_residual_need, out / "first_pass_base_residual_need.png")
+-    save_gray(residual_need, out / "base_residual_need_map.png")
+-    save_gray(residual_blend, out / "base_residual_blend_map.png")
+-    save_gray(blend, out / "final_blend_weight.png")
+-    save_gray(boundary_harmonize_weight, out / "boundary_harmonize_weight.png")
+-    save_gray(boundary_nearest_weight, out / "boundary_nearest_weight.png")
+-    overlay(tex_init, blend, color=(1, 0, 0), alpha=0.55).save(out / "blend_weight_overlay.png")
+-    overlay(tex_init, boundary_harmonize_weight, color=(0, 0.6, 1), alpha=0.70).save(out / "boundary_harmonize_overlay.png")
+-    overlay(tex_init, boundary_nearest_weight, color=(1, 0.8, 0), alpha=0.70).save(out / "boundary_nearest_overlay.png")
+-    make_panel(
+-        [
+-            (Image.open(out / "base_texture.png"), "base texture"),
+-            (Image.open(out / "texture_protect_overlay.png"), "locked face detail region"),
+-            (Image.open(out / "robust_consensus_texture.png"), "robust UV consensus"),
+-            (Image.open(out / "smooth_consensus_texture.png"), "low-frequency consensus"),
+-            (Image.open(out / "confidence_for_blend_map.png").convert("RGB"), "confidence for blend"),
+-            (Image.open(out / "update_with_vote_overlay.png"), "update texels with votes"),
+-            (Image.open(out / "update_without_vote_overlay.png"), "update texels without votes"),
+-            (Image.open(out / "boundary_harmonize_overlay.png"), "boundary harmonize band"),
+-            (Image.open(out / "final_blend_weight.png").convert("RGB"), "blend weight"),
+-            (Image.open(out / "consensus_blended_texture.png"), "final blended texture"),
+-        ],
+-        out / "uv_consensus_review_panel.png",
+-        tile=420,
+-    )
+-    if proj_paths:
+-        make_projection_sheet(proj_paths, out / "per_view_uv_projection_sheet.png", "per-view UV projection on base underlay")
+-        make_projection_sheet(
+-            [path.with_name(path.stem + "_only.png") for path in proj_paths],
+-            out / "per_view_uv_projection_only_sheet.png",
+-            "projection-only: dark gray is unobserved, colors are FLUX2 samples",
+-        )
+-        make_projection_sheet(
+-            [path.with_name(path.stem.replace("_uv_projection", "_uv_delta_from_base") + ".png") for path in proj_paths],
+-            out / "per_view_uv_delta_from_base_sheet.png",
+-            "per-view |FLUX2 projection - base texture| heatmap",
+-        )
+
+     obj = out / "consensus_texture_mesh.obj"
+     mtl = out / "consensus_texture_mesh.mtl"
+     write_obj_with_texture(Path(args.aligned_obj), obj, mtl, "consensus_blended_texture.png")
+-    (out / "run_config.json").write_text(json.dumps(vars(args), indent=2), encoding="utf-8")
+     print(f"[uv-consensus] texture={out / 'consensus_blended_texture.png'}")
+     print(f"[uv-consensus] obj={obj}")
+-    print(f"[uv-consensus] panel={out / 'uv_consensus_review_panel.png'}")
+
+
+ if __name__ == "__main__":
