@@ -65,49 +65,7 @@ def weighted_image_gradient_loss(
     return 0.5 * (loss_dx + loss_dy)
 
 
-def weighted_spurious_gradient_loss(
-    prediction: torch.Tensor,
-    target: torch.Tensor,
-    confidence: torch.Tensor,
-    margin: float = 0.01,
-    eps: float = 1.0e-8,
-) -> torch.Tensor:
-    """Penalize only image transitions stronger than the target supports."""
-
-    confidence = _aligned_confidence(confidence, prediction)
-    prediction_dx = (prediction[:, :, 1:] - prediction[:, :, :-1]).abs()
-    target_dx = (target[:, :, 1:] - target[:, :, :-1]).abs()
-    weight_dx = torch.minimum(confidence[:, :, 1:], confidence[:, :, :-1])
-    prediction_dy = (prediction[:, 1:, :] - prediction[:, :-1, :]).abs()
-    target_dy = (target[:, 1:, :] - target[:, :-1, :]).abs()
-    weight_dy = torch.minimum(confidence[:, 1:, :], confidence[:, :-1, :])
-
-    channels = prediction.shape[0]
-    excess_dx = F.relu(prediction_dx - target_dx - float(margin))
-    excess_dy = F.relu(prediction_dy - target_dy - float(margin))
-    loss_dx = (excess_dx * weight_dx).sum() / (
-        weight_dx.sum() * channels + eps
-    )
-    loss_dy = (excess_dy * weight_dy).sum() / (
-        weight_dy.sum() * channels + eps
-    )
-    return 0.5 * (loss_dx + loss_dy)
-
-
 _loss_utils = gaussian_avatar_module("utils.loss_utils")
 
 l1_loss = _loss_utils.l1_loss
-gaussian = _loss_utils.gaussian
-create_window = _loss_utils.create_window
 ssim = _loss_utils.ssim
-_ssim = _loss_utils._ssim
-
-
-def canonical_mvc_sh_smooth_regularization(gaussians, args):
-    weight = float(getattr(args, "canonical_mvc_sh_smooth_weight", 0.0))
-    if weight <= 0.0:
-        return None
-    feats = getattr(gaussians, "_features_rest", None)
-    if feats is None or not torch.is_tensor(feats) or feats.numel() == 0:
-        return None
-    return weight * feats.pow(2).mean()

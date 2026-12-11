@@ -20,11 +20,10 @@ from emma.algorithms.morphing.objectives.mesh_constraints import (
 )
 from emma.algorithms.morphing.objectives.multiview.loss import (
     cache_canonical_mvc_targets_on_device,
-    canonical_mvc_monitor_loss,
+    multiview_mesh_loss,
 )
 from emma.algorithms.morphing.objectives.multiview.masks import canonical_mvc_target_tensor
 from emma.algorithms.morphing.objectives.photometric import (
-    canonical_mvc_sh_smooth_regularization,
     l1_loss,
     ssim,
 )
@@ -281,13 +280,11 @@ def multiview_loss(
     """Accumulate in sampled view order. Keep mesh-only feature gradients separate."""
     total = None
     mesh_feature_terms = []
-    densify_pkgs = []
     for idx in mv_order:
         _, cam, gt, _, conf = views.items[idx]
         if views.pose_states is not None:
             apply_cached_flame_mesh_state(gaussians, views.pose_states[idx])
         pkg = render(cam, gaussians, pipe, background)
-        densify_pkgs.append(pkg)
         out = pkg["render"]
         target_t = gt.to(out.device, out.dtype)
         canonical_mvc_target = None
@@ -328,10 +325,9 @@ def multiview_loss(
                 accumulate_runtime_mesh_responsibility(
                     pkg, canonical_mvc_target, out, runtime_mesh_state, args
                 )
-                (mvc_reg, mvc_stats) = canonical_mvc_monitor_loss(
-                    out, pkg, cam, gaussians, pipe, canonical_mvc_target, args, gs_human_preserve=None
+                mvc_reg, mesh_rgb_term = multiview_mesh_loss(
+                    out, cam, gaussians, pipe, canonical_mvc_target, args
                 )
-                mesh_rgb_term = mvc_stats.get("_mesh_rgb_term") if mvc_stats else None
                 features_only = bool(getattr(args, "canonical_mvc_mesh_rgb_features_only", False))
                 if mesh_rgb_term is not None:
                     if features_only and mvc_reg is not None:
@@ -354,7 +350,7 @@ def multiview_loss(
     if views.base_state is not None:
         apply_cached_flame_mesh_state(gaussians, views.base_state)
     denom = max(1, len(mv_order))
-    return total / float(denom), mesh_feature_terms, densify_pkgs
+    return total / float(denom), mesh_feature_terms
 
 
 def regularize(ga, args, it, gaussians, total, runtime_mesh_state, anchors, human_distribution_maps):
@@ -386,14 +382,6 @@ def regularize(ga, args, it, gaussians, total, runtime_mesh_state, anchors, huma
             total = total + human_dist_reg
     # Preserve external hooks in order. Their return values do not enter the objective.
     ga.source_transition_collapse_regularization(gaussians, None, args)
-    ga.mesh_surface_anchor_regularization(gaussians, None, args)
-    ga.splat_transport_regularization(gaussians, args)
-    canonical_mvc_sh_smooth_regularization(gaussians, args)
-    ga.support_splat_surface_regularization(gaussians, args)
-    ga.existing_footprint_deficit_regularization(gaussians, None, args)
-    ga.selective_app_uv_color_regularization(gaussians, args)
-    ga.selective_app_rgb_range_regularization(gaussians, args)
-    ga.selective_app_family_detail_regularization(gaussians, args)
     return total
 
 
@@ -402,14 +390,11 @@ def update_gaussians(
     args,
     it,
     gaussians,
-    scene,
-    opt,
     anchors,
     runtime_mesh_state,
     total,
     mesh_feature_terms,
     denom,
-    densify_pkgs,
 ):
     """Backpropagate, route gradients by editability, then update and constrain the splats."""
     mesh_feature_grad = None
@@ -430,14 +415,11 @@ def update_gaussians(
     apply_per_gaussian_route_gradients(gaussians, args, it)
     ga.sanitize_gaussian_grads_and_params(gaussians, args, phase="pre_step")
     with torch.no_grad():
-        ga.run_densification_step(gaussians, scene, opt, args, it, densify_pkgs)
         gaussians.optimizer.step()
         apply_runtime_mesh_outside_geometry_contraction(
             gaussians, runtime_mesh_state, args, it
         )
         ga.apply_runtime_mesh_outside_opacity_cap(gaussians, runtime_mesh_state, args, it)
-        ga.apply_selective_app_split(gaussians, args, it, None, runtime_radius=None)
-        ga.apply_selective_app_lineage_opacity_cap(gaussians, args)
         ga.sanitize_gaussian_grads_and_params(gaussians, args, phase="post_step")
         ga.clamp_source_opacity_floor(
             gaussians, anchors.reference, None, args, it, opacity_edit_signal=anchors.opacity
@@ -446,14 +428,14 @@ def update_gaussians(
 
 
 def run_optimization_iterations(
-    ga, args, opt, pipe, gaussians, scene, background, views, anchors, human_distribution_maps, ckpt_dir
+    ga, args, opt, pipe, gaussians, background, views, anchors, human_distribution_maps, ckpt_dir
 ):
     """One update per sampled batch, followed by reporting and checkpointing."""
     pbar = ga.tqdm(range(1, args.soap_iterations + 1), desc="EMMA")
     for it in range(1, args.soap_iterations + 1):
         mv_order = prepare_iteration_batch(ga, it, args, gaussians, views.items)
         runtime_mesh_state = init_runtime_mesh_responsibility(gaussians, args, it)
-        total, mesh_feature_terms, densify_pkgs = multiview_loss(
+        total, mesh_feature_terms = multiview_loss(
             ga,
             args,
             it,
@@ -473,14 +455,11 @@ def run_optimization_iterations(
             args,
             it,
             gaussians,
-            scene,
-            opt,
             anchors,
             runtime_mesh_state,
             total,
             mesh_feature_terms,
             max(1, len(mv_order)),
-            densify_pkgs,
         )
         with torch.no_grad():
             if it % 10 == 0:
@@ -510,7 +489,6 @@ def main_opt(ga, args, dataset, opt, pipe):
         opt,
         pipe,
         gaussians,
-        scene,
         background,
         views,
         anchors,

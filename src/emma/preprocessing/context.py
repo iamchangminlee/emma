@@ -68,7 +68,7 @@ class TargetPreprocessRecipe:
     checker_alpha: float = 0.28
     checker_dark: str = "105,105,105"
     checker_light: str = "235,235,235"
-    checker_outline_width: int = 0
+    checker_outline_width: int = 0  # Included in the fingerprint of existing runs.
     checker_underpaint_alpha: float = 0.92
 
     flux2_default_seed: int = 3337
@@ -180,8 +180,6 @@ class TargetPreprocessPaths:
             "06_checker",
             "07_flux2",
             "08_consensus",
-            "09_final_actual_render",
-            "10_review",
         )
         return tuple(self.final_texture / name for name in names)
 

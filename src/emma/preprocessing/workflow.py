@@ -10,13 +10,12 @@ from __future__ import annotations
 
 import json
 import os
-import shlex
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
-from PIL import Image
+import numpy as np
 
 from emma.inputs.files import InputContractError, verify_detached_records
 from emma.pipeline.inputs import (
@@ -117,7 +116,7 @@ def _publish_stage(
     bindings = dict(runtime_bindings or {})
     receipt = context.paths.receipts / f"{stage_id}.json"
     if os.path.lexists(receipt):
-        _verify_stage_receipt(
+        document = _verify_stage_receipt(
             receipt,
             stage_id=stage_id,
             recipe_fingerprint=context.recipe.fingerprint,
@@ -126,12 +125,19 @@ def _publish_stage(
             vhap_nvdiffrast_runtime=context.assets.vhap_nvdiffrast_root,
             runtime_bindings=bindings,
         )
+        if document.get("schema_version") == 2 and [
+            record["path"] for record in document["outputs"]
+        ] != list(map(str, outputs)):
+            raise TargetPreprocessError(f"stage output inventory mismatch: {receipt}")
+        for path in outputs:
+            if not path.is_file() or path.is_symlink():
+                raise TargetPreprocessError(f"missing or unsafe preprocess output: {path}")
         print(f"[EMMA-PREPROCESS] stage={stage_id} status=resume", flush=True)
         return receipt
     process_record = execute()
     output_records = [_artifact(path) for path in outputs]
     payload = {
-        "schema_version": 1,
+        "schema_version": 2,
         "kind": "emms.target-preprocess-stage",
         "status": "completed",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -200,63 +206,44 @@ def _copy(source: Path, target: Path) -> None:
     shutil.copyfile(source, target)
 
 
-def _write_text(path: Path, value: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(value, encoding="utf-8")
+def _views(directory: Path, *, start: int = 0) -> tuple[Path, ...]:
+    return tuple(directory / f"00000_{index:02d}.png" for index in range(start, 17))
 
 
-def _numbered_views(directory: Path) -> tuple[Path, ...]:
-    paths = tuple(directory / f"00000_{index:02d}.png" for index in range(17))
-    for path in paths:
-        if not path.is_file() or path.is_symlink():
-            raise TargetPreprocessError(f"incomplete 17-view set: {path}")
-    extras = sorted(directory.glob("00000_*.png"))
-    if set(extras) != set(paths):
-        raise TargetPreprocessError(f"unexpected numbered views under {directory}")
-    return paths
+def _check_views(directory: Path) -> None:
+    if set(directory.glob("00000_*.png")) != set(_views(directory)):
+        raise TargetPreprocessError(f"expected exactly 17 numbered views in {directory}")
 
 
-def _zero_protect(context: TargetPreprocessContext) -> None:
-    output = context.paths.final_steps[5] / "zero_checker_face_protect_mask.png"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    Image.new("L", (context.recipe.texture_size, context.recipe.texture_size), 0).save(
-        output
-    )
-
-
-def _adopted_environment(context: TargetPreprocessContext) -> str:
-    steps = context.paths.final_steps
-    values = {
-        "HEADONLY_ADOPTED_RECIPE_VERSION": (
-            "headonly_adopted_target_recipe_v5_densefront_"
-            "inward32_noeareye_persistentflux"
-        ),
-        "FINAL_TARGET_RECIPE": "headonly_final_densefront_clean_inward32_noeareye_v1",
-        "FINAL_TARGET_PARAM": str(context.paths.final_param),
-        "FINAL_TARGET_OBJ": str(context.paths.final_obj),
-        "FINAL_TARGET_FRONT": str(context.paths.final_front),
-        "FINAL_TARGET_RENDER_DIR": str(steps[9]),
-        "FINAL_TARGET_COMPARE_DIR": str(steps[10]),
-        "TEXTURE_REPAIR_BASE_OBJ": str(steps[2] / "ga_front_refit_mesh.obj"),
-        "TEXTURE_REPAIR_BASE_TEXTURE": str(steps[2] / "ga_front_refit_texture.png"),
-        "TEXTURE_TEACHER_DIR": str(steps[7] / "refined_views"),
-        "FRONT_RELIABLE_PROTECT_MASK": str(
-            steps[5] / "core_clean_front_protect_mask.png"
-        ),
-        "SOURCE_NEUTRAL_MOTION_NPZ": str(context.paths.source_neutral_motion),
-        "SOURCE_SIDE_MOTION_NPZ": str(context.paths.source_side_motion),
-        "SOURCE_NEUTRAL_MOTION_FIELDS": context.recipe.motion_fields,
-        "SOURCE_SIDE_MOTION_FIELDS": context.recipe.motion_fields,
-    }
-    return "".join(f"{key}={shlex.quote(value)}\n" for key, value in values.items())
+def _write_camera_motion(context: TargetPreprocessContext) -> None:
+    """Use the calibrated source pose for side views and a zero pose for the front."""
+    paths = context.paths
+    with np.load(paths.source_full_motion, allow_pickle=False) as exported:
+        side = dict(exported)
+    for field in ("jaw_pose", "eyes_pose", "expr"):
+        side[field] = np.zeros_like(side[field])
+    front = dict(side)
+    for field in ("translation", "rotation", "neck_pose"):
+        front[field] = np.zeros_like(front[field])
+    for path, motion in [(paths.source_neutral_motion, front), (paths.source_side_motion, side)]:
+        if os.path.lexists(path):
+            # An interrupted run from an older release may already have these files.
+            _artifact(path)
+            with np.load(path, allow_pickle=False) as saved:
+                if set(saved.files) != motion.keys() or any(
+                    saved[name].dtype != value.dtype or not np.array_equal(saved[name], value)
+                    for name, value in motion.items()
+                ):
+                    raise TargetPreprocessError(f"existing camera motion differs: {path}")
+        else:
+            with path.open("xb") as stream:
+                np.savez(stream, **motion)
 
 
 def _generated_records(context: TargetPreprocessContext) -> list[dict[str, Any]]:
     case = context.plan.case
     prefix = f"{case.identity}/{case.style}/{case.variant}"
-    handoff = context.paths.final_texture / "adopted_target.env"
     logical: tuple[tuple[str, str, Path], ...] = (
-        (f"handoff/{prefix}/adopted_target.env", "generated_handoff", handoff),
         (f"handoff/{prefix}/consensus_blended_texture.png", "generated_target_texture", context.paths.final_texture_image),
         (f"handoff/{prefix}/consensus_texture_mesh.mtl", "generated_target_material", context.paths.final_mtl),
         (f"handoff/{prefix}/consensus_texture_mesh.obj", "generated_target_mesh", context.paths.final_obj),
@@ -340,18 +327,11 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int) -> list[Path]:
         paths.depth_normal / "depth_mask.png",
         paths.depth_normal / "dsine_normal.npy",
     ))
-    command("02-source-neutral", commands.source_init(context, copy_motion=False), (
-        paths.source_neutral_motion,
-        paths.source_neutral_motion.with_suffix(".summary.json"),
-    ))
-    command("03-source-full-motion", commands.source_init(context, copy_motion=True), (
-        paths.source_full_motion,
-        paths.source_full_motion.with_suffix(".summary.json"),
-    ))
-    command("04-source-side-motion", commands.neutralize_side_motion(context), (
-        paths.source_side_motion,
-        paths.source_side_motion.with_suffix(".summary.json"),
-    ))
+    command("03-source-full-motion", commands.source_init(context), (paths.source_full_motion,))
+    action(
+        "04-camera-motion", (paths.source_neutral_motion, paths.source_side_motion),
+        lambda: _write_camera_motion(context),
+    )
     vhap_bindings = {
         "vhap_preprocess_runtime": str(vhap_python_runtime.root),
         "vhap_preprocess_runtime_manifest_sha256": (
@@ -436,24 +416,16 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int) -> list[Path]:
         steps[2] / "ga_front_refit_shape_static.npz",
         steps[2] / "ga_front_refit_texture.png",
     ), timeout=14_400)
+    reference_views = steps[3] / "with_front_reference"
     command("16-base-render-reference", commands.render_mesh(
         context,
         aligned_obj=steps[2] / "ga_front_refit_mesh.obj",
         target_param=steps[2] / "ga_front_refit_shape_static.npz",
         texture_obj=steps[2] / "ga_front_refit_mesh.obj",
-        output_dir=steps[3] / "with_front_reference",
+        output_dir=reference_views,
         use_front_reference=True,
-    ), (steps[3] / "with_front_reference" / "mesh_render_contact_sheet.png",))
-    _numbered_views(steps[3] / "with_front_reference")
-    command("17-base-render-actual", commands.render_mesh(
-        context,
-        aligned_obj=steps[2] / "ga_front_refit_mesh.obj",
-        target_param=steps[2] / "ga_front_refit_shape_static.npz",
-        texture_obj=steps[2] / "ga_front_refit_mesh.obj",
-        output_dir=steps[3] / "actual_mesh",
-        use_front_reference=False,
-    ), (steps[3] / "actual_mesh" / "mesh_render_contact_sheet.png",))
-    _numbered_views(steps[3] / "actual_mesh")
+    ), _views(reference_views))
+    _check_views(reference_views)
     command("18-clean-front-mask", commands.clean_front_mask(context), (
         steps[4] / "clean_front_region_mask.png",
         steps[4] / "outside_clean_front_update_mask.png",
@@ -464,12 +436,10 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int) -> list[Path]:
         steps[5] / "core_clean_front_protect_mask.png",
         steps[5] / "released_clean_boundary_band.png",
     ))
-    zero_mask = steps[5] / "zero_checker_face_protect_mask.png"
-    action("20-zero-checker-protect", (zero_mask,), lambda: _zero_protect(context))
     command("21-checker-mask", commands.checker_prepare(context), (
         steps[6] / "binary_mask_mesh.obj",
+        steps[6] / "binary_mask_mesh.mtl",
         steps[6] / "binary_mask_texture.png",
-        steps[6] / "checker_summary.json",
     ))
     mask_render = steps[6] / "binary_mask_render_views"
     command("22-checker-mask-render", commands.render_mesh(
@@ -479,17 +449,11 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int) -> list[Path]:
         texture_obj=steps[6] / "binary_mask_mesh.obj",
         output_dir=mask_render,
         use_front_reference=False,
-    ), (mask_render / "mesh_render_contact_sheet.png",))
-    _numbered_views(mask_render)
-    command("23-checker-compose", commands.checker_compose(context), (
-        steps[6] / "overlay_input_views" / "checker_mask_input_contact_sheet.png",
-        steps[6] / "overlay_input_views" / "checker_overlay_summary.json",
-    ))
-    _numbered_views(steps[6] / "overlay_input_views")
-    prompt = steps[7] / "prompt.txt"
-    action("24-flux2-prompt", (prompt,), lambda: _write_text(
-        prompt, context.recipe.prompt(context.plan.case)
-    ))
+    ), (*_views(mask_render, start=1), *_views(mask_render / "_mesh_alpha", start=1)))
+    _check_views(mask_render)
+    checker_views = steps[6] / "overlay_input_views"
+    command("23-checker-compose", commands.checker_compose(context), _views(checker_views))
+    _check_views(checker_views)
     offload = os.environ.get("EMMA_FLUX_OFFLOAD", "model")
     if offload not in {"model", "sequential"}:
         raise TargetPreprocessError("EMMA_FLUX_OFFLOAD must be model or sequential")
@@ -498,9 +462,7 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int) -> list[Path]:
         flux_environment,
         "25-flux2-completion",
         commands.flux2(context, python=flux_runtime.python, sequential_offload=offload == "sequential"),
-        (
-            steps[7] / "refined_views" / "00000_01.png",
-        ),
+        _views(steps[7] / "refined_views", start=1),
         timeout=14_400,
         runtime_bindings={
             "flux2_runtime": str(flux_runtime.root),
@@ -514,25 +476,12 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int) -> list[Path]:
     action("26-restore-fixed-front", (refined_front,), lambda: _copy(
         paths.final_front, refined_front
     ))
-    _numbered_views(steps[7] / "refined_views")
+    _check_views(refined_front.parent)
     command("27-final-consensus", commands.final_consensus(context), (
         paths.final_obj,
         paths.final_mtl,
         paths.final_texture_image,
     ), timeout=14_400)
-    command("28-final-render", commands.render_mesh(
-        context,
-        aligned_obj=steps[2] / "ga_front_refit_mesh.obj",
-        target_param=steps[2] / "ga_front_refit_shape_static.npz",
-        texture_obj=paths.final_obj,
-        output_dir=steps[9],
-        use_front_reference=False,
-    ), (steps[9] / "mesh_render_contact_sheet.png",))
-    _numbered_views(steps[9])
-    adopted = paths.final_texture / "adopted_target.env"
-    action("31-adopted-handoff", (adopted,), lambda: _write_text(
-        adopted, _adopted_environment(context)
-    ))
     return receipts
 
 
@@ -585,7 +534,7 @@ def run_target_preprocess(plan: EditPlan, *, gpu: int = 0) -> Path:
             },
             "input_integrity": input_integrity,
             "generated_records": generated,
-            "review_panels": False,
+            "preprocess_stage_layout": 2,
             "stage_receipts": [_artifact(path) for path in receipts],
             "preprocess_assets": {
                 "root": str(context.assets.root),

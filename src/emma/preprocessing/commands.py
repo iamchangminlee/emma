@@ -63,40 +63,13 @@ def depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
     )
 
 
-def source_init(
-    context: TargetPreprocessContext, *, copy_motion: bool
-) -> list[str | Path]:
-    output = (
-        context.paths.source_full_motion
-        if copy_motion
-        else context.paths.source_neutral_motion
-    )
-    summary = output.with_suffix(".summary.json")
-    command: list[str | Path] = [
-        PYTHON,
+def source_init(context: TargetPreprocessContext) -> list[str | Path]:
+    return script(
         TOOLS / "export_vhap_init_from_ga.py",
         *_source(context),
-        "--output-npz",
-        output,
-        "--summary-json",
-        summary,
-        "--ga-timestep",
-        str(context.recipe.ga_timestep),
-    ]
-    if copy_motion:
-        command.append("--copy-source-motion")
-    return command
-
-
-def neutralize_side_motion(context: TargetPreprocessContext) -> list[str | Path]:
-    return module(
-        "emma.preprocessing.tools.source_motion",
-        "--source",
-        context.paths.source_full_motion,
-        "--output",
-        context.paths.source_side_motion,
-        "--summary",
-        context.paths.source_side_motion.with_suffix(".summary.json"),
+        "--output-npz", context.paths.source_full_motion,
+        "--ga-timestep", str(context.recipe.ga_timestep),
+        "--copy-source-motion",
     )
 
 
@@ -442,8 +415,8 @@ def prepare_dense_front(context: TargetPreprocessContext) -> list[str | Path]:
 def dense_front_refit(context: TargetPreprocessContext) -> list[str | Path]:
     recipe = context.recipe
     steps = context.paths.final_steps
-    return module(
-        "emma.preprocessing.tools.fit_target_mesh_texture",
+    return script(
+        TOOLS / "ga_front_texture_refit.py",
         *_source(context),
         "--texture-obj",
         steps[1] / "dense_front_projection_mesh.obj",
@@ -526,7 +499,6 @@ def inward_release_masks(context: TargetPreprocessContext) -> list[str | Path]:
 
 
 def checker_prepare(context: TargetPreprocessContext) -> list[str | Path]:
-    recipe = context.recipe
     steps = context.paths.final_steps
     return module(
         "emma.preprocessing.tools.checker_views",
@@ -537,16 +509,8 @@ def checker_prepare(context: TargetPreprocessContext) -> list[str | Path]:
         steps[2] / "ga_front_refit_texture.png",
         "--update-mask",
         steps[5] / "expanded_checker_update_mask.png",
-        "--protect-mask",
-        steps[5] / "zero_checker_face_protect_mask.png",
         "--output-dir",
         steps[6],
-        "--checker-size",
-        str(recipe.checker_size),
-        "--checker-dark",
-        recipe.checker_dark,
-        "--checker-light",
-        recipe.checker_light,
     )
 
 
@@ -574,8 +538,6 @@ def checker_compose(context: TargetPreprocessContext) -> list[str | Path]:
         recipe.checker_dark,
         "--checker-light",
         recipe.checker_light,
-        "--outline-width",
-        str(recipe.checker_outline_width),
         "--underpaint-alpha",
         str(recipe.checker_underpaint_alpha),
     )

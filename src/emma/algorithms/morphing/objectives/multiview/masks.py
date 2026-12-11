@@ -110,32 +110,6 @@ def canonical_mvc_lowpass(image, kernel):
     return F.avg_pool2d(image[None], kernel_size=kernel, stride=1, padding=kernel // 2)[0]
 
 
-def canonical_mvc_sample_gaussian_scalar_from_render_ids(pkg, scalar_map, ref):
-    if scalar_map is None or pkg is None or "gs_render_id" not in pkg:
-        return None
-    ids = pkg["gs_render_id"]
-    ids = torch.nan_to_num(ids.float(), nan=-1.0).long()
-    while ids.dim() > 2:
-        ids = ids[0]
-    if ids.shape[-2:] != ref.shape[-2:]:
-        ids = (
-            F.interpolate(
-                ids[None, None].float(),
-                size=ref.shape[-2:],
-                mode="nearest",
-            )
-            .squeeze(0)
-            .squeeze(0)
-            .long()
-        )
-    n = int(scalar_map.shape[0])
-    valid = (ids >= 0) & (ids < n)
-    sampled = torch.zeros_like(ref[:1], dtype=ref.dtype, device=ref.device)
-    if valid.any():
-        sampled[0, valid] = scalar_map.to(device=ref.device, dtype=ref.dtype)[ids[valid]]
-    return sampled.clamp(0.0, 1.0)
-
-
 def parse_index_set(text):
     if text is None:
         return None

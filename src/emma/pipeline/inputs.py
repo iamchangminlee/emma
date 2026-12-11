@@ -345,7 +345,6 @@ def _verify_generated_preprocess_records(
     case = plan.case
     prefix = f"{case.identity}/{case.style}/{case.variant}"
     required_logical = {
-        f"handoff/{prefix}/adopted_target.env",
         f"handoff/{prefix}/consensus_blended_texture.png",
         f"handoff/{prefix}/consensus_texture_mesh.mtl",
         f"handoff/{prefix}/consensus_texture_mesh.obj",
@@ -368,10 +367,20 @@ def _verify_generated_preprocess_records(
         if isinstance(records, list)
         else frozenset()
     )
-    if not isinstance(records, list) or observed_logical not in {
-        frozenset(required_logical),
-        frozenset(required_logical | {protect_mask_logical}),
-    }:
+    layout = document.get("preprocess_stage_layout", 1)
+    if layout == 2:
+        expected_inventories = [required_logical | {protect_mask_logical}]
+        stages = [n for n in range(1, 28) if n not in {2, 17, 20, 24}]
+    elif layout == 1:
+        required_logical.add(f"handoff/{prefix}/adopted_target.env")
+        expected_inventories = [required_logical, required_logical | {protect_mask_logical}]
+        review = document.get("review_panels", True)
+        if not isinstance(review, bool):
+            raise InputError("invalid preprocess review flag")
+        stages = range(1, 32) if review else (*range(1, 29), 31)
+    else:
+        raise InputError("unsupported preprocess stage layout")
+    if not isinstance(records, list) or observed_logical not in expected_inventories:
         raise InputError("native target-preprocess output inventory mismatch")
     preprocess_root = (plan.case_root / "preprocess").resolve(strict=True)
     for record in records:
@@ -392,10 +401,7 @@ def _verify_generated_preprocess_records(
         ):
             raise InputError(f"generated preprocess identity mismatch: {output}")
     receipts = document.get("stage_receipts")
-    # Older manifests always included the two diagnostic panels.
-    review = document.get("review_panels", True)
-    stages = range(1, 32) if review else (*range(1, 29), 31)
-    if not isinstance(review, bool) or not isinstance(receipts, list) or len(receipts) != len(stages):
+    if not isinstance(receipts, list) or len(receipts) != len(stages):
         raise InputError("native target-preprocess stage inventory mismatch")
     for number, record in zip(stages, receipts):
         try:

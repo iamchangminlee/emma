@@ -6,13 +6,10 @@ import os
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 
 from emma.algorithms.editability.source.hair_render import render_current_bound_mesh_alpha
-from emma.algorithms.morphing.objectives.multiview.loss import (
-    canonical_mvc_depth_to_normal,
-    canonical_mvc_prepare_depth,
-    render_gaussian_alpha_map,
-)
+from emma.algorithms.morphing.objectives.multiview.loss import render_gaussian_alpha_map
 from emma.algorithms.morphing.objectives.multiview.masks import (
     canonical_mvc_is_front,
     canonical_mvc_load_gaussian_mask_scores,
@@ -41,6 +38,46 @@ from optimize_character import canonical_mvc_project_front_flow
 
 
 @torch.no_grad()
+def canonical_mvc_prepare_depth(depth, target_hw, device, dtype):
+    if depth is None:
+        return None, None
+    depth = depth.to(device=device, dtype=dtype)
+    if depth.dim() == 2:
+        depth = depth.unsqueeze(0)
+    elif depth.dim() == 3 and depth.shape[0] != 1:
+        depth = depth[:1]
+    elif depth.dim() == 4:
+        depth = depth[0, :1]
+    if depth.shape[-2:] != target_hw:
+        finite = torch.isfinite(depth).to(dtype=dtype)
+        safe = torch.where(torch.isfinite(depth), depth, torch.zeros_like(depth))
+        safe = F.interpolate(safe.unsqueeze(0), size=target_hw, mode="nearest").squeeze(0)
+        finite = F.interpolate(finite.unsqueeze(0), size=target_hw, mode="nearest").squeeze(0) > 0.5
+        return safe, finite.to(dtype=dtype)
+    finite = torch.isfinite(depth)
+    depth = torch.where(finite, depth, torch.zeros_like(depth))
+    return depth, finite.to(dtype=dtype)
+
+
+def canonical_mvc_depth_to_normal(depth, valid_mask=None):
+    if depth is None:
+        return None
+    if depth.dim() == 2:
+        depth = depth.unsqueeze(0)
+    depth = depth[:1]
+    d = torch.where(torch.isfinite(depth), depth, torch.zeros_like(depth))
+    padded = F.pad(d.unsqueeze(0), (1, 1, 1, 1), mode="replicate").squeeze(0)
+    dzdx = 0.5 * (padded[:, 1:-1, 2:] - padded[:, 1:-1, :-2])
+    dzdy = 0.5 * (padded[:, 2:, 1:-1] - padded[:, :-2, 1:-1])
+    normal = torch.cat([-dzdx, -dzdy, torch.ones_like(d)], dim=0)
+    normal = F.normalize(normal, dim=0, eps=1e-6)
+    if valid_mask is not None:
+        if valid_mask.dim() == 2:
+            valid_mask = valid_mask.unsqueeze(0)
+        normal = normal * valid_mask[:1].to(device=normal.device, dtype=normal.dtype)
+    return normal.clamp(-1.0, 1.0)
+
+
 def precompute_canonical_mvc_targets(
     gaussians,
     mv_items,
