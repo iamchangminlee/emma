@@ -1,4 +1,4 @@
-"""Confidence-weighted photometric objectives used by RouteCore.
+"""Confidence-weighted photometric objectives used by Optimizer.
 
 These functions are deliberately free of optimizer and renderer state.  They
 preserve the historical operation order so both the forward scalar and the
@@ -94,12 +94,7 @@ def weighted_spurious_gradient_loss(
     return 0.5 * (loss_dx + loss_dy)
 
 
-LOSS_UTILS_SHA256 = (
-    "53e4824dd41f847bd9c1ce146162886d1d63460acafbfed9db1f3d84dfe63f5f"
-)
-_loss_utils = gaussian_avatar_module(
-    "utils.loss_utils", sha256=LOSS_UTILS_SHA256
-)
+_loss_utils = gaussian_avatar_module("utils.loss_utils")
 
 l1_loss = _loss_utils.l1_loss
 gaussian = _loss_utils.gaussian

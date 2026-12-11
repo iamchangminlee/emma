@@ -18,9 +18,9 @@ from typing import Any, Callable, Mapping, Sequence
 
 from PIL import Image
 
-from emma.inputs import InputContractError, verify_detached_records
-from emma.pipeline.candidate_case import (
-    CandidateCasePlan,
+from emma.inputs.files import InputContractError, verify_detached_records
+from emma.pipeline.inputs import (
+    EditPlan,
 )
 from emma.preprocessing import commands
 from emma.preprocessing.context import (
@@ -36,12 +36,12 @@ from emma.preprocessing.process import (
     build_vhap_environment,
     run_process,
 )
-from emma.runtime.captured_environment import (
+from emma.runtime.environments import (
     verify_flux2_runtime,
     verify_ga_preprocess_runtime,
     verify_vhap_preprocess_runtime,
 )
-from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import fingerprint, write_exclusive
 from emma.runtime.integrity import sha256_file as _sha256
 
 
@@ -65,21 +65,7 @@ def _write_json_exclusive(path: Path, payload: dict[str, Any], digest_key: str) 
     encoded = (
         json.dumps(document, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
     ).encode("utf-8")
-    descriptor = os.open(
-        path,
-        os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0),
-        0o444,
-    )
-    try:
-        view = memoryview(encoded)
-        while view:
-            written = os.write(descriptor, view)
-            if written <= 0:
-                raise TargetPreprocessError(f"short write: {path}")
-            view = view[written:]
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
+    write_exclusive(path, encoded)
 
 
 def _verify_stage_receipt(
@@ -550,7 +536,7 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int) -> list[Path]:
     return receipts
 
 
-def run_target_preprocess(plan: CandidateCasePlan, *, gpu: int = 0) -> Path:
+def run_target_preprocess(plan: EditPlan, *, gpu: int = 0) -> Path:
     """Execute or resume the exact target-to-handoff graph for one case."""
 
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:

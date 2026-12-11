@@ -12,7 +12,7 @@ from emma.case import IMAGE_ONLY_STYLE
 from emma.commands import export, render
 from emma.commands.prepare import prepare
 from emma.paths import EMMA_RESOURCE_ROOT, EMMS_DATA_ROOT, EMMS_SOURCE_ROOT
-from emma.pipeline.candidate_case import _RUN_ID
+from emma.pipeline.inputs import _RUN_ID
 
 
 def source_checkpoint(avatar):
@@ -117,7 +117,7 @@ def main(argv=None):
         p.error(f"avatar directory already exists: {output}. Use a new --run-id for a new edit "
                 "or another --output to re-export.")
     case = f"custom/{args.texture_hint or IMAGE_ONLY_STYLE}/1"
-    from emma.pipeline.full_workflow import edit_avatar
+    from emma.pipeline.edit import edit_avatar
 
     try:
         validate_view(args.scene, args.target, args.front_camera)

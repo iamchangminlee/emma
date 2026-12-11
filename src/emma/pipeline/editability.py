@@ -1,38 +1,35 @@
-"""Native Python orchestration for the exact head-only compute-map recipe."""
+"""Build per-Gaussian editability maps from the avatar and fitted target."""
 
 from __future__ import annotations
 
 import json
 import os
-import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping
 
-from emma.optimization.paper_recipe import PAPER_SETTINGS, execution_cache_run_id
+from emma.optimization.settings import PAPER_SETTINGS, SOURCE_PRIORS, execution_cache_run_id
 from emma.paths import (
-    EMMA_RESOURCE_ROOT,
     EMMS_CACHE_ROOT,
     EMMS_DATA_ROOT,
     EMMS_FINAL_PREFIX,
-    NETWORK_PREFIX,
 )
-from emma.pipeline.candidate_case import (
-    CandidateCaseError,
-    CandidateCasePlan,
-    plan_candidate_case,
+from emma.pipeline.inputs import (
+    InputError,
+    EditPlan,
+    plan_edit,
     prepared_record_paths,
 )
-from emma.pipeline.native_map_commands import (
-    NativeMapCommandContext,
-    NativeMapInputs,
-    NativeMapLayout,
+from emma.pipeline.map_stages import (
+    MapCommandContext,
+    MapInputs,
+    MapLayout,
     initial_map_commands,
     remaining_map_commands,
 )
-from emma.runtime.integrity import fingerprint
-from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME, scientific_pythonpath
-from emma.runtime.seeded_python import seeded_argv
+from emma.runtime.integrity import fingerprint, write_exclusive
+from emma.runtime.gpu import SCIENTIFIC_RUNTIME, worker_environment
+from emma.runtime.seeded_python import run_worker
 from emma.runtime.integrity import sha256_file as _sha256
 
 GA_ROOT = SCIENTIFIC_RUNTIME / "third_party" / "GaussianAvatar-Editor"
@@ -40,37 +37,37 @@ PYTHON = EMMS_FINAL_PREFIX / "bin" / "python"
 ENVIRONMENT_RUNTIME = PYTHON.resolve().parents[1]
 
 
-class NativeMapError(RuntimeError):
+class MapError(RuntimeError):
     """Raised when the Python-native map orchestration fails closed."""
 
 
 def _load_preprocess_manifest(path: Path) -> dict[str, Any]:
     if not path.is_file() or path.is_symlink():
-        raise NativeMapError(f"prepared preprocess manifest is missing: {path}")
+        raise MapError(f"prepared preprocess manifest is missing: {path}")
     document = json.loads(path.read_text(encoding="utf-8"))
     claimed = document.pop("manifest_payload_sha256", None)
     if claimed != fingerprint(document):
-        raise NativeMapError("prepared preprocess manifest fingerprint mismatch")
+        raise MapError("prepared preprocess manifest fingerprint mismatch")
     document["manifest_payload_sha256"] = claimed
     if document.get("status") != "completed":
-        raise NativeMapError("prepared preprocess handoff is incomplete")
+        raise MapError("prepared preprocess handoff is incomplete")
     return document
 
 
-def verify_native_map_manifest(
+def verify_map_manifest(
     path: Path, *, run_id: str, recipe_id: str = "emms_gpt_full_v11"
 ) -> dict[str, Any]:
     """Authenticate a completed map manifest and its declared outputs."""
 
     if not path.is_file() or path.is_symlink():
-        raise NativeMapError(f"native map manifest is missing or unsafe: {path}")
+        raise MapError(f"native map manifest is missing or unsafe: {path}")
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
-        raise NativeMapError(f"invalid native map manifest: {path}") from error
+        raise MapError(f"invalid native map manifest: {path}") from error
     claimed = document.pop("manifest_payload_sha256", None)
     if claimed != fingerprint(document):
-        raise NativeMapError(f"native map manifest fingerprint mismatch: {path}")
+        raise MapError(f"native map manifest fingerprint mismatch: {path}")
     expected_recipe = document.get("recipe_id", "emms_gpt_full_v11")
     if (
         document.get("kind") != "emms.native-headonly-map"
@@ -80,25 +77,25 @@ def verify_native_map_manifest(
         or document.get("legacy_paths_opened") != 0
         or document.get("network_fallback") is not False
     ):
-        raise NativeMapError(f"native map manifest contract mismatch: {path}")
+        raise MapError(f"native map manifest contract mismatch: {path}")
     outputs = document.get("outputs")
     if not isinstance(outputs, list) or not outputs:
-        raise NativeMapError("native map manifest has no outputs")
+        raise MapError("native map manifest has no outputs")
     for record in outputs:
         try:
             declared = Path(str(record["path"]))
             if declared.is_symlink():
-                raise NativeMapError(f"symlinked native map output: {declared}")
+                raise MapError(f"symlinked native map output: {declared}")
             output = declared.resolve(strict=True)
             output.relative_to(EMMS_DATA_ROOT)
         except (KeyError, OSError, ValueError) as error:
-            raise NativeMapError(f"unsafe native map output record: {record}") from error
+            raise MapError(f"unsafe native map output record: {record}") from error
         if (
             not output.is_file()
             or output.stat().st_size != record.get("size_bytes")
             or _sha256(output) != record.get("sha256")
         ):
-            raise NativeMapError(f"native map output identity mismatch: {output}")
+            raise MapError(f"native map output identity mismatch: {output}")
     document["manifest_payload_sha256"] = claimed
     return document
 
@@ -108,7 +105,7 @@ def _parser_snapshot(parser_root: Path) -> Path:
     snapshot = parser_root / "snapshots" / revision
     for filename in ("config.json", "preprocessor_config.json", "model.safetensors"):
         if not (snapshot / filename).is_file():
-            raise NativeMapError(f"parser snapshot is incomplete: {snapshot / filename}")
+            raise MapError(f"parser snapshot is incomplete: {snapshot / filename}")
     return snapshot
 
 
@@ -123,11 +120,11 @@ def _environment(*, run_id: str, gpu: int) -> dict[str, str]:
         cache / "transformers",
     ):
         directory.mkdir(parents=True, exist_ok=True)
-    pythonpath = scientific_pythonpath()
     return {
         # The stable prefix intentionally contains only the Python launcher.
         # Build tools such as the pinned Ninja executable live beside the
         # resolved interpreter in the immutable versioned environment.
+        **worker_environment(gpu, PAPER_SETTINGS.random_seed),
         "PATH": f"{ENVIRONMENT_RUNTIME / 'bin'}:/usr/bin:/bin",
         "HOME": str(cache / "home"),
         "TMPDIR": str(cache / "tmp"),
@@ -135,103 +132,6 @@ def _environment(*, run_id: str, gpu: int) -> dict[str, str]:
         "TORCH_HOME": str(cache / "torch"),
         "HF_HOME": str(cache / "transformers"),
         "TRANSFORMERS_CACHE": str(cache / "transformers"),
-        "EMMA_DATA_ROOT": str(EMMS_DATA_ROOT),
-        "EMMA_RESOURCE_ROOT": str(EMMA_RESOURCE_ROOT),
-        "PYTHONPATH": pythonpath,
-        "PYTHONNOUSERSITE": "1",
-        "PYTHONHASHSEED": str(PAPER_SETTINGS.random_seed),
-        "PYTHONDONTWRITEBYTECODE": "1",
-        "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD": "1",
-        "CUDA_VISIBLE_DEVICES": str(gpu),
-        "HF_HUB_OFFLINE": "1",
-        "TRANSFORMERS_OFFLINE": "1",
-        "TOKENIZERS_PARALLELISM": "false",
-        "LC_ALL": "C.UTF-8",
-        "LANG": "C.UTF-8",
-    }
-
-
-def _run(
-    stage_id: str,
-    argv: Sequence[str],
-    *,
-    environment: Mapping[str, str],
-    log_root: Path,
-) -> dict[str, Any]:
-    log = log_root / f"{stage_id}.log"
-    command = [str(value) for value in argv]
-    effective = [*NETWORK_PREFIX, *seeded_argv(command, PAPER_SETTINGS.random_seed)]
-    print(f"[EMMA-MAP] stage={stage_id} status=running log={log}", flush=True)
-    with log.open("xb") as stream:
-        completed = subprocess.run(
-            effective,
-            cwd=str(GA_ROOT),
-            env=dict(environment),
-            stdin=subprocess.DEVNULL,
-            stdout=stream,
-            stderr=subprocess.STDOUT,
-            shell=False,
-            close_fds=True,
-            check=False,
-            timeout=3600,
-        )
-        stream.flush()
-        os.fsync(stream.fileno())
-    record = {
-        "stage_id": stage_id,
-        "argv": command,
-        "network_argv": effective,
-        "returncode": completed.returncode,
-        "log": str(log),
-        "log_sha256": _sha256(log),
-    }
-    if completed.returncode:
-        print(f"[EMMA-MAP] stage={stage_id} status=failed", flush=True)
-        raise NativeMapError(f"map stage failed: {stage_id}; see {log}")
-    print(f"[EMMA-MAP] stage={stage_id} status=ok", flush=True)
-    return record
-
-
-def _checkpoint_count(
-    checkpoint: Path,
-    *,
-    environment: Mapping[str, str],
-    log_root: Path,
-) -> tuple[int, dict[str, Any]]:
-    code = (
-        "import torch,sys;"
-        "p=torch.load(sys.argv[1],map_location='cpu');"
-        "c=p[0] if isinstance(p,(tuple,list)) and len(p)==2 else p;"
-        "x=c[1];print(int(x.shape[0]))"
-    )
-    log = log_root / "checkpoint-count.log"
-    command = [str(PYTHON), "-c", code, str(checkpoint)]
-    completed = subprocess.run(
-        [*NETWORK_PREFIX, *command],
-        cwd=str(GA_ROOT),
-        env=dict(environment),
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        shell=False,
-        close_fds=True,
-        check=False,
-        timeout=120,
-    )
-    log.write_bytes(completed.stderr)
-    if completed.returncode:
-        raise NativeMapError(f"checkpoint count failed; see {log}")
-    try:
-        count = int(completed.stdout.decode("utf-8").strip())
-    except ValueError as error:
-        raise NativeMapError("checkpoint count output is invalid") from error
-    return count, {
-        "stage_id": "checkpoint-count",
-        "argv": command,
-        "returncode": completed.returncode,
-        "log": str(log),
-        "log_sha256": _sha256(log),
-        "gaussian_count": count,
     }
 
 
@@ -241,33 +141,19 @@ def _write_manifest(path: Path, payload: dict[str, Any]) -> None:
     encoded = (
         json.dumps(document, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
     ).encode("utf-8")
-    descriptor = os.open(
-        path,
-        os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0),
-        0o444,
-    )
-    try:
-        view = memoryview(encoded)
-        while view:
-            written = os.write(descriptor, view)
-            if written <= 0:
-                raise NativeMapError("short write while publishing map manifest")
-            view = view[written:]
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
+    write_exclusive(path, encoded)
 
 
 def _build_command_context(
-    plan: CandidateCasePlan,
+    plan: EditPlan,
     *,
     records: Mapping[str, Path],
     cache_run_id: str,
-) -> NativeMapCommandContext:
+) -> MapCommandContext:
     case = plan.case
     prefix = f"{case.identity}/{case.style}/{case.variant}"
     parser_root = records["models/parser/jonathandinu_face_parsing"]
-    inputs = NativeMapInputs(
+    inputs = MapInputs(
         checkpoint=records[f"sources/{case.identity}/chkpnt600000.pth"],
         source_scene=records[f"sources/{case.identity}/scene"],
         camera=records[f"cameras/training/{case.identity}.json"],
@@ -288,7 +174,7 @@ def _build_command_context(
         EMMS_CACHE_ROOT / cache_run_id / "source-assets" / case.identity
     )
     source_asset_root.mkdir(parents=True, exist_ok=False)
-    layout = NativeMapLayout(
+    layout = MapLayout(
         material_dir=source_asset_root / "material-labels",
         distribution_dir=source_asset_root / "distribution-prior",
         source_hair_dir=source_asset_root / "source-hair",
@@ -298,7 +184,7 @@ def _build_command_context(
         route=plan.map_root / "route",
         target_hair=plan.map_root / "target-hair-overlap",
     )
-    return NativeMapCommandContext(
+    return MapCommandContext(
         style=case.style,
         python=PYTHON,
         inputs=inputs,
@@ -307,23 +193,24 @@ def _build_command_context(
 
 
 def _run_command_graph(
-    context: NativeMapCommandContext,
+    context: MapCommandContext,
     *,
     environment: Mapping[str, str],
     log_root: Path,
 ) -> tuple[int, list[dict[str, Any]]]:
-    records = [
-        _run(name, argv, environment=environment, log_root=log_root)
-        for name, argv in initial_map_commands(context)
-    ]
-    gaussian_count, count_record = _checkpoint_count(
-        context.inputs.checkpoint,
-        environment=environment,
-        log_root=log_root,
-    )
-    records.append(count_record)
+    def run(name, argv):
+        return run_worker(
+            "MAP", name, argv, python=PYTHON, cwd=GA_ROOT,
+            environment=environment, log_root=log_root, timeout=3600,
+        )
+
+    records = [run(name, argv) for name, argv in initial_map_commands(context)]
+    # This is the same checkpoint whose cardinality the optimizer checks.
+    from emma.algorithms.editability.routes.materialize import checkpoint_count
+
+    gaussian_count = checkpoint_count(context.inputs.checkpoint)
     records.extend(
-        _run(name, argv, environment=environment, log_root=log_root)
+        run(name, argv)
         for name, argv in remaining_map_commands(
             context, gaussian_count=gaussian_count
         )
@@ -331,7 +218,7 @@ def _run_command_graph(
     return gaussian_count, records
 
 
-def _output_records(context: NativeMapCommandContext) -> list[dict[str, Any]]:
+def _output_records(context: MapCommandContext) -> list[dict[str, Any]]:
     layout = context.layout
     required = (
         layout.route / "gaussian_tgt_geo.npy",
@@ -340,14 +227,12 @@ def _output_records(context: NativeMapCommandContext) -> list[dict[str, Any]]:
         layout.route / "gaussian_surf_cover.npy",
         layout.route / "gaussian_hair.npy",
         layout.route / "gaussian_hair2skin.npy",
-        layout.distribution_dir / "source_distribution_weight.npy",
-        layout.distribution_dir / "source_opacity.npy",
-        layout.distribution_dir / "source_xyz_face_residual.npy",
+        *(layout.distribution_dir / name for name in SOURCE_PRIORS.values()),
     )
     records: list[dict[str, Any]] = []
     for path in required:
         if not path.is_file() or path.is_symlink():
-            raise NativeMapError(f"required map output is missing: {path}")
+            raise MapError(f"required map output is missing: {path}")
         records.append(
             {
                 "path": str(path),
@@ -359,12 +244,12 @@ def _output_records(context: NativeMapCommandContext) -> list[dict[str, Any]]:
 
 
 def _manifest_payload(
-    plan: CandidateCasePlan,
+    plan: EditPlan,
     *,
     run_id: str,
     gpu: int,
     gaussian_count: int,
-    command_context: NativeMapCommandContext,
+    command_context: MapCommandContext,
     stage_records: list[dict[str, Any]],
     output_records: list[dict[str, Any]],
 ) -> dict[str, Any]:
@@ -413,25 +298,25 @@ def _manifest_payload(
     return payload
 
 
-def run_native_map(
+def build_editability_maps(
     *, case_key: str, run_id: str, gpu: int = 0, recipe_id: str = "emms_gpt_full_v11"
 ) -> Path:
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
-        raise NativeMapError("gpu must be a non-negative integer")
+        raise MapError("gpu must be a non-negative integer")
     try:
-        plan = plan_candidate_case(
+        plan = plan_edit(
             case_key=case_key, run_id=run_id, recipe_id=recipe_id
         )
-    except CandidateCaseError as error:
-        raise NativeMapError(str(error)) from error
+    except InputError as error:
+        raise MapError(str(error)) from error
     _load_preprocess_manifest(plan.preprocess_manifest)
     try:
         records = prepared_record_paths(plan)
-    except CandidateCaseError as error:
-        raise NativeMapError(str(error)) from error
+    except InputError as error:
+        raise MapError(str(error)) from error
     cache_run_id = execution_cache_run_id(run_id, recipe_id)
     if os.path.lexists(plan.map_root):
-        raise NativeMapError(f"map root already exists: {plan.map_root}")
+        raise MapError(f"map root already exists: {plan.map_root}")
 
     plan.map_root.mkdir(parents=True)
     log_root = plan.map_root / "_logs"
@@ -456,8 +341,8 @@ def run_native_map(
         output_records=output_records,
     )
     _write_manifest(manifest, payload)
-    verify_native_map_manifest(manifest, run_id=run_id, recipe_id=recipe_id)
+    verify_map_manifest(manifest, run_id=run_id, recipe_id=recipe_id)
     print(f"[EMMA-MAP] status=completed manifest={manifest}", flush=True)
     return manifest
 
-__all__ = ["NativeMapError", "run_native_map", "verify_native_map_manifest"]
+__all__ = ["MapError", "build_editability_maps", "verify_map_manifest"]

@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
-from emma.pipeline.candidate_case import plan_candidate_case
+from emma.pipeline.inputs import plan_edit
 
 
 def read_camera(front_camera):
@@ -36,7 +36,7 @@ def read_camera(front_camera):
 def front_view(data):
     import torch
 
-    from emma.rendering.minicam import MiniCam
+    from emma.rendering.camera_geometry import MiniCam
 
     return MiniCam(width=data["width"], height=data["height"], fovy=data["fovy"], fovx=data["fovx"],
                    znear=data.get("znear", 0.01), zfar=data.get("zfar", 100.0),
@@ -47,7 +47,7 @@ def front_view(data):
 def render_frame(avatar, camera, timestep):
     import torch
 
-    from emma.rendering.gaussian_rgb_render import render
+    from emma.rendering.model import render
 
     pipe = SimpleNamespace(debug=False, compute_cov3D_python=False, convert_SHs_python=False)
     avatar.select_mesh_by_timestep(timestep)
@@ -64,7 +64,7 @@ def export(case_key: str, run_id: str, output: Path, animation: Path | None = No
         validate_animation,
     )
     from emma.optimization.context import load_optimization_context, verify_final_checkpoint
-    from emma.pipeline.candidate_case import case_input_paths
+    from emma.pipeline.inputs import case_input_paths
     from emma.rendering.model import load_gaussian_model, zero_dynamic_offsets
 
     optimization = load_optimization_context(case_key=case_key, run_id=run_id)
@@ -137,7 +137,7 @@ def run_renderer(module, arguments, *, gpu, run_id, output_root):
 
 
 def export_run(case_key: str, run_id: str, output: Path, *, gpu: int, animation: Path | None) -> int:
-    plan = plan_candidate_case(case_key=case_key, run_id=run_id)
+    plan = plan_edit(case_key=case_key, run_id=run_id)
     command = ["--case", case_key, "--run-id", run_id, "--output", str(output.absolute())]
     if animation is not None:
         command.extend(["--animation", str(animation.resolve())])

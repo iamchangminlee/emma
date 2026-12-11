@@ -1,4 +1,4 @@
-"""Qualified mesh-render stage functions."""
+"""mesh-render stage functions."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from local_renderer import Renderer as CanonicalMVCTextureRenderer
 from scene import FlameGaussianModel, Scene
 from torchvision.utils import save_image
 
-from emma.algorithms.editability.cameras import build_ga_scene_multiview_items
+from emma.algorithms.morphing.optimizer.views.scene_multiview import build_ga_scene_multiview_items
 from emma.algorithms.morphing.objectives.multiview.mesh import (
     canonical_mvc_load_textured_obj, canonical_mvc_render_textured_mesh,
 )

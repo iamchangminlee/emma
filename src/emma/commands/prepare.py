@@ -9,9 +9,9 @@ import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from emma.inputs.detached import describe_detached_artifact
+from emma.inputs.files import describe_detached_artifact
 from emma.paths import EMMS_DATA_ROOT
-from emma.pipeline.candidate_case import (
+from emma.pipeline.inputs import (
     _RUN_ID,
     RUN_INPUT_BINDINGS,
     case_input_paths,

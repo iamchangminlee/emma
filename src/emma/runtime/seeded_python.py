@@ -11,8 +11,12 @@ import os
 from pathlib import Path
 import random
 import runpy
+import subprocess
 import sys
-from typing import Sequence
+from typing import Any, Mapping, Sequence
+
+from emma.paths import NETWORK_PREFIX
+from emma.runtime.integrity import sha256_file
 
 
 class SeededPythonError(RuntimeError):
@@ -22,6 +26,79 @@ class SeededPythonError(RuntimeError):
 def seeded_argv(command: Sequence[str], seed: int) -> list[str]:
     """Run a Python script or module in the same process that initializes its RNGs."""
     return [command[0], "-m", "emma.runtime.seeded_python", "--seed", str(seed), "--", *command[1:]]
+
+
+class WorkerError(RuntimeError):
+    """Raised when a pipeline worker fails."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        stage_id: str | None = None,
+        log: Path | None = None,
+        returncode: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.stage_id = stage_id
+        self.log = log
+        self.returncode = returncode
+
+
+def run_worker(
+    group: str,
+    stage_id: str,
+    argv: Sequence[str | Path],
+    *,
+    python: Path,
+    cwd: Path,
+    environment: Mapping[str, str],
+    log_root: Path,
+    timeout: int,
+) -> dict[str, Any]:
+    """Run one offline GPU stage and keep its log for safe retries."""
+    command = [str(value) for value in argv]
+    if not command or Path(command[0]) != python:
+        raise WorkerError(f"{stage_id} must use {python}")
+    if any("/EMS4D/" in value or value.endswith("/EMS4D") for value in command):
+        raise WorkerError(f"{stage_id} refers to the private research workspace")
+    seed = int(environment["PYTHONHASHSEED"])
+    if seed < 0 or seed != int(environment.get("EMMS_RANDOM_SEED", seed)):
+        raise WorkerError(f"invalid or inconsistent random seed for {stage_id}")
+    seeded = seeded_argv(command, seed)
+    effective = [*NETWORK_PREFIX, *seeded]
+    log_root.mkdir(parents=True, exist_ok=True)
+    log = log_root / f"{stage_id}.log"
+    for attempt in range(1, 1000):
+        if not os.path.lexists(log):
+            break
+        log = log_root / f"{stage_id}.retry-{attempt:03d}.log"
+    prefix = f"[EMMA-{group}] stage={stage_id}"
+    print(f"{prefix} status=running log={log}", flush=True)
+    with log.open("xb") as stream:
+        completed = subprocess.run(
+            effective, cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
+            stdout=stream, stderr=subprocess.STDOUT, timeout=timeout,
+        )
+        stream.flush()
+        os.fsync(stream.fileno())
+    if completed.returncode:
+        raise WorkerError(
+            f"{stage_id} failed (exit {completed.returncode}). See {log}",
+            stage_id=stage_id, log=log, returncode=completed.returncode,
+        )
+    print(f"{prefix} status=ok", flush=True)
+    return {
+        "stage_id": stage_id,
+        "argv": command,
+        "random_seed": seed,
+        "seeded_argv": seeded,
+        "network_argv": effective,
+        "cwd": str(cwd),
+        "returncode": completed.returncode,
+        "log": str(log),
+        "log_sha256": sha256_file(log),
+    }
 
 
 def initialize_seed(seed: int) -> None:
@@ -77,6 +154,3 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-
-__all__ = ["SeededPythonError", "execute_target", "initialize_seed", "main", "seeded_argv"]

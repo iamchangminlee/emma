@@ -69,3 +69,20 @@ def fingerprint(value: Any) -> str:
     """Return the SHA-256 of the canonical JSON representation."""
 
     return sha256_json(value)
+
+
+def write_exclusive(path: Path, payload: bytes) -> None:
+    """Publish a complete read-only file without overwriting concurrent runs."""
+    from tempfile import NamedTemporaryFile
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            stream.write(payload)
+            stream.flush()
+            os.fchmod(stream.fileno(), 0o444)
+            os.fsync(stream.fileno())
+            os.link(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)

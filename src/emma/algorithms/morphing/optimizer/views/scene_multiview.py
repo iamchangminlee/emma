@@ -1,9 +1,8 @@
-"""Qualified GA-scene multiview assembly for RouteCore."""
+"""Choose calibrated views and their matching front and side poses."""
 
 from __future__ import annotations
 
 import os
-import time
 
 from emma.algorithms.morphing.objectives.multiview.masks import parse_index_set
 from emma.algorithms.morphing.optimizer.rig.pose import load_ga_scene_motion_pose
@@ -18,10 +17,7 @@ from emma.algorithms.morphing.optimizer.views.cameras import (
 from emma.algorithms.morphing.optimizer.views.targets import load_rgb_tensor_resized
 
 
-
-
 def build_ga_scene_multiview_items(scene, args):
-    timing_start = time.perf_counter()
     extra_front_camera_json = str(
         getattr(args, "ga_mv_extra_front_camera_json", "") or ""
     )
@@ -50,7 +46,6 @@ def build_ga_scene_multiview_items(scene, args):
 
     if not candidates and camera_ids:
         raise RuntimeError("No GA scene cameras matched --ga_mv_camera_ids")
-    timing_candidates = time.perf_counter()
 
     requested_timestep = int(getattr(args, "ga_mv_timestep", 0))
     if requested_timestep < 0:
@@ -87,10 +82,8 @@ def build_ga_scene_multiview_items(scene, args):
         getattr(args, "ga_mv_side_motion_npz", ""),
         getattr(args, "ga_mv_side_motion_fields", ""),
     )
-    timing_poses = time.perf_counter()
     external_gt_root = str(getattr(args, "gt_root_dir", "") or "")
     external_count = 0
-    target_debug = []
     mv_items = []
     if extra_front_camera_json:
         if not os.path.exists(extra_front_camera_json):
@@ -110,21 +103,17 @@ def build_ga_scene_multiview_items(scene, args):
         mv_items.append(
             (f"extra_front_{front_name}.png", front_cam, gt, front_pose, None)
         )
-    timing_extra_front = time.perf_counter()
     for order_i, cam_id in enumerate(camera_ids):
         _, split_name, cam = sorted(by_id[cam_id], key=lambda x: x[0])[0]
         is_front = cam_id in front_ids
         external_gt_path = find_ga_scene_external_gt_path(external_gt_root, cam_id)
         if is_front and front_gt_path:
             gt_path = front_gt_path
-            target_source = "front_gt"
         elif external_gt_path:
             gt_path = external_gt_path
-            target_source = "gt_root"
             external_count += 1
         else:
             gt_path = getattr(cam, "image_path", "")
-            target_source = "scene"
         if is_front and front_gt_path and not os.path.exists(front_gt_path):
             raise FileNotFoundError(f"--ga_mv_front_gt_path not found: {front_gt_path}")
         if not gt_path or not os.path.exists(gt_path):
@@ -132,10 +121,6 @@ def build_ga_scene_multiview_items(scene, args):
         gt = load_rgb_tensor_resized(gt_path, cam.image_width, cam.image_height)
         name = f"ga_cam_{cam_id:02d}_t{selected_timestep:05d}_{split_name}_{cam.image_name}.png"
         mv_items.append((name, cam, gt, side_pose, None))
-        if len(target_debug) < 8:
-            target_debug.append((cam_id, target_source, os.path.basename(gt_path)))
-    timing_side_views = time.perf_counter()
-
     print(
         "[INFO] GA scene MV cameras: "
         f"timestep={selected_timestep}, camera_ids={camera_ids}, "
@@ -143,16 +128,6 @@ def build_ga_scene_multiview_items(scene, args):
         f"front_pose={bool(front_pose)}, side_pose={bool(side_pose)}, "
         f"front_gt={front_gt_path or 'scene image'}, "
         f"external_gt={external_count}/{len(camera_ids)} root={external_gt_root or 'none'}"
-    )
-    for cam_id, target_source, target_base in target_debug:
-        print(f"[INFO]   ga_cam_{cam_id:02d} target={target_source}:{target_base}")
-    print(
-        "[TIMING] GA MV build: "
-        f"candidates={timing_candidates - timing_start:.3f}s "
-        f"pose_setup={timing_poses - timing_candidates:.3f}s "
-        f"extra_front={timing_extra_front - timing_poses:.3f}s "
-        f"side_views={timing_side_views - timing_extra_front:.3f}s",
-        flush=True,
     )
     return mv_items, selected_timestep
 

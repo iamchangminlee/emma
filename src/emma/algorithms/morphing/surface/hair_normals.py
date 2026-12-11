@@ -1,13 +1,12 @@
 """Snap selected hair-to-skin Gaussian families onto the local surface plane.
 
-This is a direct port of the approved Full V11 ``normal-snap`` operation.  The
+This is a direct port of the paper ``normal-snap`` operation.  The
 checkpoint layout, tensor operation order and JSON summary schema are kept
 stable deliberately: this module changes code ownership, not the algorithm.
 """
 
 from __future__ import annotations
 
-import argparse
 import json
 from pathlib import Path
 from typing import Any
@@ -46,7 +45,7 @@ def snap_hair_family_normal(
     normal_value: float = 0.0,
     max_abs_normal_distance: float = -1.0,
 ) -> dict[str, Any]:
-    """Apply the frozen Full V11 normal snap and write its checkpoint receipt."""
+    """Apply the frozen paper normal snap and write its checkpoint receipt."""
 
     checkpoint = checkpoint.resolve()
     family_mask_path = family_mask_path.resolve()
@@ -133,46 +132,3 @@ def snap_hair_family_normal(
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     summary_path.write_text(json.dumps(summary, indent=2) + "\n")
     return summary
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkpoint", type=Path, required=True)
-    parser.add_argument("--family-mask", type=Path, required=True)
-    parser.add_argument("--output-checkpoint", type=Path, required=True)
-    parser.add_argument("--summary", type=Path, required=True)
-    parser.add_argument("--normal-axis", type=int, default=1)
-    parser.add_argument("--normal-value", type=float, default=0.0)
-    parser.add_argument(
-        "--max-abs-normal-distance",
-        type=float,
-        default=-1.0,
-        help=(
-            "Snap only family members within this face-scale-normalized local "
-            "normal distance. Negative preserves the legacy all-family policy."
-        ),
-    )
-    arguments = parser.parse_args(argv)
-    summary = snap_hair_family_normal(
-        checkpoint=arguments.checkpoint,
-        family_mask_path=arguments.family_mask,
-        output_checkpoint=arguments.output_checkpoint,
-        summary_path=arguments.summary,
-        normal_axis=arguments.normal_axis,
-        normal_value=arguments.normal_value,
-        max_abs_normal_distance=arguments.max_abs_normal_distance,
-    )
-    print(json.dumps(summary, indent=2), flush=True)
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-
-
-__all__ = [
-    "HairNormalSnapError",
-    "SCHEMA_VERSION",
-    "main",
-    "snap_hair_family_normal",
-]

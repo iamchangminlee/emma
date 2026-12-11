@@ -23,7 +23,7 @@ from emma.runtime.dependency_lock import (
     resolve_scientific_dependencies,
     verify_scientific_dependencies,
 )
-from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import fingerprint, write_exclusive
 from emma.runtime.integrity import sha256_file as _sha256
 
 SCIENTIFIC_DEPENDENCIES = resolve_scientific_dependencies()
@@ -32,7 +32,7 @@ SMOKE_ROOT = EMMS_DATA_ROOT / "runtime" / "smoke-receipts" / "unified-v5"
 SMOKE_LOG_ROOT = EMMS_DATA_ROOT / "staging" / "environment-v5" / "smoke-logs"
 
 
-class ScientificSmokeError(RuntimeError):
+class GPUCheckError(RuntimeError):
     """Raised when the unified scientific runtime cannot execute safely."""
 
 
@@ -40,7 +40,7 @@ def scientific_pythonpath() -> str:
     try:
         dependencies = verify_scientific_dependencies(SCIENTIFIC_DEPENDENCIES)
     except DependencyLockError as error:
-        raise ScientificSmokeError("scientific dependency verification failed") from error
+        raise GPUCheckError("scientific dependency verification failed") from error
     roots = (
         EMMS_SOURCE_ROOT / "src",
         dependencies.scientific_runtime,
@@ -49,8 +49,27 @@ def scientific_pythonpath() -> str:
     )
     for root in roots:
         if not root.is_dir() or root.is_symlink():
-            raise ScientificSmokeError(f"missing or unsafe scientific source root: {root}")
+            raise GPUCheckError(f"missing or unsafe scientific source root: {root}")
     return os.pathsep.join(str(root) for root in roots)
+
+
+def worker_environment(gpu: int, seed: int) -> dict[str, str]:
+    """Common offline environment for all three paper stages."""
+    return {
+        "EMMA_DATA_ROOT": str(EMMS_DATA_ROOT),
+        "EMMA_RESOURCE_ROOT": str(EMMA_RESOURCE_ROOT),
+        "PYTHONPATH": scientific_pythonpath(),
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONHASHSEED": str(seed),
+        "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD": "1",
+        "CUDA_VISIBLE_DEVICES": str(gpu),
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "TOKENIZERS_PARALLELISM": "false",
+        "LC_ALL": "C.UTF-8",
+        "LANG": "C.UTF-8",
+    }
 
 
 def _write_receipt(path: Path, payload: dict[str, object]) -> None:
@@ -59,34 +78,20 @@ def _write_receipt(path: Path, payload: dict[str, object]) -> None:
     encoded = (
         json.dumps(document, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
     ).encode("utf-8")
-    descriptor = os.open(
-        path,
-        os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0),
-        0o444,
-    )
-    try:
-        view = memoryview(encoded)
-        while view:
-            written = os.write(descriptor, view)
-            if written <= 0:
-                raise ScientificSmokeError("short write while publishing smoke receipt")
-            view = view[written:]
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
+    write_exclusive(path, encoded)
 
 
-def run_scientific_smoke(
+def check_gpu(
     *, gpu: int = 0, prefix: Path = EMMS_FINAL_PREFIX
 ) -> Path:
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
-        raise ScientificSmokeError("gpu must be a non-negative integer")
+        raise GPUCheckError("gpu must be a non-negative integer")
     allowed = {EMMS_FINAL_PREFIX, EMMS_UNIFIED_V5_CANDIDATE_PREFIX}
     if prefix not in allowed:
-        raise ScientificSmokeError(f"unsupported EMMS environment prefix: {prefix}")
+        raise GPUCheckError(f"unsupported EMMS environment prefix: {prefix}")
     python = prefix / "bin" / "python"
     if not python.is_file() or prefix.is_symlink():
-        raise ScientificSmokeError(f"EMMS environment is missing: {prefix}")
+        raise GPUCheckError(f"EMMS environment is missing: {prefix}")
     environment_runtime = python.resolve().parents[1]
 
     attempt_id = (
@@ -111,7 +116,7 @@ def run_scientific_smoke(
     command = (
         str(python),
         "-m",
-        "emma.runtime.scientific_smoke",
+        "emma.runtime.gpu",
     )
     environment = {
         "PATH": f"{environment_runtime / 'bin'}:/usr/bin:/bin",
@@ -148,18 +153,18 @@ def run_scientific_smoke(
     stdout.write_bytes(completed.stdout)
     stderr.write_bytes(completed.stderr)
     if completed.returncode:
-        raise ScientificSmokeError(
+        raise GPUCheckError(
             f"scientific smoke failed with {completed.returncode}; see {stderr}"
         )
     lines = [line for line in completed.stdout.decode("utf-8").splitlines() if line]
     if not lines:
-        raise ScientificSmokeError("scientific smoke produced no JSON result")
+        raise GPUCheckError("scientific smoke produced no JSON result")
     try:
         result = json.loads(lines[-1])
     except json.JSONDecodeError as error:
-        raise ScientificSmokeError("scientific smoke result is not JSON") from error
+        raise GPUCheckError("scientific smoke result is not JSON") from error
     if result.get("imports") != "ok" or result.get("cuda_available") is not True:
-        raise ScientificSmokeError(f"scientific smoke result failed: {result}")
+        raise GPUCheckError(f"scientific smoke result failed: {result}")
 
     receipt = SMOKE_ROOT / f"{attempt_id}.json"
     _write_receipt(

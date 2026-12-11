@@ -1,4 +1,4 @@
-"""Qualified RouteCore Gaussian RGB/depth renderer."""
+"""Optimizer Gaussian RGB/depth renderer."""
 
 from __future__ import annotations
 

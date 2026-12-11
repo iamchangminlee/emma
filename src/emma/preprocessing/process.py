@@ -5,46 +5,26 @@ from __future__ import annotations
 import hashlib
 import os
 from pathlib import Path
-import subprocess
 from tempfile import gettempdir
 from typing import Any, Mapping, Sequence
 
-from emma.optimization.paper_recipe import PAPER_SETTINGS
+from emma.optimization.settings import PAPER_SETTINGS
 from emma.paths import (
     EMMA_RESOURCE_ROOT,
     EMMS_CACHE_ROOT,
     EMMS_DATA_ROOT,
     EMMS_FINAL_PREFIX,
     EMMS_SOURCE_ROOT,
-    NETWORK_PREFIX,
 )
 from emma.runtime.preprocess_assets import PreprocessAssets
-from emma.runtime.captured_environment import CapturedEnvironment
-from emma.runtime.seeded_python import seeded_argv
-from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME, scientific_pythonpath
-from emma.runtime.integrity import sha256_file as _sha256
+from emma.runtime.environments import Environment
+from emma.runtime.seeded_python import WorkerError, run_worker
+from emma.runtime.gpu import SCIENTIFIC_RUNTIME, scientific_pythonpath, worker_environment
 
 
 PYTHON = EMMS_FINAL_PREFIX / "bin" / "python"
 ENVIRONMENT_RUNTIME = PYTHON.resolve().parents[1]
 GA_ROOT = SCIENTIFIC_RUNTIME / "third_party" / "GaussianAvatar-Editor"
-
-
-class PreprocessProcessError(RuntimeError):
-    """Raised when an offline preprocessing subprocess fails."""
-
-    def __init__(
-        self,
-        message: str,
-        *,
-        stage_id: str | None = None,
-        log: Path | None = None,
-        returncode: int | None = None,
-    ) -> None:
-        super().__init__(message)
-        self.stage_id = stage_id
-        self.log = log
-        self.returncode = returncode
 
 
 def _worker_tmp() -> Path:
@@ -54,7 +34,7 @@ def _worker_tmp() -> Path:
     if len(os.fsencode(tmp)) + len(suffix) >= 108:
         tmp = Path(gettempdir())
         if len(os.fsencode(tmp)) + len(suffix) >= 108:
-            raise PreprocessProcessError("Set TMPDIR or EMMA_DATA_ROOT to a shorter path for Linux multiprocessing sockets.")
+            raise WorkerError("Set TMPDIR or EMMA_DATA_ROOT to a shorter path for Linux multiprocessing sockets.")
     return tmp
 
 
@@ -73,9 +53,10 @@ def build_environment(
     extension_cache.mkdir(parents=True, exist_ok=True)
     for directory in directories.values():
         directory.mkdir(parents=True, exist_ok=True)
+    base = worker_environment(gpu, PAPER_SETTINGS.random_seed)
     pythonpath = os.pathsep.join(
         (
-            scientific_pythonpath(),
+            base["PYTHONPATH"],
             str(assets.vhap_runtime),
             str(assets.geffnet_root),
             str(assets.star_root),
@@ -83,23 +64,12 @@ def build_environment(
         )
     )
     environment = {
+        **base,
         "PATH": (
             f"{ENVIRONMENT_RUNTIME / 'bin'}:/usr/local/cuda-11.8/bin:/usr/bin:/bin"
         ),
-        "EMMA_DATA_ROOT": str(EMMS_DATA_ROOT),
-        "EMMA_RESOURCE_ROOT": str(EMMA_RESOURCE_ROOT),
         "PYTHONPATH": pythonpath,
-        "PYTHONNOUSERSITE": "1",
-        "PYTHONDONTWRITEBYTECODE": "1",
-        "PYTHONHASHSEED": str(PAPER_SETTINGS.random_seed),
-        "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD": "1",
-        "CUDA_VISIBLE_DEVICES": str(gpu),
-        "HF_HUB_OFFLINE": "1",
-        "TRANSFORMERS_OFFLINE": "1",
         "DIFFUSERS_OFFLINE": "1",
-        "TOKENIZERS_PARALLELISM": "false",
-        "LC_ALL": "C.UTF-8",
-        "LANG": "C.UTF-8",
         "LD_LIBRARY_PATH": str(ENVIRONMENT_RUNTIME / "lib"),
         "CUDA_HOME": "/usr/local/cuda-11.8",
         "U2NET_HOME": str(assets.u2net_model.parent),
@@ -116,7 +86,7 @@ def build_environment(
 
 
 def build_flux2_environment(
-    base: Mapping[str, str], *, runtime: CapturedEnvironment
+    base: Mapping[str, str], *, runtime: Environment
 ) -> dict[str, str]:
     """Select the EMMS-owned Flux profile without leaking host environments."""
 
@@ -143,7 +113,7 @@ def build_flux2_environment(
 
 
 def build_ga_environment(
-    base: Mapping[str, str], *, runtime: CapturedEnvironment
+    base: Mapping[str, str], *, runtime: Environment
 ) -> dict[str, str]:
     """Select the exact Torch 2.3 profile used by the submitted GA stages."""
 
@@ -176,7 +146,7 @@ def build_ga_environment(
 
 
 def build_vhap_environment(
-    base: Mapping[str, str], *, runtime: CapturedEnvironment
+    base: Mapping[str, str], *, runtime: Environment
 ) -> dict[str, str]:
     """Select the exact Torch 2.5 profile used by submitted VHAP fitting."""
 
@@ -225,70 +195,9 @@ def run_process(
     timeout: int = 7200,
     python: Path = PYTHON,
 ) -> dict[str, Any]:
-    command = [str(value) for value in argv]
-    if not command or Path(command[0]) != python:
-        raise PreprocessProcessError("preprocess subprocess must use EMMS Python")
     if not _allowed_cwd(cwd):
-        raise PreprocessProcessError(f"preprocess cwd escapes EMMS: {cwd}")
-    forbidden = ("/source/changmin/EMS4D", "/data/changmin/EMS4D", "/data2/changmin/EMS4D")
-    if any(prefix in value for value in command for prefix in forbidden):
-        raise PreprocessProcessError(f"legacy path in preprocess command: {command}")
-    seeded = seeded_argv(command, int(environment["EMMS_RANDOM_SEED"]))
-    effective = [*NETWORK_PREFIX, *seeded]
-    log_root.mkdir(parents=True, exist_ok=True)
-    log = log_root / f"{stage_id}.log"
-    if os.path.lexists(log):
-        for attempt in range(1, 1000):
-            candidate = log_root / f"{stage_id}.retry-{attempt:03d}.log"
-            if not os.path.lexists(candidate):
-                log = candidate
-                break
-        else:
-            raise PreprocessProcessError(f"no retry log name for {stage_id}")
-    print(f"[EMMA-PREPROCESS] stage={stage_id} status=running log={log}", flush=True)
-    with log.open("xb") as stream:
-        completed = subprocess.run(
-            effective,
-            cwd=str(cwd),
-            env=dict(environment),
-            stdin=subprocess.DEVNULL,
-            stdout=stream,
-            stderr=subprocess.STDOUT,
-            shell=False,
-            close_fds=True,
-            check=False,
-            timeout=timeout,
-        )
-        stream.flush()
-        os.fsync(stream.fileno())
-    record = {
-        "stage_id": stage_id,
-        "argv": command,
-        "seeded_argv": seeded,
-        "network_argv": effective,
-        "cwd": str(cwd),
-        "returncode": completed.returncode,
-        "log": str(log),
-        "log_sha256": _sha256(log),
-    }
-    if completed.returncode:
-        raise PreprocessProcessError(
-            f"preprocess stage failed: {stage_id} (exit {completed.returncode}); see {log}",
-            stage_id=stage_id,
-            log=log,
-            returncode=completed.returncode,
-        )
-    print(f"[EMMA-PREPROCESS] stage={stage_id} status=ok", flush=True)
-    return record
-
-
-__all__ = [
-    "GA_ROOT",
-    "PYTHON",
-    "PreprocessProcessError",
-    "build_environment",
-    "build_flux2_environment",
-    "build_ga_environment",
-    "build_vhap_environment",
-    "run_process",
-]
+        raise WorkerError(f"preprocessing directory outside installation or work area: {cwd}")
+    return run_worker(
+        "PREPROCESS", stage_id, argv, python=python, cwd=cwd,
+        environment=environment, log_root=log_root, timeout=timeout,
+    )

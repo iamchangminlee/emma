@@ -135,8 +135,8 @@ def build(root, output, ga_rasterizer):
     flux = next((shared / "models/flux2").iterdir())
     for f in sorted(flux.rglob("*")):
         if f.is_file(): model(f, Path("flux2") / f.relative_to(flux))
-    for name in ("assembly-receipts/scientific-runtime", "asset-capture-receipts/scientific"):
-        for f in (root / "runtime" / name).glob("*.json"): add(f)
+    for receipt in (root / "runtime/asset-capture-receipts/scientific").glob("*.json"):
+        add(receipt)
 
     for profile in PROFILES:
         spec = json.loads((LOCKS / (profile + ".json")).read_text())

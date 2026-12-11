@@ -8,6 +8,19 @@ from typing import Any
 from emma.runtime.integrity import fingerprint
 
 
+# Source topology only. Child Gaussians inherit their parents' editability maps.
+SOURCE_PRIORS = {
+    "weight": "source_distribution_weight.npy",
+    "color_dev": "source_color_dev.npy",
+    "opacity": "source_opacity.npy",
+    "log_scale": "source_log_scale.npy",
+    "log_scale_axes": "source_log_scale_axes.npy",
+    "xyz_face_residual": "source_xyz_face_residual.npy",
+    "bright_low_op": "source_bright_low_op_risk.npy",
+    "gray_low_op": "source_gray_low_op_risk.npy",
+}
+
+
 @dataclass(frozen=True)
 class CameraRecipe:
     camera_ids: str = "0-15"
@@ -20,7 +33,7 @@ class CameraRecipe:
 
 
 @dataclass(frozen=True)
-class RouteCoreRecipe:
+class OptimizerRecipe:
     transport_blend: float = 0.5
     transport_normal_weight: float = 0.0
     transport_tangent_weight: float = 0.0
@@ -176,7 +189,7 @@ class PaperSettings:
     sh0_checkpoint_iteration: int = 400
     sh0_feature_lr: float = 0.01
     camera: CameraRecipe = field(default_factory=CameraRecipe)
-    routecore: RouteCoreRecipe = field(default_factory=RouteCoreRecipe)
+    routecore: OptimizerRecipe = field(default_factory=OptimizerRecipe)
     scale_routes: ScaleRouteRecipe = field(default_factory=ScaleRouteRecipe)
     selector: ParentSelectorRecipe = field(default_factory=ParentSelectorRecipe)
     variable_children: VariableChildRecipe = field(default_factory=VariableChildRecipe)

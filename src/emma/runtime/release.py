@@ -1,7 +1,7 @@
 """Check the public optimizer sources against the pinned paper recipe."""
 
 
-from emma.optimization.paper_recipe import PAPER_SETTINGS
+from emma.optimization.settings import PAPER_SETTINGS
 from emma.paths import EMMS_SOURCE_ROOT
 from emma.runtime.integrity import sha256_file, verified_document
 

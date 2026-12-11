@@ -1,47 +1,23 @@
-"""Authenticate RouteCore inputs and publish a compact launch recipe."""
+"""Authenticate Optimizer inputs and publish a compact launch recipe."""
 
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-import torch
 
-from emma.algorithms.morphing.optimizer.command import RouteCoreStage, optimizer_settings
+from emma.algorithms.morphing.optimizer.schedule import OptimizerStage, optimizer_settings
 from emma.optimization.process import GA_ROOT, sha256
-from emma.runtime.integrity import fingerprint
-
-PRIOR_FILENAMES = (
-    "source_rgb.npy",
-    "source_opacity.npy",
-    "source_log_scale.npy",
-    "source_log_scale_axes.npy",
-    "source_xyz_face_residual.npy",
-    "source_color_dev.npy",
-    "source_opacity_dev.npy",
-    "source_scale_dev.npy",
-    "source_bright_low_op_risk.npy",
-    "source_gray_low_op_risk.npy",
-    "source_distribution_weight.npy",
-    "source_distribution_color_weight.npy",
-    "source_distribution_opacity_weight.npy",
-    "source_distribution_scale_weight.npy",
-    "source_distribution_risk_weight.npy",
-)
-
-_RENDERING_MODULES = (
-    "camera_geometry.py",
-    "flame.py",
-    "model.py",
-)
+from emma.algorithms.editability.routes.materialize import checkpoint_count
+from emma.optimization.settings import SOURCE_PRIORS
+from emma.runtime.integrity import fingerprint, write_exclusive
 
 
 @dataclass(frozen=True)
-class _RouteCoreRecipeInventory:
+class _OptimizerRecipeInventory:
     initial_count: int
     source_count: int
     routes: dict[str, dict[str, Any]]
@@ -49,10 +25,10 @@ class _RouteCoreRecipeInventory:
     scientific_inputs: dict[str, dict[str, Any]]
 
 
-def _collect_recipe_inventory(stage: RouteCoreStage) -> _RouteCoreRecipeInventory:
+def _collect_recipe_inventory(stage: OptimizerStage) -> _OptimizerRecipeInventory:
     inputs = stage.inputs
-    initial_count = _checkpoint_count(inputs.initial_checkpoint)
-    source_count = _checkpoint_count(inputs.source_checkpoint)
+    initial_count = checkpoint_count(inputs.initial_checkpoint)
+    source_count = checkpoint_count(inputs.source_checkpoint)
     routes = {
         name: _array_record(path, expected_count=initial_count)
         for name, path in sorted(inputs.routes.items())
@@ -62,7 +38,7 @@ def _collect_recipe_inventory(stage: RouteCoreStage) -> _RouteCoreRecipeInventor
             inputs.distribution_prior_dir / filename,
             expected_count=source_count,
         )
-        for filename in PRIOR_FILENAMES
+        for filename in SOURCE_PRIORS.values()
     }
     scientific_inputs = {
         "template_obj": _file_record(inputs.template_obj),
@@ -73,7 +49,7 @@ def _collect_recipe_inventory(stage: RouteCoreStage) -> _RouteCoreRecipeInventor
         "front_motion_npz": _file_record(inputs.front_motion_npz),
         "side_motion_npz": _file_record(inputs.side_motion_npz),
     }
-    return _RouteCoreRecipeInventory(
+    return _OptimizerRecipeInventory(
         initial_count=initial_count,
         source_count=source_count,
         routes=routes,
@@ -82,36 +58,9 @@ def _collect_recipe_inventory(stage: RouteCoreStage) -> _RouteCoreRecipeInventor
     )
 
 
-def active_routecore_sources() -> tuple[Path, ...]:
-    """Return the readable source closure installed into RouteCore."""
-
-    morphing = Path(__file__).resolve().parents[1]
-    algorithms = morphing.parent
-    sources = {
-        *(morphing / "optimizer").rglob("*.py"),
-        *(morphing / "objectives").rglob("*.py"),
-        algorithms / "editability" / "source" / "hair_render.py",
-    }
-    rendering = algorithms.parent / "rendering"
-    sources.update(rendering / name for name in _RENDERING_MODULES)
-    return tuple(sorted(path.resolve() for path in sources))
-
-
-def _source_records() -> dict[str, dict[str, Any]]:
-    records: dict[str, dict[str, Any]] = {}
-    for path in active_routecore_sources():
-        key = f"{path.parent.name}/{path.name}"
-        records[key] = {
-            "path": str(path),
-            "size_bytes": path.stat().st_size,
-            "sha256": _cached_sha256(path),
-        }
-    return records
-
-
 def _build_recipe_document(
-    stage: RouteCoreStage,
-    inventory: _RouteCoreRecipeInventory,
+    stage: OptimizerStage,
+    inventory: _OptimizerRecipeInventory,
 ) -> dict[str, Any]:
     inputs = stage.inputs
     return {
@@ -148,31 +97,30 @@ def _build_recipe_document(
             "sha256": _cached_sha256(GA_ROOT / "optimize_character.py"),
             "settings": optimizer_settings(inputs, stage.options),
         },
-        "scientific_sources": _source_records(),
     }
 
 
-def publish_routecore_recipe(stage: RouteCoreStage) -> dict[str, Any]:
+def publish_routecore_recipe(stage: OptimizerStage) -> dict[str, Any]:
     """Fail closed on consumed inputs, then seal the launch before execution."""
 
     inventory = _collect_recipe_inventory(stage)
     document = _build_recipe_document(stage, inventory)
     stage.inputs.model_path.mkdir(parents=True, exist_ok=False)
     destination = stage.inputs.model_path / "routecore_recipe.json"
-    _write_exclusive(destination, document)
+    document["manifest_payload_sha256"] = fingerprint(document)
+    write_exclusive(destination, json.dumps(document, indent=2).encode())
     return {
         "operation": "optimizer-stage-settings",
         "stage": stage.stage_name,
         "path": str(destination),
-        "manifest_payload_sha256": fingerprint(document),
+        "manifest_payload_sha256": document["manifest_payload_sha256"],
         "route_count": len(inventory.routes),
         "checkpoint_gaussians": inventory.initial_count,
-        "scientific_source_count": len(document["scientific_sources"]),
     }
 
 
-class RouteCoreArtifactError(RuntimeError):
-    """Raised when RouteCore provenance cannot be validated and sealed."""
+class OptimizerArtifactError(RuntimeError):
+    """Raised when Optimizer provenance cannot be validated and sealed."""
 
 
 _HASH_CACHE: dict[tuple[str, int, int, int, int, int], str] = {}
@@ -197,49 +145,17 @@ def _cached_sha256(path: Path) -> str:
     if digest is None:
         digest = sha256(path)
         if _stat_key(path) != key:
-            raise RouteCoreArtifactError(f"file changed while hashing: {path}")
+            raise OptimizerArtifactError(f"file changed while hashing: {path}")
         _HASH_CACHE[key] = digest
     return digest
 
 
-
-
-
-
-def _checkpoint_count(path: Path) -> int:
-    try:
-        payload = torch.load(
-            path,
-            map_location="cpu",
-            mmap=True,
-            weights_only=False,
-        )
-    except TypeError:
-        payload = torch.load(path, map_location="cpu", mmap=True)
-    except RuntimeError:
-        try:
-            payload = torch.load(
-                path,
-                map_location="cpu",
-                weights_only=False,
-            )
-        except TypeError:
-            payload = torch.load(path, map_location="cpu")
-    capture = payload[0] if isinstance(payload, tuple) and len(payload) == 2 else payload
-    if not isinstance(capture, (tuple, list)) or len(capture) < 2:
-        raise RouteCoreArtifactError(f"unsupported checkpoint payload: {path}")
-    xyz = capture[1]
-    if not hasattr(xyz, "shape") or tuple(xyz.shape[1:]) != (3,):
-        raise RouteCoreArtifactError(f"checkpoint has no captured XYZ: {path}")
-    return int(xyz.shape[0])
-
-
 def _array_record(path: Path, *, expected_count: int) -> dict[str, Any]:
     if not path.is_file() or path.is_symlink():
-        raise RouteCoreArtifactError(f"missing or unsafe array: {path}")
+        raise OptimizerArtifactError(f"missing or unsafe array: {path}")
     values = np.load(path, mmap_mode="r", allow_pickle=False)
     if values.ndim < 1 or int(values.shape[0]) != expected_count:
-        raise RouteCoreArtifactError(
+        raise OptimizerArtifactError(
             f"array cardinality mismatch: {path}: {values.shape} != {expected_count}"
         )
     return {
@@ -251,7 +167,7 @@ def _array_record(path: Path, *, expected_count: int) -> dict[str, Any]:
 
 def _file_record(path: Path) -> dict[str, Any]:
     if not path.is_file() or path.is_symlink():
-        raise RouteCoreArtifactError(f"missing or unsafe file: {path}")
+        raise OptimizerArtifactError(f"missing or unsafe file: {path}")
     return {
         "path": str(path.resolve()),
         "size_bytes": path.stat().st_size,
@@ -267,26 +183,3 @@ def _json_value(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [_json_value(item) for item in value]
     return value
-
-
-def _write_exclusive(path: Path, document: dict[str, Any]) -> None:
-    payload = dict(document)
-    payload["manifest_payload_sha256"] = fingerprint(payload)
-    encoded = (
-        json.dumps(payload, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
-    ).encode("utf-8")
-    descriptor = os.open(
-        path,
-        os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0),
-        0o444,
-    )
-    try:
-        view = memoryview(encoded)
-        while view:
-            written = os.write(descriptor, view)
-            if written <= 0:
-                raise RouteCoreArtifactError(f"short recipe write: {path}")
-            view = view[written:]
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)

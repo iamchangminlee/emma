@@ -89,9 +89,8 @@ def cameras(model, front):
     import torch
 
     from emma.algorithms.morphing.optimizer.views.cameras import get_target_center
-    from emma.rendering.camera_geometry import build_minicam_from_c2w, install_minicam
+    from emma.rendering.camera_geometry import build_minicam_from_c2w
 
-    install_minicam(type(front))
     model.select_mesh_by_timestep(0)
     center = get_target_center(model)
     pose = torch.linalg.inv(front.world_view_transform.T)

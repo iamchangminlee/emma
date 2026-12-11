@@ -12,12 +12,7 @@ from emma.algorithms.morphing.objectives.multiview.masks import (
 )
 from emma.external.gaussian_avatar import gaussian_avatar_module
 
-GENERAL_UTILS_SHA256 = (
-    "97553507caa4f3e6849919d9658b0b0da064e6c8f19142045da79072171ffa51"
-)
-_general_utils = gaussian_avatar_module(
-    "utils.general_utils", sha256=GENERAL_UTILS_SHA256
-)
+_general_utils = gaussian_avatar_module("utils.general_utils")
 inverse_sigmoid = _general_utils.inverse_sigmoid
 
 

@@ -27,7 +27,6 @@ EXACT_MOTION_FIELDS = (
 )
 
 
-
 class AnimationError(RuntimeError):
     """Raised when motion is missing, invalid, or from the wrong sequence."""
 

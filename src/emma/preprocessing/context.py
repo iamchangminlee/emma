@@ -7,7 +7,7 @@ from pathlib import Path
 
 from emma.case import IMAGE_ONLY_STYLE, Case
 from emma.runtime.integrity import fingerprint
-from emma.pipeline.candidate_case import CandidateCasePlan
+from emma.pipeline.inputs import EditPlan
 from emma.runtime.preprocess_assets import PreprocessAssets, verify_preprocess_assets
 
 
@@ -131,7 +131,7 @@ class TargetPreprocessPaths:
     manifest: Path
 
     @classmethod
-    def build(cls, plan: CandidateCasePlan) -> "TargetPreprocessPaths":
+    def build(cls, plan: EditPlan) -> "TargetPreprocessPaths":
         root = plan.case_root / "preprocess"
         final_texture = root / "target" / "headonly_final_densefront_clean_inward32_noeareye_v1"
         return cls(
@@ -223,7 +223,7 @@ class TargetPreprocessPaths:
 
 @dataclass(frozen=True)
 class TargetPreprocessContext:
-    plan: CandidateCasePlan
+    plan: EditPlan
     recipe: TargetPreprocessRecipe
     inputs: TargetPreprocessInputs
     paths: TargetPreprocessPaths
@@ -231,7 +231,7 @@ class TargetPreprocessContext:
 
 
 def load_target_preprocess_context(
-    plan: CandidateCasePlan,
+    plan: EditPlan,
     *,
     recipe: TargetPreprocessRecipe = TARGET_PREPROCESS_RECIPE,
 ) -> TargetPreprocessContext:

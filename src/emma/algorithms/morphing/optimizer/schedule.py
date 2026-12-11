@@ -6,18 +6,18 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from emma.algorithms.morphing.optimizer.options import (
-    RouteCoreInputs,
-    RouteCoreOptions,
+    OptimizerInputs,
+    OptimizerOptions,
     resolve_route_paths,
     validate_inputs,
 )
 from emma.optimization.context import OptimizationContext
 from emma.optimization.process import PYTHON
-from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME
+from emma.runtime.gpu import SCIENTIFIC_RUNTIME
 
 
 def optimizer_settings(
-    inputs: RouteCoreInputs, options: RouteCoreOptions
+    inputs: OptimizerInputs, options: OptimizerOptions
 ) -> dict[str, str | int | float | bool]:
     """Build the typed settings consumed by the neutral-state optimizer."""
 
@@ -250,10 +250,10 @@ def optimizer_settings(
 
 
 @dataclass(frozen=True)
-class RouteCoreStage:
+class OptimizerStage:
     stage_name: str
-    inputs: RouteCoreInputs
-    options: RouteCoreOptions
+    inputs: OptimizerInputs
+    options: OptimizerOptions
 
     @property
     def command(self) -> list[str | Path]:
@@ -270,10 +270,10 @@ def _inputs(
     model_path: Path,
     base_route_dir: Path,
     override_route_dir: Path,
-) -> RouteCoreInputs:
+) -> OptimizerInputs:
     camera = context.recipe.camera
     source_scene = context.inputs.source_scene
-    return RouteCoreInputs(
+    return OptimizerInputs(
         identity=context.plan.case.identity,
         source_scene=source_scene,
         source_checkpoint=context.inputs.checkpoint,
@@ -297,10 +297,10 @@ def _inputs(
     )
 
 
-def _full_options(context: OptimizationContext, *, iterations: int) -> RouteCoreOptions:
+def _full_options(context: OptimizationContext, *, iterations: int) -> OptimizerOptions:
     recipe = context.recipe.routecore
     fast = context.recipe.fast
-    return RouteCoreOptions(
+    return OptimizerOptions(
         iterations=iterations,
         mesh_rgb_weight=recipe.mesh_rgb_weight,
         mesh_rgb_ssim_weight=recipe.mesh_rgb_ssim_weight,
@@ -345,12 +345,12 @@ def _full_options(context: OptimizationContext, *, iterations: int) -> RouteCore
     )
 
 
-def warmup_stage(context: OptimizationContext) -> RouteCoreStage:
-    return RouteCoreStage(
+def warmup_stage(context: OptimizationContext) -> OptimizerStage:
+    return OptimizerStage(
         stage_name="warmup",
         inputs=_inputs(
             context,
-            initial_checkpoint=context.paths.coverage_checkpoint,
+            initial_checkpoint=context.paths.preblend_checkpoint,
             model_path=context.paths.warmup_model,
             base_route_dir=context.paths.warmup_routes,
             override_route_dir=context.paths.warmup_routes,
@@ -359,8 +359,8 @@ def warmup_stage(context: OptimizationContext) -> RouteCoreStage:
     )
 
 
-def joint_stage(context: OptimizationContext) -> RouteCoreStage:
-    return RouteCoreStage(
+def joint_stage(context: OptimizationContext) -> OptimizerStage:
+    return OptimizerStage(
         stage_name="joint",
         inputs=_inputs(
             context,
@@ -373,11 +373,11 @@ def joint_stage(context: OptimizationContext) -> RouteCoreStage:
     )
 
 
-def _hair_options(context: OptimizationContext, *, surface: bool) -> RouteCoreOptions:
+def _hair_options(context: OptimizationContext, *, surface: bool) -> OptimizerOptions:
     recipe = context.recipe.hair_to_skin
     fast = context.recipe.fast
     route_dir = context.paths.hair_surface_routes if surface else context.paths.hair_appearance_routes
-    return RouteCoreOptions(
+    return OptimizerOptions(
         iterations=recipe.surface_iterations if surface else recipe.appearance_iterations,
         log_interval=25,
         route_geo_floor=0.0,
@@ -419,8 +419,8 @@ def _hair_options(context: OptimizationContext, *, surface: bool) -> RouteCoreOp
     )
 
 
-def hair_appearance_stage(context: OptimizationContext) -> RouteCoreStage:
-    return RouteCoreStage(
+def hair_appearance_stage(context: OptimizationContext) -> OptimizerStage:
+    return OptimizerStage(
         stage_name="hair-appearance",
         inputs=_inputs(
             context,
@@ -433,8 +433,8 @@ def hair_appearance_stage(context: OptimizationContext) -> RouteCoreStage:
     )
 
 
-def hair_surface_stage(context: OptimizationContext) -> RouteCoreStage:
-    return RouteCoreStage(
+def hair_surface_stage(context: OptimizationContext) -> OptimizerStage:
+    return OptimizerStage(
         stage_name="hair-surface",
         inputs=_inputs(
             context,

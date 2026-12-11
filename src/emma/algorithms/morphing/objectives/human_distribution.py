@@ -13,14 +13,8 @@ import torch
 from emma.external.gaussian_avatar import gaussian_avatar_module
 
 
-SH_UTILS_SHA256 = (
-    "7d1ff267546390635e6d1f68c4f88c4a8b052482d5c9be1d32f06bc69e9a96e7"
-)
-_sh_utils = gaussian_avatar_module(
-    "utils.sh_utils", sha256=SH_UTILS_SHA256
-)
+_sh_utils = gaussian_avatar_module("utils.sh_utils")
 SH2RGB = _sh_utils.SH2RGB
-
 
 
 def gaussian_per_face_deviation(values, binding):
@@ -210,7 +204,13 @@ def human_distribution_prior_regularization(gaussians, maps, args):
     if not bool((w > 1e-8).any()):
         return None, {"loss": 0.0, "active": 0.0, "support_active": 0.0}
 
-    def _suppress_by_edit(base, name):
+    # Opacity, color, scale and risk start with the same validity mask.
+    # Children outside the source topology get zero in this mask.
+    valid_source = maps["weight"][:n].to(device=device, dtype=dtype).detach()
+    active_weight = (w * valid_source).clamp(0.0, 1.0) if (valid_source > 1e-8).any() else w
+
+    def _typed_weight(name):
+        base = active_weight
         if name == "opacity_weight":
             strength = float(getattr(args, "human_distribution_opacity_edit_suppress", 0.0))
             edit = opacity_edit
@@ -227,17 +227,6 @@ def human_distribution_prior_regularization(gaussians, maps, args):
             return base
         release = (1.0 - strength * edit).clamp(0.0, 1.0)
         return (base * release).clamp(0.0, 1.0)
-
-    def _typed_weight(name):
-        tw = maps.get(name) if maps is not None else None
-        if tw is None:
-            return _suppress_by_edit(w, name)
-        tw = torch.nan_to_num(tw[:n].to(device=device, dtype=dtype), nan=0.0, posinf=1.0, neginf=0.0).clamp(0.0, 1.0).detach()
-        # Optional per-type maps refine the base active mask. If the file is absent,
-        # load_static_gaussian_scalar_map returns zeros, so fall back to base weights.
-        if not bool((tw > 1e-8).any()):
-            return _suppress_by_edit(w, name)
-        return _suppress_by_edit((w * tw).clamp(0.0, 1.0), name)
 
     losses = []
     stats = {
@@ -408,4 +397,3 @@ def human_distribution_prior_regularization(gaussians, maps, args):
         return None, stats
     stats["loss"] = float(total.detach().item())
     return total, stats
-

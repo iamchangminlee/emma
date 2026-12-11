@@ -1,8 +1,7 @@
-"""Materialize the frozen Full V11 hair-to-skin family route overrides."""
+"""Materialize the frozen paper hair-to-skin family route overrides."""
 
 from __future__ import annotations
 
-import argparse
 import json
 from pathlib import Path
 from typing import Any
@@ -223,37 +222,3 @@ def build_hair_routes(
         json.dumps(summary, indent=2) + "\n"
     )
     return summary
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkpoint", type=Path, required=True)
-    parser.add_argument("--route-dir", type=Path, required=True)
-    parser.add_argument("--parent-indices", type=Path, required=True)
-    parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--children-per-parent", type=int, default=64)
-    parser.add_argument("--minimum-family-count", type=int, default=64)
-    arguments = parser.parse_args(argv)
-    summary = build_hair_routes(
-        checkpoint=arguments.checkpoint,
-        route_dir=arguments.route_dir,
-        parent_indices=arguments.parent_indices,
-        output_dir=arguments.output_dir,
-        children_per_parent=arguments.children_per_parent,
-        minimum_family_count=arguments.minimum_family_count,
-    )
-    print(json.dumps(summary, indent=2), flush=True)
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-
-
-__all__ = [
-    "HairRoutesError",
-    "ROUTE_FILES",
-    "build_hair_routes",
-    "inherited_hair2skin_mask",
-    "main",
-]

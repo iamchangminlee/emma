@@ -1,10 +1,4 @@
-"""Typed Full V11 contract for the RouteCore optimizer launcher.
-
-The historical launcher accepted hundreds of experiment flags.  EMMS only
-needs the four configurations used by the approved Full V11 graph.  Keeping
-those configurations explicit makes accidental fallback to an ambient default
-impossible while the underlying GA optimization loop is migrated separately.
-"""
+"""Inputs and per-pass settings for Gaussian morphing."""
 
 from __future__ import annotations
 
@@ -14,30 +8,15 @@ from types import ModuleType
 from typing import Any, Mapping
 
 
-class RouteCoreContractError(RuntimeError):
-    """Raised when a Full V11 RouteCore launch is incomplete or ambiguous."""
+from emma.algorithms.editability.routes.materialize import ROUTE_OVERRIDE_FILENAMES as ROUTE_FILENAMES
 
 
-ROUTE_FILENAMES = {
-    "src_pres": "gaussian_src_pres.npy",
-    "tgt_geo": "gaussian_tgt_geo.npy",
-    "tgt_app": "gaussian_tgt_app.npy",
-    "surf_cover": "gaussian_surf_cover.npy",
-    "hair": "gaussian_hair.npy",
-    "hair2skin": "gaussian_hair2skin.npy",
-    "geo_edit": "gaussian_geo_edit.npy",
-    "app_edit": "gaussian_app_edit.npy",
-    "opacity_edit": "gaussian_opacity_edit.npy",
-    "source_alpha_preserve": "gaussian_source_alpha_preserve.npy",
-    "transport_mask": "gaussian_splat_transport_mask.npy",
-    "transport_target": "gaussian_splat_transport_target_local.npy",
-    "scale_expand": "gaussian_scale_expand.npy",
-    "scale_shrink": "gaussian_scale_shrink.npy",
-}
+class OptimizerContractError(RuntimeError):
+    """Raised when a paper Optimizer launch is incomplete or ambiguous."""
 
 
 @dataclass(frozen=True)
-class RouteCoreInputs:
+class OptimizerInputs:
     """Every path and camera value consumed by one GA optimizer process."""
 
     identity: str
@@ -63,8 +42,8 @@ class RouteCoreInputs:
 
 
 @dataclass(frozen=True)
-class RouteCoreOptions:
-    """Result-affecting options for one approved Full V11 RouteCore stage."""
+class OptimizerOptions:
+    """Result-affecting options for one paper Optimizer stage."""
 
     iterations: int
     log_interval: int = 100
@@ -127,21 +106,21 @@ class RouteCoreOptions:
 
     def validate(self) -> None:
         if self.iterations <= 0:
-            raise RouteCoreContractError("iterations must be positive")
+            raise OptimizerContractError("iterations must be positive")
         if self.log_interval <= 0:
-            raise RouteCoreContractError("log_interval must be positive")
+            raise OptimizerContractError("log_interval must be positive")
         if self.distribution_mode not in {"none", "structural", "full", "full_local"}:
-            raise RouteCoreContractError(
+            raise OptimizerContractError(
                 f"unsupported distribution mode: {self.distribution_mode}"
             )
         if self.kinematic_mode not in {"none", "route_trust"}:
-            raise RouteCoreContractError(
+            raise OptimizerContractError(
                 f"unsupported kinematic mode: {self.kinematic_mode}"
             )
         if self.opacity_mode not in {"current", "frozen"}:
-            raise RouteCoreContractError(f"unsupported opacity mode: {self.opacity_mode}")
+            raise OptimizerContractError(f"unsupported opacity mode: {self.opacity_mode}")
         if self.scale_mode not in {"current", "frozen"}:
-            raise RouteCoreContractError(f"unsupported scale mode: {self.scale_mode}")
+            raise OptimizerContractError(f"unsupported scale mode: {self.scale_mode}")
 
 
 def resolve_route_paths(base_dir: Path, override_dir: Path) -> dict[str, Path]:
@@ -158,13 +137,13 @@ def resolve_route_paths(base_dir: Path, override_dir: Path) -> dict[str, Path]:
         else:
             result[name] = path
     if missing:
-        raise RouteCoreContractError(
-            "missing complete RouteCore route set:\n" + "\n".join(missing)
+        raise OptimizerContractError(
+            "missing complete Optimizer route set:\n" + "\n".join(missing)
         )
     return result
 
 
-def validate_inputs(inputs: RouteCoreInputs, options: RouteCoreOptions) -> None:
+def validate_inputs(inputs: OptimizerInputs, options: OptimizerOptions) -> None:
     """Fail closed before constructing a scientific optimizer command."""
 
     options.validate()
@@ -183,15 +162,15 @@ def validate_inputs(inputs: RouteCoreInputs, options: RouteCoreOptions) -> None:
     }
     for label, path in required.items():
         if not path.exists() or path.is_symlink():
-            raise RouteCoreContractError(f"missing or unsafe {label}: {path}")
+            raise OptimizerContractError(f"missing or unsafe {label}: {path}")
     if set(inputs.routes) != set(ROUTE_FILENAMES):
-        raise RouteCoreContractError("RouteCore inputs do not contain exactly 14 routes")
+        raise OptimizerContractError("Optimizer inputs do not contain exactly 14 routes")
     for name, path in inputs.routes.items():
         if not path.is_file() or path.is_symlink():
-            raise RouteCoreContractError(f"missing or unsafe route {name}: {path}")
+            raise OptimizerContractError(f"missing or unsafe route {name}: {path}")
     if options.distribution_mode != "none" or options.kinematic_mode != "none":
         if not inputs.distribution_prior_dir.is_dir() or inputs.distribution_prior_dir.is_symlink():
-            raise RouteCoreContractError(
+            raise OptimizerContractError(
                 f"missing distribution prior: {inputs.distribution_prior_dir}"
             )
 
@@ -206,34 +185,4 @@ def build_optimizer_parser(detached: ModuleType) -> tuple[Any, Any, Any, Any]:
     optimization = detached.OptimizationParams(parser)
     pipeline = detached.PipelineParams(parser)
     detached.add_optimizer_args(parser)
-    parser.add_argument(
-        "--fast-skip-unused-render-outputs",
-        action="store_true",
-        default=detached.SUPPRESS,
-        help="Skip renderer outputs that this optimizer never consumes.",
-    )
-    parser.add_argument(
-        "--fast-defer-monitor-stats",
-        action="store_true",
-        default=detached.SUPPRESS,
-        help="Batch metric-only canonical MVC scalar transfers at iteration end.",
-    )
-    parser.add_argument(
-        "--fast-skip-zero-weight-prep",
-        action="store_true",
-        default=detached.SUPPRESS,
-        help="Skip side-photo/depth preparation when weights are exactly zero.",
-    )
-    parser.add_argument(
-        "--fast-skip-routecore-diagnostics",
-        action="store_true",
-        default=detached.SUPPRESS,
-        help="Skip routecore visualization renders and diagnostic PNGs.",
-    )
-    parser.add_argument(
-        "--fast-preserve-pose-cache-restore",
-        action="store_true",
-        default=detached.SUPPRESS,
-        help="Restore the iteration-start FLAME mesh state after every MV view.",
-    )
     return parser, model, optimization, pipeline

@@ -1,4 +1,4 @@
-"""Typed command graph for the fixed native head-only map recipe."""
+"""Build the source and target maps, then refine their per-Gaussian weights."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ MOTION_FIELDS = "translation,rotation,neck_pose,jaw_pose,eyes_pose,expr"
 
 
 @dataclass(frozen=True)
-class NativeMapInputs:
+class MapInputs:
     checkpoint: Path
     source_scene: Path
     camera: Path
@@ -24,7 +24,7 @@ class NativeMapInputs:
 
 
 @dataclass(frozen=True)
-class NativeMapLayout:
+class MapLayout:
     material_dir: Path
     distribution_dir: Path
     source_hair_dir: Path
@@ -36,22 +36,31 @@ class NativeMapLayout:
 
 
 @dataclass(frozen=True)
-class NativeMapCommandContext:
+class MapCommandContext:
     style: str
     python: Path
-    inputs: NativeMapInputs
-    layout: NativeMapLayout
+    inputs: MapInputs
+    layout: MapLayout
 
 
 MapCommand = tuple[str, list[str]]
 
 
-def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
+def _face_parser(inputs: MapInputs) -> list[str]:
+    return [
+        "--parser-model", str(inputs.parser_snapshot),
+        "--parser-device", "cuda",
+        "--parser-max-side", "1024",
+    ]
+
+
+def initial_map_commands(context: MapCommandContext) -> list[MapCommand]:
     """Return the four fixed commands that precede checkpoint counting."""
 
     python = str(context.python)
     inputs = context.inputs
     layout = context.layout
+    source = ["--checkpoint", str(inputs.checkpoint), "--source-path", str(inputs.source_scene)]
     return [
         (
             "source-avatar-assets",
@@ -59,10 +68,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
                 python,
                 "-m",
                 "emma.algorithms.editability.source.assets",
-                "--checkpoint",
-                str(inputs.checkpoint),
-                "--source-path",
-                str(inputs.source_scene),
+                *source,
                 "--material-dir",
                 str(layout.material_dir),
                 "--distribution-dir",
@@ -75,10 +81,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
                 python,
                 "-m",
                 "emma.algorithms.editability.source.hair",
-                "--checkpoint",
-                str(inputs.checkpoint),
-                "--source-path",
-                str(inputs.source_scene),
+                *source,
                 "--material-dir",
                 str(layout.material_dir),
                 "--output-dir",
@@ -87,12 +90,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
                 "0-15",
                 "--ga-timestep",
                 "0",
-                "--parser-model",
-                str(inputs.parser_snapshot),
-                "--parser-device",
-                "cuda",
-                "--parser-max-side",
-                "1024",
+                *_face_parser(inputs),
                 "--selection-mode",
                 "id",
                 "--projected-mask-dilate",
@@ -106,10 +104,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
                 python,
                 "-m",
                 "emma.algorithms.editability.target.mesh_render",
-                "--source-path",
-                str(inputs.source_scene),
-                "--checkpoint",
-                str(inputs.checkpoint),
+                *source,
                 "--aligned-obj",
                 str(inputs.target_template),
                 "--vhap-param",
@@ -157,10 +152,7 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
                 str(inputs.target_param),
                 "--material-dir",
                 str(layout.material_dir),
-                "--source-path",
-                str(inputs.source_scene),
-                "--checkpoint",
-                str(inputs.checkpoint),
+                *source,
                 "--out-dir",
                 str(layout.route_raw),
                 "--human-mesh-space",
@@ -178,9 +170,9 @@ def initial_map_commands(context: NativeMapCommandContext) -> list[MapCommand]:
 
 
 def remaining_map_commands(
-    context: NativeMapCommandContext, *, gaussian_count: int
+    context: MapCommandContext, *, gaussian_count: int
 ) -> list[MapCommand]:
-    """Return the four fixed commands that consume the source point count."""
+    """Compute distribution and hair cues, then refine the maps."""
 
     python = str(context.python)
     inputs = context.inputs
@@ -256,12 +248,7 @@ def remaining_map_commands(
                 "0.08",
                 "--hair-detect-mode",
                 "parser",
-                "--parser-model",
-                str(inputs.parser_snapshot),
-                "--parser-device",
-                "cuda",
-                "--parser-max-side",
-                "1024",
+                *_face_parser(inputs),
                 "--parser-local-files-only",
             ],
         ),

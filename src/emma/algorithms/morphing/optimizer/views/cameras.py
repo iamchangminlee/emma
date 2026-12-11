@@ -110,7 +110,7 @@ def build_minicam_from_saved_json(path, reference_cam):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     device = reference_cam.world_view_transform.device
     dtype = reference_cam.world_view_transform.dtype
-    from emma.rendering.minicam import MiniCam
+    from emma.rendering.camera_geometry import MiniCam
 
     cam = MiniCam(
         width=int(data.get("width", data.get("image_width"))),

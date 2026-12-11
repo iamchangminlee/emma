@@ -20,10 +20,7 @@ def main(argv=None):
         raise ValueError(f"optimizer output directory does not match stage: {recipe}")
 
     verify_release()
-    framework = gaussian_avatar_module(
-        "optimize_character",
-        sha256="0aa0609cabb41cebc71780db837f33223eaad715945c455ff524507786581566",
-    )
+    framework = gaussian_avatar_module("optimize_character")
     from emma.algorithms.morphing.optimizer.loop import main_opt
     from emma.algorithms.morphing.optimizer.options import build_optimizer_parser
 

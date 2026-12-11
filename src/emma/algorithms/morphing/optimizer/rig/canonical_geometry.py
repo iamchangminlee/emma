@@ -1,4 +1,4 @@
-"""Canonical target-geometry startup dispatch for RouteCore optimization."""
+"""Canonical target-geometry startup dispatch for Optimizer optimization."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from emma.rendering.flame import (
     replace_flame_template_with_obj,
 )
 from optimize_character import keep_only_selected_source_flame_motion_fields
-
 
 
 # Production binds these to the exact detached dependency objects after the

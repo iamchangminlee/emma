@@ -1,4 +1,4 @@
-"""Qualified base-route stage functions."""
+"""Compute the initial editability maps on the source FLAME binding."""
 
 from __future__ import annotations
 
@@ -12,17 +12,31 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from emma.algorithms.morphing.optimizer.rig.checkpoint import load_binding
 
 
 from arguments import ModelParams, OptimizationParams, PipelineParams
-from ems4d.analysis.mesh_reliability import LABEL_SPECS
 from scene import FlameGaussianModel, Scene
 
 from emma.algorithms.morphing.optimizer.rig.checkpoint import load_checkpoint
-from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME
+from emma.runtime.gpu import SCIENTIFIC_RUNTIME
 
 MASKS = SCIENTIFIC_RUNTIME / "third_party/GaussianAvatar-Editor/flame_model/assets/flame/FLAME_masks.pkl"
 
+
+LABEL_SPECS = [
+    ("left_ear", ["left_ear"]),
+    ("right_ear", ["right_ear"]),
+    ("left_eye", ["left_eye_region", "left_eyeball"]),
+    ("right_eye", ["right_eye_region", "right_eyeball"]),
+    ("lips", ["lips"]),
+    ("nose", ["nose"]),
+    ("forehead", ["forehead"]),
+    ("neck", ["neck"]),
+    ("scalp", ["scalp"]),
+    ("boundary", ["boundary"]),
+    ("face_rest", ["face"]),
+]
 
 EDIT_FACE_LABELS = [
     "left_ear",
@@ -102,12 +116,6 @@ def stats(x):
     x = np.asarray(x, np.float32).reshape(-1)
     q = np.quantile(x, [0.5, 0.9, 0.99])
     return {'mean': float(x.mean()), 'median': float(q[0]), 'p90': float(q[1]), 'p99': float(q[2]), 'max': float(x.max())}
-
-
-def load_binding(checkpoint: Path) -> np.ndarray:
-    model_args, _ = torch.load(str(checkpoint), map_location='cpu')
-    return model_args[7].detach().long().cpu().numpy()
-
 
 
 def load_human_ga_mesh_zero(checkpoint: Path, source_path: str, vhap_param: Path | None = None, *, work_dir: Path) -> tuple[np.ndarray, np.ndarray]:

@@ -1,4 +1,4 @@
-"""Qualified target-distribution stage functions."""
+"""target-distribution stage functions."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from pathlib import Path
 import numpy as np
 import torch
 from PIL import Image
-
 
 
 SH_C0 = 0.28209479177387814

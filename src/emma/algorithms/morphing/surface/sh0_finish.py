@@ -1,6 +1,6 @@
 """Finish target appearance by optimizing only editable Gaussian SH0 color.
 
-This is the native EMMS implementation of the approved Full V11 SH0 stage.
+This is the EMMA implementation of the paper SH0 stage.
 It supervises the 16 GA cameras plus the synthetic frontal camera in the
 neutral state. Geometry, opacity, topology, binding and higher-order SH remain
 frozen; only the route-approved SH0 coefficients receive gradients.
@@ -9,19 +9,16 @@ frozen; only the route-approved SH0 coefficients receive gradients.
 from __future__ import annotations
 
 import argparse
-import json
-import os
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
 import torch
+from emma.rendering.multiview import load_views
 import torch.nn.functional as functional
 
 from emma.algorithms.morphing.subdivision.select_parents import (
-    _camera_id,
-    _load_gaussian_model,
     _posed_view,
     _render_target_mesh,
     erode_foreground,
@@ -62,7 +59,7 @@ def editable_color_route(
     source_preservation: torch.Tensor,
     source_preservation_threshold: float,
 ) -> torch.Tensor:
-    """Return the exact Full V11 SH0 gradient multiplier."""
+    """Return the exact paper SH0 gradient multiplier."""
 
     if target_appearance.shape != source_preservation.shape:
         raise Sh0FinishError("target and source routes must have the same shape")
@@ -108,62 +105,20 @@ def clamp_dc_to_rgb_range(
             features_dc[:count][active[:count]] = selected
 
 
-def _load_arguments(arguments: argparse.Namespace, output_dir: Path) -> Any:
-    return SimpleNamespace(
-        checkpoint=arguments.checkpoint,
-        source_path=arguments.source_path,
-        out_dir=str(output_dir),
-        vhap_param=arguments.vhap_param,
-        vhap_template_mesh="",
-        flame_motion_source_dir="",
-        flame_motion_fields="",
-        ga_mv_camera_ids=arguments.camera_ids,
-        ga_mv_timestep=arguments.ga_timestep,
-        ga_mv_front_camera_ids=(
-            "" if arguments.front_camera_json else str(arguments.front_id)
-        ),
-        ga_mv_front_gt_path=arguments.front_image,
-        ga_mv_extra_front_camera_json=arguments.front_camera_json,
-        ga_mv_front_motion_npz=arguments.front_motion_npz,
-        ga_mv_front_motion_fields=arguments.front_motion_fields,
-        ga_mv_side_motion_npz=arguments.side_motion_npz,
-        ga_mv_side_motion_fields=arguments.side_motion_fields,
-        white_background=True,
-    )
-
-
-def finish_sh0(arguments: argparse.Namespace) -> dict[str, Any]:
-    """Run the approved 17-view accumulated-gradient SH0 finishing stage."""
+def finish_sh0(arguments: argparse.Namespace) -> None:
+    """Run the 17-view accumulated-gradient SH0 finishing stage."""
 
     from gaussian_renderer import render
     from local_renderer import Renderer as TexturedMeshRenderer
     from optimization_full_gs_confidence_canonical_mvc import (
         apply_view_flame_pose,
-        build_ga_scene_multiview_items,
         canonical_mvc_load_textured_obj,
         render_gaussian_alpha_map,
     )
 
     output_dir = Path(arguments.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    load_arguments = _load_arguments(arguments, output_dir)
-    model_arguments = argparse.Namespace(
-        checkpoint=arguments.checkpoint,
-        source_path=arguments.source_path,
-        output_dir=str(output_dir),
-        vhap_param=arguments.vhap_param,
-    )
-    gaussians, scene = _load_gaussian_model(model_arguments)
-    gaussians.select_mesh_by_timestep(int(arguments.ga_timestep))
-    multiview_items, selected_timestep = build_ga_scene_multiview_items(
-        scene, load_arguments
-    )
-    if len(multiview_items) != int(arguments.expected_view_count):
-        raise Sh0FinishError(
-            f"expected {arguments.expected_view_count} views, found "
-            f"{len(multiview_items)}"
-        )
-
+    gaussians, multiview_items, selected_timestep = load_views(arguments)
     device = gaussians.get_xyz.device
     gaussian_count = int(gaussians.get_xyz.shape[0])
     route_dir = Path(arguments.route_dir)
@@ -195,14 +150,7 @@ def finish_sh0(arguments: argparse.Namespace) -> dict[str, Any]:
         for view_index, (name, camera, _gt, pose, _confidence) in enumerate(
             multiview_items
         ):
-            camera_number = (
-                int(arguments.front_id)
-                if name.startswith("extra_front_")
-                else _camera_id(name, view_index)
-            )
             with _posed_view(gaussians, selected_timestep, pose):
-                package = render(camera, gaussians, pipeline, background)
-                base = package["render"].detach().float().clamp(0, 1)
                 current_alpha = (
                     render_gaussian_alpha_map(gaussians, camera, pipeline)
                     .detach()
@@ -224,10 +172,8 @@ def finish_sh0(arguments: argparse.Namespace) -> dict[str, Any]:
             ) & (current_alpha[0] >= arguments.current_alpha_threshold)
             records.append(
                 {
-                    "camera": camera_number,
                     "view": camera,
                     "pose": pose,
-                    "base": base,
                     "target": target.detach(),
                     "valid": erode_foreground(
                         foreground, arguments.boundary_margin
@@ -253,7 +199,6 @@ def finish_sh0(arguments: argparse.Namespace) -> dict[str, Any]:
     total_valid_pixels = sum(
         int(record["valid"].sum().item()) for record in records
     )
-    history: list[float] = []
     for epoch in range(arguments.epochs):
         optimizer.zero_grad(set_to_none=True)
         epoch_loss = 0.0
@@ -281,7 +226,6 @@ def finish_sh0(arguments: argparse.Namespace) -> dict[str, Any]:
         optimizer.step()
         clamp_dc_to_rgb_range(gaussians._features_dc, editable)
         mean_loss = epoch_loss / max(epoch_pixels, 1)
-        history.append(mean_loss)
         print(
             f"[sh0] epoch {epoch + 1:02d}/{arguments.epochs:02d} "
             f"mean_l1={mean_loss:.6f}"
@@ -293,177 +237,3 @@ def finish_sh0(arguments: argparse.Namespace) -> dict[str, Any]:
         (gaussians.capture(), int(arguments.checkpoint_iteration)),
         checkpoint_path,
     )
-
-    total_base_error = 0.0
-    total_finished_error = 0.0
-    total_pixels = 0
-    unresolved_pixels = 0
-    recovered_pixels = 0
-    camera_summaries: dict[str, Any] = {}
-    with torch.no_grad():
-        for record in records:
-            with _posed_view(
-                gaussians, selected_timestep, record["pose"]
-            ):
-                finished = render(
-                    record["view"], gaussians, pipeline, background
-                )["render"].detach().float().clamp(0, 1)
-            base_error = (record["base"] - record["target"]).abs().mean(dim=0)
-            finished_error = (
-                finished - record["target"]
-            ).abs().mean(dim=0)
-            valid = record["valid"]
-            count = int(valid.sum().item())
-            base_sum = float(base_error[valid].sum().item())
-            finished_sum = float(finished_error[valid].sum().item())
-            unresolved = int(
-                (
-                    valid
-                    & (base_error >= arguments.error_threshold)
-                    & (finished_error >= arguments.error_threshold)
-                ).sum().item()
-            )
-            recovered = int(
-                (
-                    valid
-                    & (base_error >= arguments.error_threshold)
-                    & (finished_error < arguments.error_threshold)
-                ).sum().item()
-            )
-            total_base_error += base_sum
-            total_finished_error += finished_sum
-            total_pixels += count
-            unresolved_pixels += unresolved
-            recovered_pixels += recovered
-            camera_summaries[f"cam_{int(record['camera']):02d}"] = {
-                "valid_pixels": count,
-                "base_mean_l1": base_sum / max(count, 1),
-                "oracle_mean_l1": finished_sum / max(count, 1),
-                "unresolved_pixels": unresolved,
-                "recovered_pixels": recovered,
-            }
-
-    summary: dict[str, Any] = {
-        "character": arguments.character,
-        "checkpoint": str(arguments.checkpoint),
-        "selected_timestep": int(selected_timestep),
-        "num_gaussians": gaussian_count,
-        "editable_color_gaussians": int(editable.sum().item()),
-        "color_frozen_gaussians": int(
-            gaussian_count - editable.sum().item()
-        ),
-        "hard_src_pres_gaussians": int(
-            (
-                source_preservation >= arguments.src_pres_hard_threshold
-            ).sum().item()
-        ),
-        "epochs": int(arguments.epochs),
-        "feature_lr": float(arguments.feature_lr),
-        "feature_rest_lr_scale": 0.05,
-        "editable_route": "tgt_app",
-        "sh0_only": True,
-        "respect_src_pres": True,
-        "coherent_src_pres_color_override": {
-            "enabled": False,
-            "selected": 0,
-        },
-        "protected_internal_semantics": {
-            "enabled": False,
-            "gaussians": 0,
-            "labels": [],
-        },
-        "accumulate_views": True,
-        "front_owner_residual": False,
-        "owner_relaxation": 0.5,
-        "owner_min_weight": 0.05,
-        "owner_max_rgb_step": 0.08,
-        "surface_rebind": {
-            "enabled": False,
-            "selected": 0,
-            "changed_binding": 0,
-        },
-        "saved_checkpoint": str(checkpoint_path),
-        "epoch_mean_l1": history,
-        "valid_pixels": total_pixels,
-        "base_mean_l1": total_base_error / max(total_pixels, 1),
-        "oracle_mean_l1": total_finished_error / max(total_pixels, 1),
-        "relative_l1_reduction": (
-            1.0 - total_finished_error / max(total_base_error, 1.0e-8)
-        ),
-        "unresolved_pixels": unresolved_pixels,
-        "recovered_pixels": recovered_pixels,
-        "camera_summaries": camera_summaries,
-        "invariants": {
-            "xyz": "frozen",
-            "scale": "frozen",
-            "rotation": "frozen",
-            "opacity": "frozen",
-            "sh_rest": "frozen",
-            "binding": "frozen",
-            "topology": "unchanged",
-            "checkpoint_written": True,
-        },
-    }
-    (output_dir / "summary.json").write_text(
-        json.dumps(summary, indent=2) + "\n", encoding="utf-8"
-    )
-    print(
-        json.dumps(
-            {
-                key: value
-                for key, value in summary.items()
-                if key != "camera_summaries"
-            },
-            indent=2,
-        )
-    )
-    if os.environ.get("EMS4D_FAST_SKIP_DIAGNOSTIC_IO", "0") == "1":
-        print("[FAST] SH0 diagnostic PNG/HTML is outside the production contract")
-    return summary
-
-
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--character", required=True)
-    parser.add_argument("--checkpoint", required=True)
-    parser.add_argument("--source-path", required=True)
-    parser.add_argument("--vhap-param", required=True)
-    parser.add_argument("--front-image", required=True)
-    parser.add_argument("--textured-mesh-obj", required=True)
-    parser.add_argument("--route-dir", required=True)
-    parser.add_argument("--output-dir", required=True)
-    parser.add_argument("--camera-ids", default="0-15")
-    parser.add_argument("--front-id", type=int, default=8)
-    parser.add_argument("--front-camera-json", default="")
-    parser.add_argument("--front-motion-npz", default="")
-    parser.add_argument(
-        "--front-motion-fields",
-        default="translation,rotation,neck_pose,jaw_pose,eyes_pose,expr",
-    )
-    parser.add_argument("--side-motion-npz", default="")
-    parser.add_argument(
-        "--side-motion-fields",
-        default="translation,rotation,neck_pose,jaw_pose,eyes_pose,expr",
-    )
-    parser.add_argument("--ga-timestep", type=int, default=0)
-    parser.add_argument("--expected-view-count", type=int, default=17)
-    parser.add_argument("--epochs", type=int, default=10)
-    parser.add_argument("--feature-lr", type=float, default=0.01)
-    parser.add_argument("--mesh-fg-threshold", type=float, default=0.50)
-    parser.add_argument("--current-alpha-threshold", type=float, default=0.80)
-    parser.add_argument("--boundary-margin", type=int, default=4)
-    parser.add_argument("--src-pres-hard-threshold", type=float, default=0.50)
-    parser.add_argument("--save-checkpoint", required=True)
-    parser.add_argument("--checkpoint-iteration", type=int, default=400)
-    parser.add_argument("--run-label", default="Targeted tgt_app SH0 finish")
-    parser.add_argument("--error-threshold", type=float, default=0.05)
-    return parser.parse_args(argv)
-
-
-def main(argv: list[str] | None = None) -> int:
-    finish_sh0(parse_args(argv))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

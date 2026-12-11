@@ -9,9 +9,9 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from emma.algorithms.morphing.optimizer.rig.checkpoint import load_binding
 import torch.nn.functional as F
 from PIL import Image
-
 
 
 from arguments import ModelParams, OptimizationParams, PipelineParams
@@ -26,7 +26,7 @@ from emma.algorithms.editability.target.hair import (
     fit_max_side, largest_connected_component, rasterize_face_ids, resolve_parser_model,
 )
 from emma.algorithms.morphing.optimizer.rig.checkpoint import load_checkpoint
-from emma.rendering.gaussian_rgb_render import render
+from emma.rendering.model import render
 
 
 def parse_range(text: str) -> list[int]:
@@ -89,11 +89,6 @@ def pick_cam(scene, cam_id: int, timestep: int):
             if parse_cam_id(cam) == cam_id and parse_timestep(cam) == timestep:
                 return cam
     raise RuntimeError(f'No camera id={cam_id}, timestep={timestep}')
-
-
-def load_binding(checkpoint: Path) -> np.ndarray:
-    params, _ = torch.load(str(checkpoint), map_location='cpu')
-    return params[7].detach().long().cpu().numpy().astype(np.int64)
 
 
 def load_parser(model_name: str, device: str, local_files_only: bool):

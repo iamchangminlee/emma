@@ -9,19 +9,14 @@ from types import SimpleNamespace
 
 import numpy as np
 import torch
+from emma.algorithms.morphing.optimizer.rig.checkpoint import load_binding
 import torch.nn.functional as F
 from PIL import Image
 
 
-
-from emma.algorithms.editability.cameras import build_ga_scene_multiview_items
+from emma.algorithms.morphing.optimizer.views.scene_multiview import build_ga_scene_multiview_items
 from emma.rendering.model import load_gaussian_model
-from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME
-
-
-def load_binding(checkpoint: Path) -> np.ndarray:
-    model_args, _ = torch.load(str(checkpoint), map_location='cpu')
-    return model_args[7].detach().long().cpu().numpy()
+from emma.runtime.gpu import SCIENTIFIC_RUNTIME
 
 
 def parse_range(text: str) -> list[int]:
@@ -92,7 +87,6 @@ def detect_front_hair(rgb: np.ndarray) -> np.ndarray:
     return fg & top & center & ((lum < 0.30) | ((lum < 0.40) & (sat > 0.16)))
 
 
-
 def fit_max_side(img: Image.Image, max_side: int) -> Image.Image:
     if max_side <= 0:
         return img
@@ -103,7 +97,6 @@ def fit_max_side(img: Image.Image, max_side: int) -> Image.Image:
         (max(1, int(round(img.width * scale))), max(1, int(round(img.height * scale)))),
         Image.Resampling.BICUBIC,
     )
-
 
 
 def largest_connected_component(mask: np.ndarray) -> tuple[np.ndarray, dict[str, int]]:

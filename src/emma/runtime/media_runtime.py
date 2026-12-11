@@ -11,7 +11,6 @@ import subprocess
 import uuid
 from pathlib import Path, PurePosixPath
 from typing import Any
-from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
 from emma.paths import (
@@ -160,67 +159,6 @@ def _ensure_media_root() -> None:
             current.mkdir(mode=0o755)
 
 
-def acquire_media_wheel() -> dict[str, Any]:
-    """Download the one locked wheel; runtime materialization stays offline."""
-
-    lock = _load_lock()
-    record = lock["wheel"]
-    wheel = _confined(captured_path(record["path"]), EMMA_RESOURCE_ROOT, label="wheel")
-    if wheel.exists():
-        _real_file(
-            wheel,
-            size=int(record["size_bytes"]),
-            digest=str(record["sha256"]),
-            label="media-runtime wheel",
-        )
-        return {
-            "path": str(wheel),
-            "size_bytes": wheel.stat().st_size,
-            "sha256": _sha256(wheel),
-            "network_downloaded": False,
-        }
-    parent = wheel.parent
-    current = EMMA_RESOURCE_ROOT
-    for component in parent.relative_to(EMMA_RESOURCE_ROOT).parts:
-        current /= component
-        if current.exists():
-            if not current.is_dir() or current.is_symlink():
-                raise MediaRuntimeError(f"unsafe wheel directory: {current}")
-        else:
-            current.mkdir(mode=0o755)
-    temporary = parent / f".{wheel.name}.part-{uuid.uuid4().hex}"
-    descriptor = os.open(
-        temporary,
-        os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0),
-        0o600,
-    )
-    try:
-        request = Request(str(record["url"]), headers={"User-Agent": "EMMS/1 media-lock"})
-        with os.fdopen(descriptor, "wb") as target:
-            with urlopen(request, timeout=60) as source:
-                shutil.copyfileobj(source, target, 1024 * 1024)
-                target.flush()
-                os.fsync(target.fileno())
-        _real_file(
-            temporary,
-            size=int(record["size_bytes"]),
-            digest=str(record["sha256"]),
-            label="downloaded media-runtime wheel",
-        )
-        temporary.chmod(0o444)
-        os.rename(temporary, wheel)
-    except BaseException:
-        if temporary.exists():
-            temporary.unlink()
-        raise
-    return {
-        "path": str(wheel),
-        "size_bytes": wheel.stat().st_size,
-        "sha256": _sha256(wheel),
-        "network_downloaded": True,
-    }
-
-
 def materialize_media_runtime() -> dict[str, Any]:
     """Extract the locked wheel without network or installer side effects."""
 
@@ -292,30 +230,3 @@ def materialize_media_runtime() -> dict[str, Any]:
             shutil.rmtree(temporary)
         raise
     return verify_media_runtime()
-
-
-def append_media_pythonpath(
-    environment: dict[str, str], artifacts: dict[str, Any] | None = None
-) -> dict[str, Any]:
-    """Append the verified, non-overriding media package root in place."""
-
-    if artifacts is None:
-        artifacts = verify_media_runtime()
-    current = environment.get("PYTHONPATH", "")
-    roots = [value for value in current.split(os.pathsep) if value]
-    media_root = artifacts["pythonpath"]
-    if media_root not in roots:
-        roots.append(media_root)
-    environment["PYTHONPATH"] = os.pathsep.join(roots)
-    return artifacts
-
-
-__all__ = [
-    "LOCK_PATH",
-    "MEDIA_ROOT",
-    "MediaRuntimeError",
-    "acquire_media_wheel",
-    "append_media_pythonpath",
-    "materialize_media_runtime",
-    "verify_media_runtime",
-]

@@ -5,14 +5,15 @@ from typing import Any, Mapping
 
 from emma.preprocessing import commands
 from emma.preprocessing.context import TargetPreprocessContext
-from emma.preprocessing.process import PreprocessProcessError, run_process
+from emma.preprocessing.process import run_process
+from emma.runtime.seeded_python import WorkerError
 from emma.runtime.integrity import sha256_file
 
 
 _DETECTION_FAILURE = "STAR/dlib failed to detect 68 face landmarks"
 
 
-def _failure_record(error: PreprocessProcessError) -> dict[str, Any]:
+def _failure_record(error: WorkerError) -> dict[str, Any]:
     record: dict[str, Any] = {
         "error": str(error),
         "stage_id": error.stage_id,
@@ -24,7 +25,7 @@ def _failure_record(error: PreprocessProcessError) -> dict[str, Any]:
     return record
 
 
-def _is_detection_failure(error: PreprocessProcessError) -> bool:
+def _is_detection_failure(error: WorkerError) -> bool:
     if error.log is None or not error.log.is_file() or error.log.is_symlink():
         return False
     return _DETECTION_FAILURE in error.log.read_text(
@@ -43,7 +44,7 @@ def run_landmark_alignment(
         return run_process(
             "09-landmark-align", [python, *commands.landmark_align(context)[1:]], **options
         )
-    except PreprocessProcessError as error:
+    except WorkerError as error:
         if not _is_detection_failure(error):
             raise
         primary_failure = _failure_record(error)

@@ -1,4 +1,4 @@
-"""Qualified canonical-MVC target-cache precomputation for RouteCore."""
+"""canonical-MVC target-cache precomputation for Optimizer."""
 
 from __future__ import annotations
 
@@ -38,8 +38,6 @@ from emma.algorithms.morphing.optimizer.views.targets import (
     canonical_mvc_load_front_flow_face_scores,
 )
 from optimize_character import canonical_mvc_project_front_flow
-
-
 
 
 @torch.no_grad()
@@ -437,4 +435,3 @@ def precompute_canonical_mvc_targets(
 
 
 __all__ = ["precompute_canonical_mvc_targets"]
-

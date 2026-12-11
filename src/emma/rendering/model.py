@@ -13,15 +13,11 @@ from emma.rendering.flame import (
     replace_flame_template_with_obj,
 )
 
-FlameGaussianModel = None
-Scene = None
+from scene import Scene
+from scene.flame_gaussian_model import FlameGaussianModel
 
-try:
-    from scene import Scene
-    from scene.flame_gaussian_model import FlameGaussianModel
-except ImportError:
-    # Keep control-plane/unit imports available outside the scientific runtime.
-    pass
+render = gaussian_avatar_module("gaussian_renderer").render
+_arguments = gaussian_avatar_module("arguments")
 
 
 def load_gaussian_model(args):
@@ -65,8 +61,8 @@ def zero_dynamic_offsets(gaussians, frame_count):
 
 def build_dummy_args_for_extract(source_path: str, model_path: str):
     parser = argparse.ArgumentParser(add_help=False)
-    lp = ModelParams(parser)
-    op = OptimizationParams(parser)
+    lp = _arguments.ModelParams(parser)
+    op = _arguments.OptimizationParams(parser)
     args = parser.parse_args([])
 
     args.source_path = source_path
@@ -80,12 +76,3 @@ def build_dummy_args_for_extract(source_path: str, model_path: str):
     dataset = lp.extract(args)
     opt = op.extract(args)
     return dataset, opt
-
-
-ARGUMENTS_SHA256 = "7612e50ef71718095133d8d1c791669243acb4d5568c192535b58b829790d492"
-_arguments = gaussian_avatar_module("arguments", sha256=ARGUMENTS_SHA256)
-
-GroupParams = _arguments.GroupParams
-ParamGroup = _arguments.ParamGroup
-ModelParams = _arguments.ModelParams
-OptimizationParams = _arguments.OptimizationParams

@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
+import numpy as np
 import torch
-from emma.runtime.integrity import sha256_file
 
 
 class FirstSurfaceError(RuntimeError):
@@ -46,13 +45,48 @@ def checkpoint_iteration(path: str | Path) -> int:
     return iteration
 
 
-def file_provenance(path: str | Path) -> dict[str, str]:
-    if not path:
-        return {"path": "", "sha256": ""}
-    resolved = Path(path).resolve()
-    if not resolved.is_file():
-        raise FileNotFoundError(resolved)
-    return {"path": str(resolved), "sha256": sha256_file(resolved)}
+@torch.no_grad()
+def verify_source_timestep_motion(
+    gaussians,
+    source_path: str,
+    timestep: int,
+    atol: float = 1.0e-6,
+) -> None:
+    """Verify runtime motion against the source dataset while keeping target identity."""
+    motion_path = Path(source_path) / "flame_param" / f"{int(timestep):05d}.npz"
+    if not motion_path.is_file():
+        raise FileNotFoundError(f"Source FLAME motion not found: {motion_path}")
+    source = np.load(motion_path)
+    max_error = 0.0
+    for key in (
+        "translation",
+        "rotation",
+        "neck_pose",
+        "jaw_pose",
+        "eyes_pose",
+        "expr",
+    ):
+        if key not in source or key not in gaussians.flame_param:
+            raise RuntimeError(f"Missing source timestep motion field: {key}")
+        expected = torch.from_numpy(source[key]).to(
+            device=gaussians.flame_param[key].device,
+            dtype=gaussians.flame_param[key].dtype,
+        )
+        if expected.ndim > 1 and expected.shape[0] == 1:
+            expected = expected[0]
+        actual = gaussians.flame_param[key][int(timestep)]
+        if actual.shape != expected.shape:
+            raise RuntimeError(
+                f"Source timestep field shape mismatch for {key}: "
+                f"{tuple(actual.shape)} vs {tuple(expected.shape)}"
+            )
+        error = float((actual - expected).abs().max().item())
+        max_error = max(max_error, error)
+    if max_error > atol:
+        raise RuntimeError(
+            f"Runtime FLAME timestep {timestep} does not match source motion: "
+            f"max_abs_error={max_error:.3e} > {atol:.3e}"
+        )
 
 
 def validate_arguments(arguments: argparse.Namespace) -> None:
@@ -71,8 +105,6 @@ def validate_arguments(arguments: argparse.Namespace) -> None:
         raise FirstSurfaceError("; ".join(failed))
     if arguments.expected_source_iteration < 0:
         raise FirstSurfaceError("--expected-source-iteration cannot be negative")
-    if not arguments.required_source_run_tag:
-        raise FirstSurfaceError("--required-source-run-tag cannot be empty")
     if arguments.phase_a_epochs <= 0 or arguments.phase_b_epochs <= 0:
         raise FirstSurfaceError("both phases require at least one epoch")
     positive = (
@@ -128,39 +160,12 @@ def validate_arguments(arguments: argparse.Namespace) -> None:
         raise FirstSurfaceError("source checkpoint iteration mismatch")
     destinations = {
         str(Path(arguments.checkpoint).resolve()),
-        str(Path(arguments.color_checkpoint).resolve()),
         str(Path(arguments.joint_checkpoint).resolve()),
     }
-    if len(destinations) != 3:
+    if len(destinations) != 2:
         raise FirstSurfaceError(
-            "source, color-only, and joint checkpoints must be distinct"
+            "source and final checkpoints must be distinct"
         )
-
-
-def load_backend_arguments(arguments: argparse.Namespace, output_dir: Path) -> Any:
-    """Translate the typed EMMS command into the detached renderer namespace."""
-
-    return SimpleNamespace(
-        checkpoint=arguments.checkpoint,
-        source_path=arguments.source_path,
-        out_dir=str(output_dir),
-        vhap_param=arguments.vhap_param,
-        vhap_template_mesh="",
-        flame_motion_source_dir="",
-        flame_motion_fields="",
-        ga_mv_camera_ids=arguments.camera_ids,
-        ga_mv_timestep=arguments.ga_timestep,
-        ga_mv_front_camera_ids=(
-            "" if arguments.front_camera_json else str(arguments.front_id)
-        ),
-        ga_mv_front_gt_path=arguments.front_image,
-        ga_mv_extra_front_camera_json=arguments.front_camera_json,
-        ga_mv_front_motion_npz=arguments.front_motion_npz,
-        ga_mv_front_motion_fields=arguments.front_motion_fields,
-        ga_mv_side_motion_npz=arguments.side_motion_npz,
-        ga_mv_side_motion_fields=arguments.side_motion_fields,
-        white_background=True,
-    )
 
 
 def freeze_validation_state(gaussians: Any, detach_fixed_pose: Any) -> None:

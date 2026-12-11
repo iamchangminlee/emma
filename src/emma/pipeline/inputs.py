@@ -35,12 +35,12 @@ class InputBundle:
         return self.root / f"payload-{self.payload_identity_sha256[:20]}"
 
 
-class CandidateCaseError(RuntimeError):
+class InputError(RuntimeError):
     """Raised before a candidate stage when its sealed inputs are invalid."""
 
 
 @dataclass(frozen=True)
-class CandidateCasePlan:
+class EditPlan:
     case: Case
     run_id: str
     recipe_id: str
@@ -72,29 +72,29 @@ class CandidateCasePlan:
 
 def _load_json(path: Path, expected_sha256: str) -> dict[str, Any]:
     if not path.is_file() or path.is_symlink():
-        raise CandidateCaseError(f"missing or unsafe JSON input: {path}")
+        raise InputError(f"missing or unsafe JSON input: {path}")
     actual = _sha256(path)
     if actual != expected_sha256:
-        raise CandidateCaseError(
+        raise InputError(
             f"JSON SHA-256 mismatch: {path}: expected {expected_sha256}, got {actual}"
         )
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
-        raise CandidateCaseError(f"invalid JSON input: {path}") from error
+        raise InputError(f"invalid JSON input: {path}") from error
     if not isinstance(value, dict):
-        raise CandidateCaseError(f"JSON input is not an object: {path}")
+        raise InputError(f"JSON input is not an object: {path}")
     return value
 
 
 def load_case(case_key: str) -> Case:
     match = re.fullmatch(r"custom/([^/]+)/1", case_key)
     if match is None:
-        raise CandidateCaseError(f"invalid avatar case: {case_key}")
+        raise InputError(f"invalid avatar case: {case_key}")
     try:
         return Case(match[1])
     except ValueError as error:
-        raise CandidateCaseError(f"invalid avatar case: {case_key}") from error
+        raise InputError(f"invalid avatar case: {case_key}") from error
 
 
 def case_input_paths(case: Case) -> dict[str, str]:
@@ -114,7 +114,7 @@ def _load_bundle(descriptor: InputBundle) -> dict[str, Any]:
         != descriptor.payload_identity_sha256
         or bundle.get("payload_directory") != descriptor.payload_root.name
     ):
-        raise CandidateCaseError(
+        raise InputError(
             f"detached payload identity mismatch: {descriptor.manifest}"
         )
     return bundle
@@ -123,14 +123,14 @@ def _load_bundle(descriptor: InputBundle) -> dict[str, Any]:
 def input_bundle_for_run(run_id: str, case_key: str) -> InputBundle:
     """Read the run binding created when the input avatar was registered."""
     if not _RUN_ID.fullmatch(run_id):
-        raise CandidateCaseError(f"invalid run_id: {run_id!r}")
+        raise InputError(f"invalid run_id: {run_id!r}")
     path = RUN_INPUT_BINDINGS / f"{run_id}.json"
     if not path.exists() and not path.is_symlink():
-        raise CandidateCaseError(
+        raise InputError(
             f"no inputs registered for {case_key}, run {run_id!r}; run python emma.py edit first"
         )
     if path.is_symlink() or not path.is_file():
-        raise CandidateCaseError(f"unsafe run input binding: {path}")
+        raise InputError(f"unsafe run input binding: {path}")
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
         claimed = document.pop("binding_payload_sha256")
@@ -157,7 +157,7 @@ def input_bundle_for_run(run_id: str, case_key: str) -> InputBundle:
             raise ValueError("bundle inventory identity mismatch")
         return descriptor
     except (OSError, KeyError, TypeError, ValueError) as error:
-        raise CandidateCaseError(f"invalid run input binding: {path}: {error}") from error
+        raise InputError(f"invalid run input binding: {path}: {error}") from error
 
 
 def _verify_record(
@@ -168,16 +168,16 @@ def _verify_record(
     artifact_type = record["artifact_type"]
     if artifact_type == "regular_file":
         if not path.is_file() or path.is_symlink():
-            raise CandidateCaseError(f"missing detached input file: {path}")
+            raise InputError(f"missing detached input file: {path}")
         size = path.stat().st_size
         digest = _sha256(path)
         if size != record["size_bytes"] or digest != record["sha256"]:
-            raise CandidateCaseError(f"detached input identity mismatch: {logical_path}")
+            raise InputError(f"detached input identity mismatch: {logical_path}")
     elif artifact_type == "directory_tree":
         if not path.is_dir() or path.is_symlink():
-            raise CandidateCaseError(f"missing detached input tree: {path}")
+            raise InputError(f"missing detached input tree: {path}")
     else:
-        raise CandidateCaseError(
+        raise InputError(
             f"unsupported detached artifact type for candidate: {artifact_type}"
         )
     return {
@@ -190,21 +190,21 @@ def _verify_record(
     }
 
 
-def plan_candidate_case(
+def plan_edit(
     *, case_key: str, run_id: str, recipe_id: str = RECIPE_ID
-) -> CandidateCasePlan:
+) -> EditPlan:
     if not _RUN_ID.fullmatch(run_id):
-        raise CandidateCaseError(f"invalid run_id: {run_id!r}")
+        raise InputError(f"invalid run_id: {run_id!r}")
     case = load_case(case_key)
     if not _RUN_ID.fullmatch(recipe_id):
-        raise CandidateCaseError(f"invalid recipe_id: {recipe_id!r}")
+        raise InputError(f"invalid recipe_id: {recipe_id!r}")
     descriptor = input_bundle_for_run(run_id, case.legacy_case_key)
     bundle = _load_bundle(descriptor)
     records_by_path = {record["logical_path"]: record for record in bundle["records"]}
     required = tuple(case_input_paths(case).values())
     missing = [logical_path for logical_path in required if logical_path not in records_by_path]
     if missing:
-        raise CandidateCaseError(f"detached bundle is missing required records: {missing}")
+        raise InputError(f"detached bundle is missing required records: {missing}")
     verified = tuple(_verify_record(records_by_path[path], payload_root=descriptor.payload_root)
                      for path in required)
 
@@ -212,8 +212,8 @@ def plan_candidate_case(
     case_root = results / recipe_id / case.identity / case.style_slug / str(case.variant)
     # Reject symlinks that redirect any candidate output out of its run directory.
     if case_root.resolve() != case_root:
-        raise CandidateCaseError(f"unsafe run directory: {case_root}")
-    return CandidateCasePlan(
+        raise InputError(f"unsafe run directory: {case_root}")
+    return EditPlan(
         case=case,
         run_id=run_id,
         recipe_id=recipe_id,
@@ -226,21 +226,21 @@ def plan_candidate_case(
     )
 
 
-def verify_prepared_candidate_case(plan: CandidateCasePlan) -> Path:
+def verify_prepared_inputs(plan: EditPlan) -> Path:
     """Validate the target-supervision artifacts and their recorded inputs."""
 
     path = plan.preprocess_manifest
     if not path.is_file() or path.is_symlink():
-        raise CandidateCaseError(f"missing or unsafe preprocess manifest: {path}")
+        raise InputError(f"missing or unsafe preprocess manifest: {path}")
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
-        raise CandidateCaseError(f"invalid preprocess manifest: {path}") from error
+        raise InputError(f"invalid preprocess manifest: {path}") from error
     if not isinstance(document, dict):
-        raise CandidateCaseError(f"preprocess manifest is not an object: {path}")
+        raise InputError(f"preprocess manifest is not an object: {path}")
     claimed = document.pop("manifest_payload_sha256", None)
     if claimed != fingerprint(document):
-        raise CandidateCaseError(f"preprocess manifest fingerprint mismatch: {path}")
+        raise InputError(f"preprocess manifest fingerprint mismatch: {path}")
 
     kind = document.get("kind")
     expected_recipe = None if plan.recipe_id == RECIPE_ID else plan.recipe_id
@@ -252,20 +252,20 @@ def verify_prepared_candidate_case(plan: CandidateCasePlan) -> Path:
         "manifest_sha256": bundle.manifest_sha256,
         "payload_root": str(bundle.payload_root),
     }:
-        raise CandidateCaseError(f"preprocess input-bundle binding mismatch: {path}")
+        raise InputError(f"preprocess input-bundle binding mismatch: {path}")
     bundle_document = _load_bundle(bundle)
     bundle_records = {
         record["logical_path"]: record for record in bundle_document["records"]
     }
     input_records = document.get("input_records")
     if not isinstance(input_records, list):
-        raise CandidateCaseError(f"preprocess input records are missing: {path}")
+        raise InputError(f"preprocess input records are missing: {path}")
     expected_raw: dict[str, dict[str, Any]] = {}
     for logical_path in case_input_paths(plan.case).values():
         try:
             record = bundle_records[logical_path]
         except KeyError as error:
-            raise CandidateCaseError(
+            raise InputError(
                 f"receipt bundle is missing raw input: {logical_path}"
             ) from error
         expected_raw[logical_path] = _verify_record(
@@ -277,9 +277,9 @@ def verify_prepared_candidate_case(plan: CandidateCasePlan) -> Path:
         if isinstance(record, dict)
     }
     if len(observed_records) != len(input_records):
-        raise CandidateCaseError(f"duplicate or invalid preprocess input records: {path}")
+        raise InputError(f"duplicate or invalid preprocess input records: {path}")
     if observed_records != expected_raw or len(input_records) != len(expected_raw):
-        raise CandidateCaseError(f"raw preprocess input binding mismatch: {path}")
+        raise InputError(f"raw preprocess input binding mismatch: {path}")
 
     observed_paths = document.get("paths")
     # Older public edits also recorded the unused paper-evaluation directory.
@@ -293,7 +293,7 @@ def verify_prepared_candidate_case(plan: CandidateCasePlan) -> Path:
         or observed_recipe != expected_recipe
         or observed_paths != expected_paths
     ):
-        raise CandidateCaseError(
+        raise InputError(
             f"preprocess manifest does not match the requested case/run: {path}"
         )
 
@@ -304,10 +304,10 @@ def verify_prepared_candidate_case(plan: CandidateCasePlan) -> Path:
         or integrity.get("errors") != []
         or integrity.get("checked_records") != len(input_records)
     ):
-        raise CandidateCaseError(f"preprocess input-integrity receipt is invalid: {path}")
+        raise InputError(f"preprocess input-integrity receipt is invalid: {path}")
     observations = integrity.get("observations")
     if not isinstance(observations, list):
-        raise CandidateCaseError(f"preprocess observations are missing: {path}")
+        raise InputError(f"preprocess observations are missing: {path}")
     expected_by_path = {record["logical_path"]: record for record in input_records}
     observed_by_path = {
         observation.get("logical_path"): observation
@@ -315,7 +315,7 @@ def verify_prepared_candidate_case(plan: CandidateCasePlan) -> Path:
         if isinstance(observation, dict)
     }
     if set(observed_by_path) != set(expected_by_path):
-        raise CandidateCaseError(f"preprocess observation inventory mismatch: {path}")
+        raise InputError(f"preprocess observation inventory mismatch: {path}")
     for logical_path, expected in expected_by_path.items():
         observed = observed_by_path[logical_path]
         if (
@@ -323,7 +323,7 @@ def verify_prepared_candidate_case(plan: CandidateCasePlan) -> Path:
             or observed.get("sha256") != expected["sha256"]
             or observed.get("size_bytes") != expected["size_bytes"]
         ):
-            raise CandidateCaseError(
+            raise InputError(
                 f"preprocess observation identity mismatch: {logical_path}"
             )
     _verify_generated_preprocess_records(plan, document)
@@ -331,7 +331,7 @@ def verify_prepared_candidate_case(plan: CandidateCasePlan) -> Path:
 
 
 def _verify_generated_preprocess_records(
-    plan: CandidateCasePlan, document: dict[str, Any]
+    plan: EditPlan, document: dict[str, Any]
 ) -> None:
     from emma.preprocessing.context import TARGET_PREPROCESS_RECIPE
 
@@ -341,7 +341,7 @@ def _verify_generated_preprocess_records(
         or document.get("network_fallback") is not False
         or document.get("legacy_paths_opened") != 0
     ):
-        raise CandidateCaseError("native target-preprocess recipe binding mismatch")
+        raise InputError("native target-preprocess recipe binding mismatch")
     case = plan.case
     prefix = f"{case.identity}/{case.style}/{case.variant}"
     required_logical = {
@@ -372,51 +372,51 @@ def _verify_generated_preprocess_records(
         frozenset(required_logical),
         frozenset(required_logical | {protect_mask_logical}),
     }:
-        raise CandidateCaseError("native target-preprocess output inventory mismatch")
+        raise InputError("native target-preprocess output inventory mismatch")
     preprocess_root = (plan.case_root / "preprocess").resolve(strict=True)
     for record in records:
         if record.get("artifact_type") != "regular_file":
-            raise CandidateCaseError(f"unsupported generated preprocess record: {record}")
+            raise InputError(f"unsupported generated preprocess record: {record}")
         try:
             declared = Path(str(record["path"]))
             if declared.is_symlink():
-                raise CandidateCaseError(f"symlinked preprocess output: {declared}")
+                raise InputError(f"symlinked preprocess output: {declared}")
             output = declared.resolve(strict=True)
             output.relative_to(preprocess_root)
         except (KeyError, OSError, ValueError) as error:
-            raise CandidateCaseError(f"unsafe generated preprocess record: {record}") from error
+            raise InputError(f"unsafe generated preprocess record: {record}") from error
         if (
             not output.is_file()
             or output.stat().st_size != record.get("size_bytes")
             or _sha256(output) != record.get("sha256")
         ):
-            raise CandidateCaseError(f"generated preprocess identity mismatch: {output}")
+            raise InputError(f"generated preprocess identity mismatch: {output}")
     receipts = document.get("stage_receipts")
     # Older manifests always included the two diagnostic panels.
     review = document.get("review_panels", True)
     stages = range(1, 32) if review else (*range(1, 29), 31)
     if not isinstance(review, bool) or not isinstance(receipts, list) or len(receipts) != len(stages):
-        raise CandidateCaseError("native target-preprocess stage inventory mismatch")
+        raise InputError("native target-preprocess stage inventory mismatch")
     for number, record in zip(stages, receipts):
         try:
             receipt = Path(str(record["path"]))
             if not receipt.name.startswith(f"{number:02d}-"):
                 raise ValueError("unexpected preprocess stage")
             if receipt.is_symlink():
-                raise CandidateCaseError(f"symlinked preprocess receipt: {receipt}")
+                raise InputError(f"symlinked preprocess receipt: {receipt}")
             resolved = receipt.resolve(strict=True)
             resolved.relative_to(preprocess_root / "_stage_receipts")
         except (KeyError, OSError, ValueError) as error:
-            raise CandidateCaseError(f"unsafe preprocess stage receipt: {record}") from error
+            raise InputError(f"unsafe preprocess stage receipt: {record}") from error
         if (
             resolved.stat().st_size != record.get("size_bytes")
             or _sha256(resolved) != record.get("sha256")
         ):
-            raise CandidateCaseError(f"preprocess stage receipt changed: {resolved}")
+            raise InputError(f"preprocess stage receipt changed: {resolved}")
 
 
 def _stage_generated_protect_mask(
-    plan: CandidateCasePlan, document: dict[str, Any]
+    plan: EditPlan, document: dict[str, Any]
 ) -> Path:
     """Authenticate the native mask for receipts created before it was exported."""
 
@@ -431,7 +431,7 @@ def _stage_generated_protect_mask(
     )
     receipt_artifacts = document.get("stage_receipts")
     if not isinstance(receipt_artifacts, list):
-        raise CandidateCaseError("native preprocess stage inventory is missing")
+        raise InputError("native preprocess stage inventory is missing")
     expected_receipt = next(
         (
             record
@@ -447,11 +447,11 @@ def _stage_generated_protect_mask(
         or receipt.stat().st_size != expected_receipt.get("size_bytes")
         or _sha256(receipt) != expected_receipt.get("sha256")
     ):
-        raise CandidateCaseError("protect-mask stage receipt identity mismatch")
+        raise InputError("protect-mask stage receipt identity mismatch")
     try:
         stage = json.loads(receipt.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
-        raise CandidateCaseError("invalid protect-mask stage receipt") from error
+        raise InputError("invalid protect-mask stage receipt") from error
     claimed = stage.pop("receipt_payload_sha256", None)
     if (
         claimed != fingerprint(stage)
@@ -459,7 +459,7 @@ def _stage_generated_protect_mask(
         or stage.get("status") != "completed"
         or stage.get("stage_id") != "19-inward-release-masks"
     ):
-        raise CandidateCaseError("protect-mask stage receipt contract mismatch")
+        raise InputError("protect-mask stage receipt contract mismatch")
     output = next(
         (
             record
@@ -472,7 +472,7 @@ def _stage_generated_protect_mask(
         resolved = mask.resolve(strict=True)
         resolved.relative_to(preprocess_root.resolve(strict=True))
     except (OSError, ValueError) as error:
-        raise CandidateCaseError("unsafe generated protect mask") from error
+        raise InputError("unsafe generated protect mask") from error
     if (
         output is None
         or mask.is_symlink()
@@ -480,14 +480,14 @@ def _stage_generated_protect_mask(
         or mask.stat().st_size != output.get("size_bytes")
         or _sha256(mask) != output.get("sha256")
     ):
-        raise CandidateCaseError("generated protect-mask identity mismatch")
+        raise InputError("generated protect-mask identity mismatch")
     return mask
 
 
-def prepared_record_paths(plan: CandidateCasePlan) -> dict[str, Path]:
+def prepared_record_paths(plan: EditPlan) -> dict[str, Path]:
     """Return authenticated raw plus generated logical paths for downstream use."""
 
-    verify_prepared_candidate_case(plan)
+    verify_prepared_inputs(plan)
     document = json.loads(plan.preprocess_manifest.read_text(encoding="utf-8"))
     records = document.get("input_records", [])
     generated = document.get("generated_records", [])
@@ -496,7 +496,7 @@ def prepared_record_paths(plan: CandidateCasePlan) -> dict[str, Path]:
         logical_path = str(record["logical_path"])
         path = Path(str(record["path"]))
         if logical_path in result:
-            raise CandidateCaseError(f"duplicate preprocess input: {logical_path}")
+            raise InputError(f"duplicate preprocess input: {logical_path}")
         result[logical_path] = path
     for record in generated:
         result[str(record["logical_path"])] = Path(str(record["path"]))
@@ -511,11 +511,11 @@ def prepared_record_paths(plan: CandidateCasePlan) -> dict[str, Path]:
 
 
 __all__ = [
-    "CandidateCaseError",
-    "CandidateCasePlan",
+    "InputError",
+    "EditPlan",
     "InputBundle",
     "load_case",
-    "plan_candidate_case",
+    "plan_edit",
     "prepared_record_paths",
-    "verify_prepared_candidate_case",
+    "verify_prepared_inputs",
 ]

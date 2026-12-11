@@ -20,12 +20,12 @@ from emma.runtime.integrity import fingerprint
 from emma.runtime.integrity import sha256_file as _sha256
 
 
-class CapturedEnvironmentError(RuntimeError):
+class EnvironmentError(RuntimeError):
     """Raised when an offline environment is absent or no longer authentic."""
 
 
 @dataclass(frozen=True)
-class CapturedEnvironment:
+class Environment:
     """Authenticated interpreter and package identity for one runtime profile."""
 
     root: Path
@@ -62,46 +62,46 @@ def verify_captured_environment(
     expected_kind: str,
     label: str,
     deep: bool = False,
-) -> CapturedEnvironment:
+) -> Environment:
     """Authenticate one content-addressed, EMMS-owned environment."""
 
     if not lock_path.is_file() or lock_path.is_symlink():
-        raise CapturedEnvironmentError(f"missing {label} lock: {lock_path}")
+        raise EnvironmentError(f"missing {label} lock: {lock_path}")
     try:
         document: dict[str, Any] = json.loads(lock_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
-        raise CapturedEnvironmentError(f"invalid {label} lock: {lock_path}") from error
+        raise EnvironmentError(f"invalid {label} lock: {lock_path}") from error
     claimed = document.pop("lock_payload_sha256", None)
     if claimed != fingerprint(document):
-        raise CapturedEnvironmentError(f"{label} lock fingerprint mismatch")
+        raise EnvironmentError(f"{label} lock fingerprint mismatch")
     if (
         document.get("schema_version") != 1
         or document.get("kind") != expected_kind
         or document.get("status") != "captured-offline"
         or document.get("network_fallback") is not False
     ):
-        raise CapturedEnvironmentError(f"unexpected {label} lock contract")
+        raise EnvironmentError(f"unexpected {label} lock contract")
 
     root = EMMS_ENV_ROOT / str(document["runtime_directory"])
     if not root.is_dir() or root.is_symlink():
-        raise CapturedEnvironmentError(f"missing or unsafe {label}: {root}")
+        raise EnvironmentError(f"missing or unsafe {label}: {root}")
     python = root / "bin" / "python"
     try:
         resolved_python = python.resolve(strict=True)
         resolved_python.relative_to(root)
     except (OSError, ValueError) as error:
-        raise CapturedEnvironmentError(f"unsafe {label} Python: {python}") from error
+        raise EnvironmentError(f"unsafe {label} Python: {python}") from error
     interpreter_hash = _sha256(resolved_python)
     profile_hash = document["manifest_sha256"]
     if interpreter_hash != document["python_sha256"]:
         try:
             profile_hash = _installed_profile(root, interpreter_hash)
         except (OSError, ValueError, KeyError, TypeError) as error:
-            raise CapturedEnvironmentError(f"invalid public profile receipt for {label}") from error
+            raise EnvironmentError(f"invalid public profile receipt for {label}") from error
         if profile_hash is None:
-            raise CapturedEnvironmentError(f"{label} Python identity mismatch")
+            raise EnvironmentError(f"{label} Python identity mismatch")
         if deep:
-            raise CapturedEnvironmentError("deep historical prefix comparison requires the original captured environment")
+            raise EnvironmentError("deep historical prefix comparison requires the original captured environment")
 
     if deep:
         observed = _prefix_manifest(root)
@@ -113,12 +113,12 @@ def verify_captured_environment(
         }
         current = {key: observed[key] for key in expected}
         if current != expected:
-            raise CapturedEnvironmentError(f"{label} tree changed: {current}")
+            raise EnvironmentError(f"{label} tree changed: {current}")
 
     packages = document.get("packages")
     if not isinstance(packages, dict) or not packages:
-        raise CapturedEnvironmentError(f"{label} package inventory is missing")
-    return CapturedEnvironment(
+        raise EnvironmentError(f"{label} package inventory is missing")
+    return Environment(
         root=root,
         python=python,
         manifest_sha256=str(profile_hash),
@@ -128,7 +128,7 @@ def verify_captured_environment(
 
 def _prefix_manifest(prefix: Path) -> dict[str, Any]:
     if not prefix.is_dir() or prefix.is_symlink():
-        raise CapturedEnvironmentError(f"candidate prefix is unsafe: {prefix}")
+        raise EnvironmentError(f"candidate prefix is unsafe: {prefix}")
     digest = hashlib.sha256()
     counts = {"directory": 0, "regular": 0, "symlink": 0}
     regular_bytes = 0
@@ -161,13 +161,13 @@ def _prefix_manifest(prefix: Path) -> dict[str, Any]:
             try:
                 resolved.relative_to(prefix)
             except ValueError as error:
-                raise CapturedEnvironmentError(
+                raise EnvironmentError(
                     f"candidate symlink escapes prefix: {relative}->{target}"
                 ) from error
             record = (relative, "symlink", metadata.st_mode & 0o7777, 0, target)
             counts["symlink"] += 1
         else:
-            raise CapturedEnvironmentError(f"special file in candidate prefix: {relative}")
+            raise EnvironmentError(f"special file in candidate prefix: {relative}")
         digest.update(
             json.dumps(record, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         )
@@ -181,7 +181,7 @@ def _prefix_manifest(prefix: Path) -> dict[str, Any]:
     }
 
 
-def verify_ga_preprocess_runtime(*, deep: bool = False) -> CapturedEnvironment:
+def verify_ga_preprocess_runtime(*, deep: bool = False) -> Environment:
     return verify_captured_environment(
         EMMS_SOURCE_ROOT / "environment/ga-preprocess-runtime-v1.json",
         expected_kind="emms.ga-preprocess-runtime-lock",
@@ -190,7 +190,7 @@ def verify_ga_preprocess_runtime(*, deep: bool = False) -> CapturedEnvironment:
     )
 
 
-def verify_vhap_preprocess_runtime(*, deep: bool = False) -> CapturedEnvironment:
+def verify_vhap_preprocess_runtime(*, deep: bool = False) -> Environment:
     return verify_captured_environment(
         EMMS_SOURCE_ROOT / "environment/vhap-preprocess-runtime-v1.json",
         expected_kind="emms.vhap-preprocess-runtime-lock",
@@ -199,7 +199,7 @@ def verify_vhap_preprocess_runtime(*, deep: bool = False) -> CapturedEnvironment
     )
 
 
-def verify_flux2_runtime(*, deep: bool = False) -> CapturedEnvironment:
+def verify_flux2_runtime(*, deep: bool = False) -> Environment:
     return verify_captured_environment(
         EMMS_SOURCE_ROOT / "environment/flux2-runtime-v1.json",
         expected_kind="emms.flux2-runtime-lock",

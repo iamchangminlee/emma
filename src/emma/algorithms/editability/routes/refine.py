@@ -1,4 +1,4 @@
-"""Qualified action-route refinement stage functions."""
+"""action-route refinement stage functions."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-
 
 
 def load1(path: Path, n: int, default: float = 0.0, *, strict: bool = False) -> np.ndarray:

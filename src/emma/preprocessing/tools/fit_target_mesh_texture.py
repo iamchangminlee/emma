@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit target FLAME geometry and UV texture in an authenticated GA frame.
 
-This is the production target-fitting entrypoint used by the native EMMS
+This is the production target-fitting entrypoint used by the EMMA
 preprocessing graph. It reuses the pinned GA renderer/loaders and exposes the
 submitted shape, static-offset, and UV-protection controls explicitly.
 """

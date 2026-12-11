@@ -1,4 +1,4 @@
-"""Explicit argv builders for the fixed target-preprocess graph."""
+"""Arguments for the external fitting, rendering and texture tools."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from emma.preprocessing.context import TargetPreprocessContext
 from emma.preprocessing.process import PYTHON
-from emma.runtime.scientific_smoke import SCIENTIFIC_RUNTIME
+from emma.runtime.gpu import SCIENTIFIC_RUNTIME
 
 
 TOOLS = SCIENTIFIC_RUNTIME / "ems4d" / "tools"
@@ -18,6 +18,31 @@ def module(name: str, *args: str | Path) -> list[str | Path]:
 
 def script(path: Path, *args: str | Path) -> list[str | Path]:
     return [PYTHON, path, *args]
+
+
+def _source(context: TargetPreprocessContext) -> list[str | Path]:
+    return [
+        "--source-path", context.inputs.source_scene,
+        "--checkpoint", context.inputs.source_checkpoint,
+    ]
+
+
+def _calibration(context: TargetPreprocessContext, *, side_views: bool = False) -> list[str | Path]:
+    """The fitted front camera and side views use different motion files."""
+    recipe = context.recipe
+    options = [
+        "--front-id", str(recipe.front_id),
+        "--front-camera-json", context.inputs.front_camera,
+        "--ga-timestep", str(recipe.ga_timestep),
+        "--motion-npz", context.paths.source_neutral_motion,
+        "--motion-fields", recipe.motion_fields,
+    ]
+    if side_views:
+        options.extend([
+            "--side-motion-npz", context.paths.source_side_motion,
+            "--side-motion-fields", recipe.motion_fields,
+        ])
+    return options
 
 
 def depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
@@ -50,10 +75,7 @@ def source_init(
     command: list[str | Path] = [
         PYTHON,
         TOOLS / "export_vhap_init_from_ga.py",
-        "--checkpoint",
-        context.inputs.source_checkpoint,
-        "--source-path",
-        context.inputs.source_scene,
+        *_source(context),
         "--output-npz",
         output,
         "--summary-json",
@@ -82,7 +104,7 @@ def vhap(
     context: TargetPreprocessContext, *, python: Path = PYTHON
 ) -> list[str | Path]:
     recipe = context.recipe
-    sequence = f"{context.plan.case.identity}_{context.plan.case.style}_{context.plan.case.variant}"
+    sequence = _vhap_sequence(context)
     return script(
         context.assets.vhap_runtime / "run_vhap_gptimage2.py",
         "--image",
@@ -123,7 +145,7 @@ def vhap(
 
 
 def _vhap_param(context: TargetPreprocessContext) -> Path:
-    sequence = f"{context.plan.case.identity}_{context.plan.case.style}_{context.plan.case.variant}"
+    sequence = _vhap_sequence(context)
     return context.paths.vhap_results / sequence / "flame" / "tracked_flame_params_30.npz"
 
 
@@ -153,10 +175,7 @@ def render_check(
     recipe = context.recipe
     return script(
         TOOLS / "render_shape_static_check.py",
-        "--checkpoint",
-        context.inputs.source_checkpoint,
-        "--source-path",
-        context.inputs.source_scene,
+        *_source(context),
         "--vhap-param",
         _vhap_param(context),
         "--front-image",
@@ -167,16 +186,7 @@ def render_check(
         context.paths.raw_compare,
         "--camera-ids",
         recipe.side_camera_ids,
-        "--front-id",
-        str(recipe.front_id),
-        "--ga-timestep",
-        str(recipe.ga_timestep),
-        "--motion-npz",
-        context.paths.source_neutral_motion,
-        "--motion-fields",
-        recipe.motion_fields,
-        "--front-camera-json",
-        context.inputs.front_camera,
+        *_calibration(context),
     )
 
 
@@ -269,8 +279,6 @@ def landmark_align_saved_source(
     )
 
 
-
-
 def warp_depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
     return script(
         TOOLS / "warp_depth_normal_by_alignment.py",
@@ -293,10 +301,7 @@ def mesh_first(context: TargetPreprocessContext, *, textured_obj: Path) -> list[
     recipe = context.recipe
     return script(
         TOOLS / "ga_front_texture_refit.py",
-        "--source-path",
-        context.inputs.source_scene,
-        "--checkpoint",
-        context.inputs.source_checkpoint,
+        *_source(context),
         "--texture-obj",
         textured_obj,
         "--vhap-param",
@@ -305,16 +310,7 @@ def mesh_first(context: TargetPreprocessContext, *, textured_obj: Path) -> list[
         context.paths.final_front,
         "--output-dir",
         context.paths.mesh_first,
-        "--front-id",
-        str(recipe.front_id),
-        "--ga-timestep",
-        str(recipe.ga_timestep),
-        "--motion-npz",
-        context.paths.source_neutral_motion,
-        "--motion-fields",
-        recipe.motion_fields,
-        "--front-camera-json",
-        context.inputs.front_camera,
+        *_calibration(context),
         "--texture-size",
         str(recipe.texture_size),
         "--iters",
@@ -377,10 +373,7 @@ def render_mesh(
     flag = "--use-front-reference" if use_front_reference else "--no-use-front-reference"
     return script(
         TOOLS / "render_mesh_views.py",
-        "--source-path",
-        context.inputs.source_scene,
-        "--checkpoint",
-        context.inputs.source_checkpoint,
+        *_source(context),
         "--aligned-obj",
         aligned_obj,
         "--vhap-param",
@@ -393,20 +386,7 @@ def render_mesh(
         output_dir,
         "--camera-ids",
         recipe.side_camera_ids,
-        "--front-id",
-        str(recipe.front_id),
-        "--front-camera-json",
-        context.inputs.front_camera,
-        "--ga-timestep",
-        str(recipe.ga_timestep),
-        "--motion-npz",
-        context.paths.source_neutral_motion,
-        "--motion-fields",
-        recipe.motion_fields,
-        "--side-motion-npz",
-        context.paths.source_side_motion,
-        "--side-motion-fields",
-        recipe.motion_fields,
+        *_calibration(context, side_views=True),
         flag,
         "--spp",
         "1",
@@ -420,10 +400,7 @@ def dense_front_projection(context: TargetPreprocessContext) -> list[str | Path]
     recipe = context.recipe
     return script(
         TOOLS / "build_uv_consensus_texture.py",
-        "--source-path",
-        context.inputs.source_scene,
-        "--checkpoint",
-        context.inputs.source_checkpoint,
+        *_source(context),
         "--aligned-obj",
         context.paths.mesh_first / "ga_front_refit_mesh.obj",
         "--vhap-param",
@@ -434,16 +411,7 @@ def dense_front_projection(context: TargetPreprocessContext) -> list[str | Path]
         steps[1],
         "--camera-ids",
         "",
-        "--front-id",
-        str(recipe.front_id),
-        "--front-camera-json",
-        context.inputs.front_camera,
-        "--ga-timestep",
-        str(recipe.ga_timestep),
-        "--motion-npz",
-        context.paths.source_neutral_motion,
-        "--motion-fields",
-        recipe.motion_fields,
+        *_calibration(context),
         "--texture-size",
         str(recipe.texture_size),
         "--min-alpha",
@@ -476,10 +444,7 @@ def dense_front_refit(context: TargetPreprocessContext) -> list[str | Path]:
     steps = context.paths.final_steps
     return module(
         "emma.preprocessing.tools.fit_target_mesh_texture",
-        "--source-path",
-        context.inputs.source_scene,
-        "--checkpoint",
-        context.inputs.source_checkpoint,
+        *_source(context),
         "--texture-obj",
         steps[1] / "dense_front_projection_mesh.obj",
         "--vhap-param",
@@ -488,16 +453,7 @@ def dense_front_refit(context: TargetPreprocessContext) -> list[str | Path]:
         context.paths.final_front,
         "--output-dir",
         steps[2],
-        "--front-id",
-        str(recipe.front_id),
-        "--front-camera-json",
-        context.inputs.front_camera,
-        "--ga-timestep",
-        str(recipe.ga_timestep),
-        "--motion-npz",
-        context.paths.source_neutral_motion,
-        "--motion-fields",
-        recipe.motion_fields,
+        *_calibration(context),
         "--texture-size",
         str(recipe.texture_size),
         "--texture-update-mask",
@@ -671,10 +627,7 @@ def final_consensus(context: TargetPreprocessContext) -> list[str | Path]:
     steps = context.paths.final_steps
     return script(
         TOOLS / "build_uv_consensus_texture.py",
-        "--source-path",
-        context.inputs.source_scene,
-        "--checkpoint",
-        context.inputs.source_checkpoint,
+        *_source(context),
         "--aligned-obj",
         steps[2] / "ga_front_refit_mesh.obj",
         "--vhap-param",
@@ -685,20 +638,7 @@ def final_consensus(context: TargetPreprocessContext) -> list[str | Path]:
         steps[8],
         "--camera-ids",
         recipe.side_camera_ids,
-        "--front-id",
-        str(recipe.front_id),
-        "--front-camera-json",
-        context.inputs.front_camera,
-        "--ga-timestep",
-        str(recipe.ga_timestep),
-        "--motion-npz",
-        context.paths.source_neutral_motion,
-        "--motion-fields",
-        recipe.motion_fields,
-        "--side-motion-npz",
-        context.paths.source_side_motion,
-        "--side-motion-fields",
-        recipe.motion_fields,
+        *_calibration(context, side_views=True),
         "--texture-size",
         str(recipe.texture_size),
         "--texture-update-mask",
