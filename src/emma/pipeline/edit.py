@@ -7,13 +7,10 @@ from pathlib import Path
 
 from emma.pipeline.inputs import (
     plan_edit,
-    verify_prepared_inputs,
+    prepared_record_paths,
 )
 from emma.preprocessing.workflow import run_target_preprocess
-from emma.pipeline.editability import (
-    build_editability_maps,
-    verify_map_manifest,
-)
+from emma.pipeline.editability import build_editability_maps
 from emma.pipeline.morphing import morph_avatar
 
 
@@ -27,12 +24,12 @@ def edit_avatar(*, case_key: str, run_id: str, gpu: int) -> Path:
     if os.path.lexists(plan.preprocess_manifest):
         if plan.preprocess_manifest.is_symlink() or not plan.preprocess_manifest.is_file():
             raise FullWorkflowError(f"unsafe preprocess manifest: {plan.preprocess_manifest}")
-        verify_prepared_inputs(plan)
         print(f"[EMMA-RUN] stage=prepare status=resume path={plan.preprocess_manifest}", flush=True)
     else:
         manifest = run_target_preprocess(plan, gpu=gpu)
         print(f"[EMMA-RUN] stage=prepare status=ok manifest={manifest}", flush=True)
 
+    records = prepared_record_paths(plan)
     if os.path.lexists(plan.map_root):
         if plan.map_root.is_symlink() or not plan.map_root.is_dir():
             raise FullWorkflowError(f"unsafe map directory: {plan.map_root}")
@@ -42,14 +39,9 @@ def edit_avatar(*, case_key: str, run_id: str, gpu: int) -> Path:
                 "map output is incomplete and cannot be overwritten safely; "
                 f"use a new run id or inspect {plan.map_root}"
             )
-        verify_map_manifest(manifest, run_id=run_id)
         print(f"[EMMA-RUN] stage=map status=resume path={manifest}", flush=True)
     else:
-        manifest = build_editability_maps(
-            case_key=case_key,
-            run_id=run_id,
-            gpu=gpu,
-        )
+        manifest = build_editability_maps(plan, records, gpu=gpu)
         print(f"[EMMA-RUN] stage=map status=ok manifest={manifest}", flush=True)
 
-    return morph_avatar(case_key=case_key, run_id=run_id, gpu=gpu)
+    return morph_avatar(plan, records, gpu=gpu)

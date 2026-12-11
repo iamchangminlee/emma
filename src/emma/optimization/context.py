@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from emma.optimization.settings import PAPER_SETTINGS, PaperSettings
-from emma.pipeline.inputs import EditPlan, plan_edit
+from emma.pipeline.inputs import EditPlan, plan_edit, prepared_record_paths
 from emma.runtime.integrity import verified_document, sha256_file
 
 
@@ -27,8 +27,7 @@ class OptimizationInputs:
     neutral_motion: Path
     side_motion: Path
     route_dir: Path
-    route_distribution_dir: Path
-    material_dir: Path
+    subdivision_geometry: Path
     distribution_prior_dir: Path
     front_reliable_protect_mask: Path
     map_manifest: Path
@@ -144,41 +143,34 @@ class OptimizationContext:
     paths: OptimizationPaths
 
 
-def _records(plan: EditPlan) -> dict[str, Path]:
-    from emma.pipeline.inputs import (
-        InputError,
-        prepared_record_paths,
-    )
-
-    try:
-        return prepared_record_paths(plan)
-    except InputError as error:
-        raise OptimizationContextError(str(error)) from error
+def load_optimization_context(*, case_key: str, run_id: str) -> OptimizationContext:
+    plan = plan_edit(case_key=case_key, run_id=run_id)
+    return optimization_context(plan, prepared_record_paths(plan))
 
 
-def load_optimization_context(
-    *, case_key: str, run_id: str, recipe: PaperSettings = PAPER_SETTINGS
-) -> OptimizationContext:
-    plan = plan_edit(
-        case_key=case_key, run_id=run_id, recipe_id=recipe.recipe_id
-    )
-    preprocess = verified_document(plan.preprocess_manifest, "manifest_payload_sha256")
-    if preprocess.get("status") != "completed":
-        raise OptimizationContextError("preprocess handoff is incomplete")
-    if preprocess.get("recipe_id", "emms_gpt_full_v11") != recipe.recipe_id:
-        raise OptimizationContextError("preprocess handoff recipe mismatch")
+def optimization_context(plan: EditPlan, records: dict[str, Path]) -> OptimizationContext:
+    recipe = PAPER_SETTINGS
     map_manifest_path = plan.map_root / "map_manifest.json"
     try:
         from emma.pipeline.editability import MapError, verify_map_manifest
 
         map_manifest = verify_map_manifest(
             map_manifest_path,
-            run_id=run_id,
+            run_id=plan.run_id,
             recipe_id=recipe.recipe_id,
         )
     except MapError as error:
         raise OptimizationContextError(str(error)) from error
-    records = _records(plan)
+    if (map_manifest.get("preprocess_manifest") != str(plan.preprocess_manifest)
+            or map_manifest.get("preprocess_manifest_sha256") != sha256_file(plan.preprocess_manifest)):
+        raise OptimizationContextError("editability maps were prepared for different target supervision")
+    map_paths = map_manifest["paths"]
+    route_dir = Path(map_paths["route"])
+    if "route_distribution" in map_paths:
+        # Completed maps from older releases stored the initial geometry separately.
+        subdivision_geometry = Path(map_paths["route_distribution"]) / "gaussian_mesh_geometry.npy"
+    else:
+        subdivision_geometry = route_dir / "gaussian_subdivision_geometry.npy"
     case = plan.case
     prefix = f"{case.identity}/{case.style}/{case.variant}"
     source_scene = records[f"sources/{case.identity}/scene"]
@@ -195,9 +187,8 @@ def load_optimization_context(
         front_camera=records[f"cameras/training/{case.identity}.json"],
         neutral_motion=records[f"map_prerequisites/{prefix}/source_neutral_motion.npz"],
         side_motion=records[f"map_prerequisites/{prefix}/source_side_motion.npz"],
-        route_dir=Path(map_manifest["paths"]["route"]),
-        route_distribution_dir=Path(map_manifest["paths"]["route_distribution"]),
-        material_dir=Path(map_manifest["paths"]["material_dir"]),
+        route_dir=route_dir,
+        subdivision_geometry=subdivision_geometry,
         distribution_prior_dir=Path(map_manifest["paths"]["distribution_dir"]),
         front_reliable_protect_mask=front_reliable_protect_mask,
         map_manifest=map_manifest_path,

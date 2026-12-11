@@ -667,7 +667,6 @@ __all__ = [
     "inward_release_masks",
     "landmark_align",
     "mesh_first",
-    "neutralize_side_motion",
     "prepare_dense_front",
     "render_check",
     "render_mesh",

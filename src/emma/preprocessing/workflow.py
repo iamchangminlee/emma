@@ -35,11 +35,7 @@ from emma.preprocessing.process import (
     build_vhap_environment,
     run_process,
 )
-from emma.runtime.environments import (
-    verify_flux2_runtime,
-    verify_ga_preprocess_runtime,
-    verify_vhap_preprocess_runtime,
-)
+from emma.runtime.environments import Environment, verify_environment
 from emma.runtime.integrity import fingerprint, write_exclusive
 from emma.runtime.integrity import sha256_file as _sha256
 
@@ -272,7 +268,10 @@ def _generated_records(context: TargetPreprocessContext) -> list[dict[str, Any]]
     return records
 
 
-def _run_graph(context: TargetPreprocessContext, *, gpu: int) -> list[Path]:
+def _run_graph(
+    context: TargetPreprocessContext, *, gpu: int, ga_runtime: Environment,
+    vhap_python_runtime: Environment, flux_runtime: Environment,
+) -> list[Path]:
     paths = context.paths
     steps = paths.final_steps
     environment = build_environment(
@@ -280,13 +279,10 @@ def _run_graph(context: TargetPreprocessContext, *, gpu: int) -> list[Path]:
         gpu=gpu,
         assets=context.assets,
     )
-    ga_runtime = verify_ga_preprocess_runtime()
     ga_environment = build_ga_environment(environment, runtime=ga_runtime)
-    vhap_python_runtime = verify_vhap_preprocess_runtime()
     vhap_environment = build_vhap_environment(
         environment, runtime=vhap_python_runtime
     )
-    flux_runtime = verify_flux2_runtime()
     flux_environment = build_flux2_environment(
         environment, runtime=flux_runtime
     )
@@ -491,9 +487,9 @@ def run_target_preprocess(plan: EditPlan, *, gpu: int = 0) -> Path:
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
         raise TargetPreprocessError("gpu must be a non-negative integer")
     context = load_target_preprocess_context(plan)
-    ga_runtime = verify_ga_preprocess_runtime()
-    vhap_runtime = verify_vhap_preprocess_runtime()
-    flux2_runtime = verify_flux2_runtime()
+    ga_runtime = verify_environment("ga")
+    vhap_runtime = verify_environment("vhap")
+    flux2_runtime = verify_environment("flux")
     paths = context.paths
     if os.path.lexists(paths.manifest):
         raise TargetPreprocessError(f"preprocess manifest already exists: {paths.manifest}")
@@ -517,7 +513,8 @@ def run_target_preprocess(plan: EditPlan, *, gpu: int = 0) -> Path:
             f"detached input verification failed: {input_integrity['errors']}"
         )
 
-    receipts = _run_graph(context, gpu=gpu)
+    receipts = _run_graph(context, gpu=gpu, ga_runtime=ga_runtime,
+                          vhap_python_runtime=vhap_runtime, flux_runtime=flux2_runtime)
     generated = _generated_records(context)
     payload = plan.to_dict()
     payload.update(

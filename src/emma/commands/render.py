@@ -112,9 +112,9 @@ def encode(avatar, camera, movie, fps):
     import torch
 
     from emma.rendering.model import FlameGaussianModel
-    from emma.runtime.media_runtime import verify_media_runtime
+    from emma.runtime.media_runtime import ffmpeg_path
 
-    ffmpeg = verify_media_runtime()["ffmpeg"]["path"]
+    ffmpeg = str(ffmpeg_path())
     model = FlameGaussianModel(3, n_shape=300)
     model.load_ply(str(avatar / "point_cloud.ply"), has_target=False)
     if model.num_timesteps < 1:

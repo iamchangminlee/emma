@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
@@ -11,6 +10,7 @@ from scene.flame_gaussian_model import FlameGaussianModel
 from utils.sh_utils import SH2RGB
 
 from emma.algorithms.editability.routes.build import load_human_ga_mesh_zero
+from emma.optimization.settings import SOURCE_PRIORS
 
 FINE_NAMES = [
     "eye_left",
@@ -65,44 +65,22 @@ def canonical_fine_face_labels(faces: np.ndarray) -> np.ndarray:
     return face_fine
 
 
-MATERIAL_LABEL_MODE = "runtime_flame_fine_plus_teeth_v1"
-MATERIAL_NAMES = [
-    "skin_face", "skin_neck", "skin_ear", "hair_like", "eye_preserve",
-    "mouth_preserve", "teeth_preserve", "cloth_like", "unknown",
-]
-
-
-def build_material_labels(checkpoint: Path, source_path: str, material_dir: Path) -> dict:
+def build_source_assets(checkpoint: Path, source_scene: Path, material_dir: Path, distribution_dir: Path) -> None:
+    """Extract labels and regularization priors from one checkpoint load."""
     arrays = load_checkpoint_arrays(checkpoint)
     binding = arrays["binding"]
     rgb = arrays["rgb"]
-    _verts, faces = load_human_ga_mesh_zero(checkpoint, source_path, work_dir=material_dir)
+    _vertices, faces = load_human_ga_mesh_zero(checkpoint, str(source_scene), work_dir=material_dir)
     face_fine = canonical_fine_face_labels(faces)
-    fine = np.full((binding.shape[0],), 20, np.int64)
-    valid = (binding >= 0) & (binding < face_fine.shape[0])
+    fine = np.full(binding.shape, 20, np.int64)
+    valid = (binding >= 0) & (binding < face_fine.size)
     fine[valid] = face_fine[binding[valid]]
-    material, confidence = classify_material(fine, rgb)
 
     material_dir.mkdir(parents=True, exist_ok=True)
-    np.save(material_dir / "gaussian_fine_flame_label.npy", fine.astype(np.int64))
-    np.save(material_dir / "gaussian_material_label.npy", material.astype(np.int64))
-    np.save(material_dir / "gaussian_material_confidence.npy", confidence.astype(np.float32))
-    np.save(material_dir / "gaussian_dc_rgb.npy", rgb.astype(np.float32))
-    onehot = np.eye(len(MATERIAL_NAMES), dtype=np.float32)[np.clip(material, 0, len(MATERIAL_NAMES) - 1)]
-    np.savez_compressed(material_dir / "gaussian_material_onehot.npz", onehot=onehot)
-
-    summary = {
-        "checkpoint": str(checkpoint),
-        "source_path": str(source_path),
-        "num_gaussians": int(binding.shape[0]),
-        "label_mode": MATERIAL_LABEL_MODE,
-        "fine_names": FINE_NAMES,
-        "fine_counts": {FINE_NAMES[i]: int((fine == i).sum()) for i in range(len(FINE_NAMES))},
-        "material_names": MATERIAL_NAMES,
-        "material_counts": {MATERIAL_NAMES[i]: int((material == i).sum()) for i in range(len(MATERIAL_NAMES))},
-    }
-    (material_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    return summary
+    np.save(material_dir / "gaussian_fine_flame_label.npy", fine)
+    np.save(material_dir / "gaussian_material_label.npy", classify_material(fine, rgb))
+    np.save(material_dir / "gaussian_dc_rgb.npy", rgb)
+    build_distribution_prior(arrays, distribution_dir)
 
 
 def load_checkpoint_arrays(path: Path) -> dict[str, np.ndarray]:
@@ -143,7 +121,6 @@ HAIR_LIKE = 3
 EYE_PRESERVE = 4
 MOUTH_PRESERVE = 5
 TEETH_PRESERVE = 6
-CLOTH_LIKE = 7
 UNKNOWN = 8
 
 
@@ -203,31 +180,53 @@ def per_face_residual(values: np.ndarray, binding: np.ndarray) -> np.ndarray:
     return out
 
 
-def classify_material(fine: np.ndarray, rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def classify_material(fine: np.ndarray, rgb: np.ndarray) -> np.ndarray:
     fine = fine.reshape(-1).astype(np.int64)
     rgb = rgb.reshape(-1, 3).astype(np.float32)
     n = fine.shape[0]
     material = np.full((n,), UNKNOWN, np.int64)
-    confidence = np.full((n,), 0.72, np.float32)
     lum = 0.299 * rgb[:, 0] + 0.587 * rgb[:, 1] + 0.114 * rgb[:, 2]
     sat = (rgb.max(1) - rgb.min(1)) / np.maximum(rgb.max(1), 1e-6)
 
     material[np.isin(fine, [14, 15, 16, 17])] = SKIN_NECK
-    confidence[np.isin(fine, [14, 15, 16, 17])] = 0.88
     material[np.isin(fine, [11, 12, 13])] = SKIN_EAR
-    confidence[np.isin(fine, [11, 12, 13])] = 0.92
     material[np.isin(fine, [0, 1, 2, 3, 4])] = EYE_PRESERVE
-    confidence[np.isin(fine, [0, 1, 2, 3, 4])] = 0.90
     material[np.isin(fine, [5, 6, 7, 8])] = MOUTH_PRESERVE
-    confidence[np.isin(fine, [5, 6, 7, 8])] = 0.88
     material[fine == 21] = TEETH_PRESERVE
-    confidence[fine == 21] = 0.96
 
     hair_mask = np.isin(fine, [18, 19]) | ((fine == 20) & ((lum < 0.34) | ((lum < 0.42) & (sat > 0.18))))
     material[hair_mask] = HAIR_LIKE
-    confidence[hair_mask] = 0.85
 
     skin_face = material == UNKNOWN
     material[skin_face] = SKIN_FACE
-    confidence[skin_face] = 0.82
-    return material, confidence
+    return material
+
+
+def build_distribution_prior(arrays: dict[str, np.ndarray], distribution_dir: Path) -> None:
+    xyz = arrays["xyz"]
+    rgb = arrays["rgb"]
+    opacity = arrays["opacity"]
+    log_scale = arrays["log_scale"]
+    log_scale_axes = arrays["log_scale_axes"]
+    binding = arrays["binding"]
+    xyz_face_residual = per_face_residual(xyz, binding)
+    color_dev = per_face_deviation(rgb, binding)
+    luma = 0.299 * rgb[:, 0] + 0.587 * rgb[:, 1] + 0.114 * rgb[:, 2]
+    saturation = (rgb.max(1) - rgb.min(1)).clip(0.0, 1.0)
+    bright_low_op = (luma * (1.0 - opacity)).clip(0.0, 1.0)
+    gray_low_op = ((1.0 - saturation) * luma * (1.0 - opacity)).clip(0.0, 1.0)
+
+    finite = np.isfinite(color_dev) & np.isfinite(opacity) & np.isfinite(log_scale)
+    priors = {
+        "weight": finite,
+        "color_dev": color_dev,
+        "opacity": opacity,
+        "log_scale": log_scale,
+        "log_scale_axes": log_scale_axes,
+        "xyz_face_residual": xyz_face_residual,
+        "bright_low_op": bright_low_op,
+        "gray_low_op": gray_low_op,
+    }
+    distribution_dir.mkdir(parents=True, exist_ok=True)
+    for name, filename in SOURCE_PRIORS.items():
+        np.save(distribution_dir / filename, priors[name].astype(np.float32))

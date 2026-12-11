@@ -1,208 +1,54 @@
-"""Shared authentication for physically captured scientific environments.
+"""Verify the installed GA, VHAP, and FLUX application profiles."""
 
-GA preprocessing, VHAP, and FLUX2 intentionally use different package stacks.
-They remain separate immutable environments; only their identical lock-file
-validation is shared here.
-"""
-
-from __future__ import annotations
-
-import hashlib
-import json
-import os
-import stat
 from dataclasses import dataclass
+import json
 from pathlib import Path
-from typing import Any, Sequence
 
 from emma.paths import EMMA_RESOURCE_ROOT, EMMS_ENV_ROOT, EMMS_SOURCE_ROOT
-from emma.runtime.integrity import fingerprint
-from emma.runtime.integrity import sha256_file as _sha256
+from emma.runtime.integrity import sha256_bytes, sha256_file
 
 
 class EnvironmentError(RuntimeError):
-    """Raised when an offline environment is absent or no longer authentic."""
+    """The pinned conda profile is missing or changed."""
 
 
 @dataclass(frozen=True)
 class Environment:
-    """Authenticated interpreter and package identity for one runtime profile."""
-
     root: Path
     python: Path
     manifest_sha256: str
-    packages: dict[str, str]
 
 
-def _installed_profile(root: Path, executable_hash: str) -> str | None:
-    """Conda rewrites the Python binary prefix. Verify the upstream and relocated identities."""
-    for name in ("ga", "vhap", "flux"):
-        path = EMMS_SOURCE_ROOT / "environment/linux" / f"{name}.json"
-        spec = json.loads(path.read_text())
-        if spec["directory"] != root.name:
-            continue
-        lock_hash = _sha256(path)
-        stamp = EMMA_RESOURCE_ROOT / ".emma-install" / (name + ".done")
-        if not stamp.is_file() or stamp.read_text() != lock_hash:
-            return None
+def verify_environment(name: str) -> Environment:
+    lock = EMMS_SOURCE_ROOT / "environment/linux" / f"{name}.json"
+    stamp = EMMA_RESOURCE_ROOT / ".emma-install" / f"{name}.done"
+    try:
+        if lock.is_symlink() or stamp.is_symlink():
+            raise ValueError("symlinked profile lock or installation stamp")
+        lock_data = lock.read_bytes()
+        lock_hash = sha256_bytes(lock_data)
+        if stamp.read_text() != lock_hash:
+            raise ValueError("installation stamp differs from the profile lock")
+        spec = json.loads(lock_data)
+        root = EMMS_ENV_ROOT / spec["directory"]
+        python = root / "bin/python"
+        if root.resolve(strict=True) != root:
+            raise ValueError("environment directory is redirected")
+        resolved = python.resolve(strict=True)
+        resolved.relative_to(root)
+
+        # Conda can relocate the executable after verifying its package.
         pin = spec["interpreter"]
-        record = json.loads((root / "conda-meta" / pin["record"]).read_text())
-        if record.get("sha256") != pin["package_sha256"]:
-            return None
-        for item in record["paths_data"]["paths"]:
-            if (item["_path"] == "bin/python3.10" and item["sha256"] == pin["file_sha256"]
-                    and item.get("sha256_in_prefix") == executable_hash):
-                return lock_hash
-    return None
-
-
-def verify_captured_environment(
-    lock_path: Path,
-    *,
-    expected_kind: str,
-    label: str,
-    deep: bool = False,
-) -> Environment:
-    """Authenticate one content-addressed, EMMS-owned environment."""
-
-    if not lock_path.is_file() or lock_path.is_symlink():
-        raise EnvironmentError(f"missing {label} lock: {lock_path}")
-    try:
-        document: dict[str, Any] = json.loads(lock_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        raise EnvironmentError(f"invalid {label} lock: {lock_path}") from error
-    claimed = document.pop("lock_payload_sha256", None)
-    if claimed != fingerprint(document):
-        raise EnvironmentError(f"{label} lock fingerprint mismatch")
-    if (
-        document.get("schema_version") != 1
-        or document.get("kind") != expected_kind
-        or document.get("status") != "captured-offline"
-        or document.get("network_fallback") is not False
-    ):
-        raise EnvironmentError(f"unexpected {label} lock contract")
-
-    root = EMMS_ENV_ROOT / str(document["runtime_directory"])
-    if not root.is_dir() or root.is_symlink():
-        raise EnvironmentError(f"missing or unsafe {label}: {root}")
-    python = root / "bin" / "python"
-    try:
-        resolved_python = python.resolve(strict=True)
-        resolved_python.relative_to(root)
-    except (OSError, ValueError) as error:
-        raise EnvironmentError(f"unsafe {label} Python: {python}") from error
-    interpreter_hash = _sha256(resolved_python)
-    profile_hash = document["manifest_sha256"]
-    if interpreter_hash != document["python_sha256"]:
-        try:
-            profile_hash = _installed_profile(root, interpreter_hash)
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            raise EnvironmentError(f"invalid public profile receipt for {label}") from error
-        if profile_hash is None:
-            raise EnvironmentError(f"{label} Python identity mismatch")
-        if deep:
-            raise EnvironmentError("deep historical prefix comparison requires the original captured environment")
-
-    if deep:
-        observed = _prefix_manifest(root)
-        expected = {
-            "counts": document["counts"],
-            "regular_bytes": document["regular_bytes"],
-            "manifest_sha256": document["manifest_sha256"],
-            "python_sha256": document["python_sha256"],
-        }
-        current = {key: observed[key] for key in expected}
-        if current != expected:
-            raise EnvironmentError(f"{label} tree changed: {current}")
-
-    packages = document.get("packages")
-    if not isinstance(packages, dict) or not packages:
-        raise EnvironmentError(f"{label} package inventory is missing")
-    return Environment(
-        root=root,
-        python=python,
-        manifest_sha256=str(profile_hash),
-        packages={str(key): str(value) for key, value in packages.items()},
-    )
-
-
-def _prefix_manifest(prefix: Path) -> dict[str, Any]:
-    if not prefix.is_dir() or prefix.is_symlink():
-        raise EnvironmentError(f"candidate prefix is unsafe: {prefix}")
-    digest = hashlib.sha256()
-    counts = {"directory": 0, "regular": 0, "symlink": 0}
-    regular_bytes = 0
-    for path in sorted(prefix.rglob("*"), key=lambda item: item.as_posix()):
-        relative = path.relative_to(prefix).as_posix()
-        metadata = path.lstat()
-        if stat.S_ISDIR(metadata.st_mode):
-            record: Sequence[Any] = (
-                relative,
-                "directory",
-                metadata.st_mode & 0o7777,
-                0,
-                None,
-            )
-            counts["directory"] += 1
-        elif stat.S_ISREG(metadata.st_mode):
-            file_sha = _sha256(path)
-            record = (
-                relative,
-                "regular",
-                metadata.st_mode & 0o7777,
-                metadata.st_size,
-                file_sha,
-            )
-            counts["regular"] += 1
-            regular_bytes += metadata.st_size
-        elif stat.S_ISLNK(metadata.st_mode):
-            target = os.readlink(path)
-            resolved = (path.parent / target).resolve(strict=False)
-            try:
-                resolved.relative_to(prefix)
-            except ValueError as error:
-                raise EnvironmentError(
-                    f"candidate symlink escapes prefix: {relative}->{target}"
-                ) from error
-            record = (relative, "symlink", metadata.st_mode & 0o7777, 0, target)
-            counts["symlink"] += 1
-        else:
-            raise EnvironmentError(f"special file in candidate prefix: {relative}")
-        digest.update(
-            json.dumps(record, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-        )
-        digest.update(b"\n")
-    return {
-        "prefix": str(prefix),
-        "counts": counts,
-        "regular_bytes": regular_bytes,
-        "manifest_sha256": digest.hexdigest(),
-        "python_sha256": _sha256((prefix / "bin" / "python").resolve()),
-    }
-
-
-def verify_ga_preprocess_runtime(*, deep: bool = False) -> Environment:
-    return verify_captured_environment(
-        EMMS_SOURCE_ROOT / "environment/ga-preprocess-runtime-v1.json",
-        expected_kind="emms.ga-preprocess-runtime-lock",
-        label="GA preprocess runtime",
-        deep=deep,
-    )
-
-
-def verify_vhap_preprocess_runtime(*, deep: bool = False) -> Environment:
-    return verify_captured_environment(
-        EMMS_SOURCE_ROOT / "environment/vhap-preprocess-runtime-v1.json",
-        expected_kind="emms.vhap-preprocess-runtime-lock",
-        label="VHAP preprocess runtime",
-        deep=deep,
-    )
-
-
-def verify_flux2_runtime(*, deep: bool = False) -> Environment:
-    return verify_captured_environment(
-        EMMS_SOURCE_ROOT / "environment/flux2-runtime-v1.json",
-        expected_kind="emms.flux2-runtime-lock",
-        label="FLUX2 runtime",
-        deep=deep,
-    )
+        record_path = root / "conda-meta" / pin["record"]
+        if record_path.resolve(strict=True) != record_path:
+            raise ValueError("conda metadata is redirected")
+        record = json.loads(record_path.read_text())
+        if record["sha256"] != pin["package_sha256"]:
+            raise ValueError("Python package differs from the profile lock")
+        executable = next(item for item in record["paths_data"]["paths"] if item["_path"] == "bin/python3.10")
+        if (executable["sha256"] != pin["file_sha256"]
+                or sha256_file(resolved) != executable.get("sha256_in_prefix", executable["sha256"])):
+            raise ValueError("Python executable differs from the installed package")
+    except (OSError, KeyError, StopIteration, TypeError, ValueError) as error:
+        raise EnvironmentError(f"Run bash install.sh to repair the {name} runtime: {error}") from error
+    return Environment(root=root, python=python, manifest_sha256=lock_hash)

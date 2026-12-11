@@ -10,17 +10,14 @@ import sys
 import numpy as np
 from PIL import Image
 
-from emma.runtime.preprocess_assets import verify_preprocess_assets
-
 
 def build_parser() -> argparse.ArgumentParser:
-    assets = verify_preprocess_assets()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
-    parser.add_argument("--depth-model", type=Path, default=assets.depth_model)
-    parser.add_argument("--dsine-root", type=Path, default=assets.dsine_root)
-    parser.add_argument("--dsine-ckpt", type=Path, default=assets.dsine_checkpoint)
+    parser.add_argument("--depth-model", type=Path, required=True)
+    parser.add_argument("--dsine-root", type=Path, required=True)
+    parser.add_argument("--dsine-ckpt", type=Path, required=True)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--mask-white-thr", type=int, default=12)
     return parser

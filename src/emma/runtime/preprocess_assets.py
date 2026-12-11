@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
-import stat
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -45,31 +43,6 @@ class PreprocessAssets:
     flux2_model: Path
     vhap_flame: Path
     uv_masks: Path
-
-
-def _tree_identity(root: Path) -> dict[str, int | str]:
-    digest = hashlib.sha256()
-    count = 0
-    size = 0
-    for path in sorted(root.rglob("*"), key=lambda item: item.relative_to(root).as_posix()):
-        relative = path.relative_to(root).as_posix()
-        metadata = path.lstat()
-        mode = stat.S_IMODE(metadata.st_mode)
-        if path.is_symlink():
-            raise PreprocessAssetError(f"preprocess asset contains a symlink: {path}")
-        if path.is_dir():
-            record = f"d\0{relative}\0{mode:o}\n".encode("utf-8")
-        elif path.is_file():
-            file_digest = _sha256(path)
-            record = (
-                f"f\0{relative}\0{mode:o}\0{metadata.st_size}\0{file_digest}\n"
-            ).encode("utf-8")
-            count += 1
-            size += metadata.st_size
-        else:
-            raise PreprocessAssetError(f"unsupported preprocess asset: {path}")
-        digest.update(record)
-    return {"tree_sha256": digest.hexdigest(), "file_count": count, "size_bytes": size}
 
 
 def _load_lock() -> dict[str, Any]:
@@ -130,7 +103,6 @@ def _verify_shared_component(
     receipt: dict[str, Any],
     prefix: str,
     expected_tree_sha256: str,
-    deep: bool,
 ) -> None:
     components = receipt.get("components")
     component = next(
@@ -180,12 +152,10 @@ def _verify_shared_component(
         record = expected[relative]
         if path.stat().st_size != record.get("size_bytes"):
             raise PreprocessAssetError(f"shared asset size changed: {path}")
-        if deep and _sha256(path) != record.get("sha256"):
-            raise PreprocessAssetError(f"shared asset content changed: {path}")
 
 
-def verify_preprocess_assets(*, deep: bool = False) -> PreprocessAssets:
-    """Verify fixed entrypoints, and optionally the complete 805 MiB tree."""
+def verify_preprocess_assets() -> PreprocessAssets:
+    """Verify the required model files and locked asset inventory."""
 
     lock = _load_lock()
     root = ASSET_ROOT / str(lock["asset_directory"])
@@ -193,14 +163,6 @@ def verify_preprocess_assets(*, deep: bool = False) -> PreprocessAssets:
         raise PreprocessAssetError(f"missing preprocess asset tree: {root}")
     if not root.name.endswith(str(lock["tree_sha256"])[:20]):
         raise PreprocessAssetError("preprocess asset directory is not content-addressed")
-    if deep:
-        observed = _tree_identity(root)
-        expected = {
-            key: lock[key] for key in ("tree_sha256", "file_count", "size_bytes")
-        }
-        if observed != expected:
-            raise PreprocessAssetError(f"preprocess asset tree changed: {observed}")
-
     components = lock["components"]
     dsine = root / "models" / "dsine"
     depth = root / "models" / "depth-anything-v2-small"
@@ -265,14 +227,12 @@ def verify_preprocess_assets(*, deep: bool = False) -> PreprocessAssets:
         receipt=shared_receipt,
         prefix=shared["flux2_root"].split("/", 1)[1],
         expected_tree_sha256=shared["flux2_tree_sha256"],
-        deep=deep,
     )
     _verify_shared_component(
         flame,
         receipt=shared_receipt,
         prefix=shared["vhap_flame_root"].split("/", 1)[1],
         expected_tree_sha256=shared["vhap_flame_tree_sha256"],
-        deep=deep,
     )
     if not vhap_runtime.is_dir() or vhap_runtime.is_symlink():
         raise PreprocessAssetError(f"missing VHAP preprocess runtime: {vhap_runtime}")
@@ -282,37 +242,6 @@ def verify_preprocess_assets(*, deep: bool = False) -> PreprocessAssets:
         raise PreprocessAssetError(
             f"missing VHAP nvdiffrast runtime: {vhap_nvdiffrast_root}"
         )
-    if deep:
-        observed_vhap = _tree_identity(vhap_runtime)
-        expected_vhap = {
-            "tree_sha256": runtimes["vhap_tree_sha256"],
-            "file_count": runtimes["vhap_file_count"],
-            "size_bytes": runtimes["vhap_size_bytes"],
-        }
-        if observed_vhap != expected_vhap:
-            raise PreprocessAssetError(
-                f"VHAP preprocess runtime changed: {observed_vhap}"
-            )
-        observed_geffnet = _tree_identity(geffnet_root)
-        expected_geffnet = {
-            "tree_sha256": runtimes["geffnet_tree_sha256"],
-            "file_count": runtimes["geffnet_file_count"],
-            "size_bytes": runtimes["geffnet_size_bytes"],
-        }
-        if observed_geffnet != expected_geffnet:
-            raise PreprocessAssetError(
-                f"geffnet runtime changed: {observed_geffnet}"
-            )
-        observed_nvdiffrast = _tree_identity(vhap_nvdiffrast_root)
-        expected_nvdiffrast = {
-            "tree_sha256": runtimes["vhap_nvdiffrast_tree_sha256"],
-            "file_count": runtimes["vhap_nvdiffrast_file_count"],
-            "size_bytes": runtimes["vhap_nvdiffrast_size_bytes"],
-        }
-        if observed_nvdiffrast != expected_nvdiffrast:
-            raise PreprocessAssetError(
-                f"VHAP nvdiffrast runtime changed: {observed_nvdiffrast}"
-            )
     if not (vhap_runtime / "asset" / "flame" / "flame2023.pkl").is_file():
         raise PreprocessAssetError("VHAP preprocess runtime has no FLAME assets")
     uv_masks = _require_file(

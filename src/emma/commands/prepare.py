@@ -15,6 +15,7 @@ from emma.pipeline.inputs import (
     _RUN_ID,
     RUN_INPUT_BINDINGS,
     case_input_paths,
+    input_bundle_for_run,
     load_case,
 )
 from emma.runtime.integrity import fingerprint, sha256_file
@@ -53,9 +54,20 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
             raise ValueError(f"input contains the destination: {path}")
         entries.append((key, role, path, is_file))
 
+    binding = RUN_INPUT_BINDINGS / f"{run_id}.json"
+    if os.path.lexists(binding):
+        descriptor, _ = input_bundle_for_run(run_id, case_key)
+        records = []
+        for key, role, path, is_file in entries:
+            kind = "regular_file" if is_file else "directory_tree"
+            record = describe_detached_artifact(path, kind, borrowed=True)
+            records.append(dict(record, logical_path=key, logical_role=role))
+        if fingerprint(sorted(records, key=lambda record: record["logical_path"])) != descriptor.payload_identity_sha256:
+            raise ValueError(f"run ID already binds different inputs: {run_id}")
+        return binding
+
     inputs.mkdir(parents=True, exist_ok=True)
     RUN_INPUT_BINDINGS.mkdir(parents=True, exist_ok=True)
-    binding = RUN_INPUT_BINDINGS / f"{run_id}.json"
     with TemporaryDirectory(dir=inputs, prefix=".prepare-") as tmp:
         stage = Path(tmp) / "bundle"
         payload = stage / "payload"

@@ -32,8 +32,6 @@ class RouteControlParameters:
     hair2skin_geo_boost: float = 1.0
     hair2skin_app_boost: float = 1.0
     hair2skin_transport_boost: float = 1.0
-    hair2skin_volume_boundary_weight: float = 0.0
-    hair2skin_volume_spill_weight: float = 0.0
     hair2skin_geo_volume_weight: float = 0.0
     hair2skin_app_volume_weight: float = 0.0
     hair2skin_physical_volume_weight: float = 1.0
@@ -115,21 +113,10 @@ def build_route_controls(
     source_preserve = _load_mask(route_dir, "gaussian_src_pres.npy", count)
     surface_cover = _load_mask(route_dir, "gaussian_surf_cover.npy", count)
     hair2skin = _load_mask(route_dir, "gaussian_hair2skin.npy", count)
-    hair_boundary = _load_mask(
-        route_dir, "gaussian_hair_boundary_weak.npy", count
-    )
-    hair_spill = _load_mask(route_dir, "gaussian_hair_spill_weak.npy", count)
     uncertain = _load_mask(route_dir, "gaussian_uncertain_region.npy", count)
 
     p = parameters
-    hair2skin_volume = np.maximum(
-        hair2skin,
-        np.maximum(
-            p.hair2skin_volume_boundary_weight * hair_boundary,
-            p.hair2skin_volume_spill_weight * hair_spill,
-        ),
-    )
-    hair2skin_volume = np.clip(hair2skin_volume, 0.0, 1.0)
+    hair2skin_volume = hair2skin
     hair2skin_geo = np.maximum(
         hair2skin, p.hair2skin_geo_volume_weight * hair2skin_volume
     )
@@ -265,8 +252,6 @@ def build_route_controls(
             "surf_cover": _stats(surface_cover),
             "hair2skin": _stats(hair2skin),
             "app_opacity_release": _stats(app_opacity_release),
-            "hair_boundary_weak": _stats(hair_boundary),
-            "hair_spill_weak": _stats(hair_spill),
             "hair2skin_volume": _stats(hair2skin_volume),
         },
         "files": {name: str(path) for name, path in files.items()},

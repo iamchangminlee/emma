@@ -20,11 +20,7 @@ def _verify_python():
 def main(argv=None):
     from emma.preprocessing.process import build_ga_environment, build_vhap_environment
     from emma.runtime.dependency_lock import verify_scientific_dependencies
-    from emma.runtime.environments import (
-        verify_flux2_runtime,
-        verify_ga_preprocess_runtime,
-        verify_vhap_preprocess_runtime,
-    )
+    from emma.runtime.environments import verify_environment
     from emma.runtime.preprocess_assets import verify_preprocess_assets
     from emma.runtime.gpu import check_gpu
     from emma.runtime.release import verify_release
@@ -35,16 +31,18 @@ def main(argv=None):
     try:
         for name, check in (("core Python", _verify_python), ("EMMA source release", verify_release),
                             ("scientific dependencies", verify_scientific_dependencies),
-                            ("GA Python", verify_ga_preprocess_runtime), ("VHAP Python", verify_vhap_preprocess_runtime),
-                            ("FLUX Python", verify_flux2_runtime), ("preprocessing models", verify_preprocess_assets)):
+                            ("preprocessing models", verify_preprocess_assets)):
             check()
             print(f"OK  {name}", flush=True)
+        profiles = {name: verify_environment(name) for name in ("ga", "vhap", "flux")}
+        for name in profiles:
+            print(f"OK  {name} Python", flush=True)
         if args.gpu is not None:
             check_gpu(gpu=args.gpu)
             base = dict(os.environ, CUDA_VISIBLE_DEVICES=str(args.gpu), PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1")
             for label, runtime, environment, probe in (
-                ("GA OpenCV", verify_ga_preprocess_runtime(), build_ga_environment, "import cv2"),
-                ("VHAP landmark detector", verify_vhap_preprocess_runtime(), build_vhap_environment,
+                ("GA OpenCV", profiles["ga"], build_ga_environment, "import cv2"),
+                ("VHAP landmark detector", profiles["vhap"], build_vhap_environment,
                  "import torch, dlib; dlib.get_frontal_face_detector()"),
             ):
                 subprocess.run([str(runtime.python), "-c", probe], env=environment(base, runtime=runtime), check=True)

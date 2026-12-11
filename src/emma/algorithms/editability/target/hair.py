@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
-import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,35 +14,18 @@ from PIL import Image
 
 from emma.algorithms.morphing.optimizer.views.scene_multiview import build_ga_scene_multiview_items
 from emma.rendering.model import load_gaussian_model
-from emma.runtime.gpu import SCIENTIFIC_RUNTIME
-
-
-def parse_range(text: str) -> list[int]:
-    out: list[int] = []
-    for part in str(text).split(','):
-        part = part.strip()
-        if not part:
-            continue
-        if '-' in part:
-            a, b = part.split('-', 1)
-            out.extend(range(int(a), int(b) + 1))
-        else:
-            out.append(int(part))
-    return out
+from local_renderer import Renderer
+from emma.algorithms.morphing.objectives.multiview.mesh import (
+    canonical_mvc_load_textured_obj,
+    canonical_mvc_render_textured_mesh,
+)
 
 
 @torch.no_grad()
-def apply_single_motion_npz(gaussians, npz_path: str, fields: str) -> dict[str, float]:
-    if not npz_path:
-        return {}
-    data = np.load(npz_path)
-    selected = [field.strip() for field in str(fields).split(",") if field.strip()]
-    valid = {"translation", "rotation", "neck_pose", "jaw_pose", "eyes_pose", "expr"}
-    unknown = sorted(set(selected) - valid)
-    if unknown:
-        raise ValueError(f"Unknown motion fields: {unknown}; valid={sorted(valid)}")
-    copied: dict[str, float] = {}
-    for key in selected:
+def apply_neutral_motion(gaussians, path: Path) -> None:
+    with np.load(path) as motion:
+        data = dict(motion)
+    for key in ("translation", "rotation", "neck_pose", "jaw_pose", "eyes_pose", "expr"):
         if key not in data or key not in gaussians.flame_param:
             continue
         target = gaussians.flame_param[key]
@@ -56,35 +37,11 @@ def apply_single_motion_npz(gaussians, npz_path: str, fields: str) -> dict[str, 
                 f"{key} shape mismatch: npz {tuple(value.shape)} vs target timestep {tuple(target.shape[1:])}"
             )
         gaussians.flame_param[key] = value.unsqueeze(0).expand(target.shape[0], *value.shape).clone()
-        copied[key] = float(torch.linalg.vector_norm(value).detach().cpu())
     if "dynamic_offset" in gaussians.flame_param:
         gaussians.flame_param["dynamic_offset"] = torch.zeros_like(gaussians.flame_param["dynamic_offset"])
-        copied["dynamic_offset"] = 0.0
     if gaussians.flame_param_orig is not None:
         gaussians.flame_param_orig = {k: v.detach().clone() for k, v in gaussians.flame_param.items()}
     gaussians.select_mesh_by_timestep(0)
-    return copied
-
-
-def cam_id_from_name(cam, fallback: int) -> int:
-    name = str(getattr(cam, 'image_name', '') or '')
-    try:
-        return int(name.rsplit('_', 1)[-1])
-    except Exception:
-        return int(fallback)
-
-
-def detect_front_hair(rgb: np.ndarray) -> np.ndarray:
-    h, w = rgb.shape[:2]
-    yy, xx = np.mgrid[:h, :w]
-    lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
-    mx = rgb.max(axis=2)
-    mn = rgb.min(axis=2)
-    sat = (mx - mn) / np.maximum(mx, 1e-6)
-    fg = lum < 0.94
-    top = yy < int(0.42 * h)
-    center = (xx > int(0.15 * w)) & (xx < int(0.85 * w))
-    return fg & top & center & ((lum < 0.30) | ((lum < 0.40) & (sat > 0.16)))
 
 
 def fit_max_side(img: Image.Image, max_side: int) -> Image.Image:
@@ -99,130 +56,38 @@ def fit_max_side(img: Image.Image, max_side: int) -> Image.Image:
     )
 
 
-def largest_connected_component(mask: np.ndarray) -> tuple[np.ndarray, dict[str, int]]:
-    mask = np.asarray(mask, dtype=bool)
-    if not mask.any():
-        return mask, {"component_count": 0, "largest_component_pixels": 0, "raw_pixels": 0}
-    try:
-        from scipy import ndimage
+def largest_connected_component(mask: np.ndarray) -> np.ndarray:
+    from scipy import ndimage
 
-        labels, num = ndimage.label(mask, structure=np.ones((3, 3), dtype=np.uint8))
-        if int(num) <= 1:
-            return mask, {
-                "component_count": int(num),
-                "largest_component_pixels": int(mask.sum()),
-                "raw_pixels": int(mask.sum()),
-            }
-        counts = np.bincount(labels.reshape(-1))
-        counts[0] = 0
-        keep = int(counts.argmax())
-        out = labels == keep
-        return out, {
-            "component_count": int(num),
-            "largest_component_pixels": int(out.sum()),
-            "raw_pixels": int(mask.sum()),
-        }
-    except Exception:
-        # Small dependency-free fallback for environments without scipy.
-        h, w = mask.shape
-        seen = np.zeros_like(mask, dtype=bool)
-        best: list[tuple[int, int]] = []
-        comp_count = 0
-        for y in range(h):
-            for x in range(w):
-                if not mask[y, x] or seen[y, x]:
-                    continue
-                comp_count += 1
-                stack = [(y, x)]
-                seen[y, x] = True
-                comp: list[tuple[int, int]] = []
-                while stack:
-                    cy, cx = stack.pop()
-                    comp.append((cy, cx))
-                    for ny in range(max(0, cy - 1), min(h, cy + 2)):
-                        for nx in range(max(0, cx - 1), min(w, cx + 2)):
-                            if mask[ny, nx] and not seen[ny, nx]:
-                                seen[ny, nx] = True
-                                stack.append((ny, nx))
-                if len(comp) > len(best):
-                    best = comp
-        out = np.zeros_like(mask, dtype=bool)
-        for y, x in best:
-            out[y, x] = True
-        return out, {
-            "component_count": int(comp_count),
-            "largest_component_pixels": int(out.sum()),
-            "raw_pixels": int(mask.sum()),
-        }
+    labels, count = ndimage.label(mask, structure=np.ones((3, 3), dtype=np.uint8))
+    if count <= 1:
+        return mask
+    sizes = np.bincount(labels.ravel())
+    sizes[0] = 0
+    return labels == sizes.argmax()
 
 
-def resolve_parser_model(model: str) -> str:
-    path = Path(model)
-    if path.exists():
-        return str(path)
-    if model == "jonathandinu/face-parsing":
-        snap_root = SCIENTIFIC_RUNTIME / "assets/hf_cache/hub/models--jonathandinu--face-parsing/snapshots"
-        if snap_root.exists():
-            snaps = sorted(p for p in snap_root.iterdir() if p.is_dir())
-            if snaps:
-                return str(snaps[-1])
-    return model
-
-
-@torch.no_grad()
-def load_hair_parser(model_name: str, device: str, local_files_only: bool):
+def load_hair_parser(snapshot: Path):
     from transformers import AutoImageProcessor, SegformerForSemanticSegmentation
 
-    model_ref = resolve_parser_model(model_name)
-    processor = AutoImageProcessor.from_pretrained(model_ref, local_files_only=local_files_only)
-    model = SegformerForSemanticSegmentation.from_pretrained(model_ref, local_files_only=local_files_only)
-    model.to(device).eval()
-    id2label = {int(k): str(v) for k, v in model.config.id2label.items()}
-    return processor, model, id2label, model_ref
+    processor = AutoImageProcessor.from_pretrained(snapshot, local_files_only=True)
+    model = SegformerForSemanticSegmentation.from_pretrained(snapshot, local_files_only=True)
+    model.to("cuda").eval()
+    return processor, model
 
 
 @torch.no_grad()
-def detect_hair_parser_loaded(
-    rgb: np.ndarray,
-    processor,
-    model,
-    id2label: dict[int, str],
-    device: str,
-    max_side: int,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, int]]:
-    image_full = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8), "RGB")
-    image = fit_max_side(image_full, max_side)
+def parse_hair(rgb: np.ndarray, processor, model) -> np.ndarray:
+    original = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8), "RGB")
+    image = fit_max_side(original, 1024)
     inputs = processor(images=image, return_tensors="pt")
-    inputs = {k: v.to(device) for k, v in inputs.items()}
-    logits = model(**inputs).logits
+    logits = model(**{key: value.to("cuda") for key, value in inputs.items()}).logits
     logits = F.interpolate(logits, size=(image.height, image.width), mode="bilinear", align_corners=False)
-    label_small = logits.argmax(dim=1)[0].detach().cpu().numpy().astype(np.uint8)
-    if image.size != image_full.size:
-        label_img = Image.fromarray(label_small, "L").resize(image_full.size, Image.Resampling.NEAREST)
-        label = np.asarray(label_img, dtype=np.uint8)
-    else:
-        label = label_small
-    hair_ids = [idx for idx, name in id2label.items() if name == "hair"]
-    raw_hair = np.zeros(label.shape, dtype=bool)
-    for idx in hair_ids:
-        raw_hair |= label == idx
-    hair, component_stats = largest_connected_component(raw_hair)
-    return hair, label, raw_hair, component_stats
-
-
-@torch.no_grad()
-def detect_front_hair_parser(
-    rgb: np.ndarray,
-    model_name: str,
-    device: str,
-    max_side: int,
-    local_files_only: bool,
-) -> tuple[np.ndarray, np.ndarray, dict[int, str], np.ndarray, dict[str, int]]:
-    processor, model, id2label, _model_ref = load_hair_parser(model_name, device, local_files_only)
-    hair, label, raw_hair, component_stats = detect_hair_parser_loaded(
-        rgb, processor, model, id2label, device, max_side
-    )
-    return hair, label, id2label, raw_hair, component_stats
+    label = logits.argmax(dim=1)[0].detach().cpu().numpy().astype(np.uint8)
+    if image.size != original.size:
+        label = np.asarray(Image.fromarray(label, "L").resize(original.size, Image.Resampling.NEAREST))
+    hair_ids = [int(idx) for idx, name in model.config.id2label.items() if name == "hair"]
+    return largest_connected_component(np.isin(label, hair_ids))
 
 
 def project_vertices(verts: np.ndarray, cam, x_flip: bool, y_flip: bool) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -287,202 +152,54 @@ def rasterize_face_ids(verts: np.ndarray, faces: np.ndarray, cam, x_flip: bool, 
     return face_id, zbuf
 
 
-def iou_with_alpha(face_id: np.ndarray, alpha_path: Path | None) -> float:
-    if alpha_path is None or not alpha_path.exists():
-        return 0.0
-    pred = face_id >= 0
-    alpha = np.asarray(Image.open(alpha_path).convert('L').resize((face_id.shape[1], face_id.shape[0])), np.float32) > 32
-    inter = float((pred & alpha).sum())
-    union = float((pred | alpha).sum())
-    return inter / max(union, 1.0)
+@torch.no_grad()
+def build_target_hair(
+    checkpoint: Path, source_scene: Path, target_param: Path, target_obj: Path,
+    front: Path, camera: Path, neutral_motion: Path, parser_snapshot: Path, out: Path,
+) -> None:
+    """Locate target hair on the fitted FLAME surface in the calibrated front view."""
+    out.mkdir(parents=True, exist_ok=False)
+    processor, parser = load_hair_parser(parser_snapshot)
+    with Image.open(front) as image:
+        rgb = np.asarray(image.convert("RGB"), np.float32) / 255.0
+    hair = parse_hair(rgb, processor, parser)
 
+    gaussians, scene = load_gaussian_model(SimpleNamespace(
+        checkpoint=str(checkpoint), out_dir=str(out / "_scene_tmp"),
+        source_path=str(source_scene), vhap_param=str(target_param),
+    ))
+    apply_neutral_motion(gaussians, neutral_motion)
+    items, _ = build_ga_scene_multiview_items(scene, SimpleNamespace(
+        ga_mv_camera_ids="", ga_mv_timestep=0,
+        ga_mv_front_gt_path=str(front), ga_mv_extra_front_camera_json=str(camera),
+    ))
+    if len(items) != 1:
+        raise RuntimeError(f"Expected one calibrated front view, got {len(items)}")
+    front_camera = items[0][1]
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--checkpoint', required=True)
-    ap.add_argument('--front-image', required=True)
-    ap.add_argument('--out-dir', required=True)
-    ap.add_argument('--vhap-param', required=True)
-    ap.add_argument('--front-id', type=int, default=8)
-    ap.add_argument('--front-camera-json', default='', help='Optional saved synthetic frontal camera JSON used instead of a GA scene front camera.')
-    ap.add_argument('--motion-npz', default='', help='Optional FLAME npz copied after shape/static replacement for the front target view.')
-    ap.add_argument('--motion-fields', default='translation,rotation,neck_pose,jaw_pose,eyes_pose,expr')
-    ap.add_argument('--ga-timestep', type=int, default=0)
-    ap.add_argument('--mesh-alpha', default='')
-    ap.add_argument('--mesh-render-dir', default='')
-    ap.add_argument('--camera-ids', default='')
-    ap.add_argument('--face-hair-threshold', type=float, default=0.08)
-    ap.add_argument('--hair-detect-mode', choices=['threshold', 'parser'], default='threshold')
-    ap.add_argument('--parser-model', default='jonathandinu/face-parsing')
-    ap.add_argument('--parser-device', default='cuda')
-    ap.add_argument('--parser-max-side', type=int, default=1024)
-    ap.add_argument('--parser-local-files-only', action='store_true')
-    ap.add_argument('--source_path', required=True)
-    args = ap.parse_args()
-
-    out = Path(args.out_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    front = Path(args.front_image)
-    mesh_render_dir = Path(args.mesh_render_dir) if args.mesh_render_dir else None
-    requested_camera_ids = str(args.camera_ids or '').strip()
-    camera_ids = parse_range(requested_camera_ids) if requested_camera_ids else [int(args.front_id)]
-    if int(args.front_id) not in camera_ids:
-        camera_ids = [int(args.front_id)] + camera_ids
-    use_extra_front = bool(str(args.front_camera_json or '').strip())
-
-    parser_bundle = None
-    parser_id2label: dict[int, str] = {}
-    parser_model_ref = ""
-    if args.hair_detect_mode == 'parser':
-        processor, parser_model, parser_id2label, parser_model_ref = load_hair_parser(
-            args.parser_model,
-            args.parser_device,
-            bool(args.parser_local_files_only),
-        )
-        parser_bundle = (processor, parser_model, parser_id2label)
-
-    loader_args = SimpleNamespace(
-        checkpoint=args.checkpoint,
-        out_dir=str(out / '_scene_tmp'),
-        source_path=args.source_path,
-        vhap_param=args.vhap_param,
-        vhap_template_mesh='',
-        flame_motion_source_dir='',
-        flame_motion_fields='',
+    # Match the opacity threshold used for the former 8-bit frontal PNG.
+    mesh = canonical_mvc_load_textured_obj(str(target_obj), device=gaussians._xyz.device)
+    mesh.auto_normal()
+    rendered = canonical_mvc_render_textured_mesh(
+        Renderer(), mesh, gaussians, front_camera, bg_white=True,
+        spp=1, use_obj_vertices=False, camera_mode="current",
     )
-    with torch.no_grad():
-        gaussians, scene = load_gaussian_model(loader_args)
-        copied_motion = apply_single_motion_npz(gaussians, args.motion_npz, args.motion_fields)
-    mv_camera_ids = '' if (use_extra_front and not requested_camera_ids) else ','.join(str(x) for x in camera_ids)
-    mv_args = SimpleNamespace(
-        ga_mv_camera_ids=mv_camera_ids,
-        ga_mv_timestep=int(args.ga_timestep),
-        ga_mv_front_camera_ids='' if use_extra_front else str(args.front_id),
-        ga_mv_front_gt_path=str(front),
-        ga_mv_extra_front_camera_json=str(args.front_camera_json or ''),
-        mv_camera_source='ga_scene',
-    )
-    mv_items, _ = build_ga_scene_multiview_items(scene, mv_args)
-    cam_by_id = {}
-    for fallback, item in zip(camera_ids, mv_items):
-        cam = item[1]
-        cam_by_id[cam_id_from_name(cam, fallback)] = cam
-    for fallback, item in zip(camera_ids, mv_items):
-        cam_by_id.setdefault(int(fallback), item[1])
+    alpha = rendered["alpha"].detach().float().cpu().clamp(0, 1)
+    silhouette = alpha.mul(255).add_(0.5).to(torch.uint8).squeeze().numpy() > 32
 
-    verts = gaussians.verts.detach().squeeze(0).cpu().numpy().astype(np.float32)
+    vertices = gaussians.verts.detach().squeeze(0).cpu().numpy().astype(np.float32)
     faces = gaussians.faces.detach().squeeze(0).cpu().numpy().astype(np.int32)
-    num_faces = int(faces.shape[0])
-    face_score = np.zeros((num_faces,), np.float32)
-    face_visible = np.zeros((num_faces,), dtype=bool)
-    face_view_hits = np.zeros((num_faces,), np.float32)
-    face_view_visible = np.zeros((num_faces,), np.float32)
+    variants = []
+    for flip_x, flip_y in ((False, False), (False, True), (True, False), (True, True)):
+        ids, _ = rasterize_face_ids(vertices, faces, front_camera, flip_x, flip_y)
+        visible = ids >= 0
+        iou = (visible & silhouette).sum() / max((visible | silhouette).sum(), 1)
+        variants.append((iou, ids))
+    _, ids = max(variants, key=lambda entry: entry[0])
+    visible = ids >= 0
+    hits = np.bincount(ids[visible & hair], minlength=len(faces)).astype(np.float32)
+    pixels = np.bincount(ids[visible], minlength=len(faces)).astype(np.float32)
+    binding = load_binding(checkpoint).clip(0, len(faces) - 1)
 
-    parser_component_stats_by_view: dict[str, dict[str, int]] = {}
-    projection_ious: dict[str, dict[str, float]] = {}
-    best_projection_by_view: dict[str, str] = {}
-    for cam_id in camera_ids:
-        cam = cam_by_id[int(cam_id)]
-        if int(cam_id) == int(args.front_id):
-            img_path = front
-        elif mesh_render_dir is not None:
-            img_path = mesh_render_dir / f'00000_{int(cam_id):02d}.png'
-        else:
-            img_path = front
-        if not img_path.exists():
-            continue
-        rgb = np.asarray(Image.open(img_path).convert('RGB'), np.float32) / 255.0
-        if args.hair_detect_mode == 'parser':
-            processor, parser_model, id2label = parser_bundle
-            hair_mask, _, _, component_stats = detect_hair_parser_loaded(
-                rgb,
-                processor,
-                parser_model,
-                id2label,
-                args.parser_device,
-                int(args.parser_max_side),
-            )
-            parser_component_stats_by_view[str(cam_id)] = component_stats
-        else:
-            hair_mask = detect_front_hair(rgb)
-        alpha_path = None
-        if mesh_render_dir is not None:
-            p = mesh_render_dir / '_mesh_alpha' / f'00000_{int(cam_id):02d}.png'
-            if p.exists():
-                alpha_path = p
-        if alpha_path is None and int(cam_id) == int(args.front_id) and args.mesh_alpha:
-            alpha_path = Path(args.mesh_alpha)
-
-        variants = []
-        for xf, yf, name in [
-            (False, False, 'xN_yRenderFlip'),
-            (False, True, 'xN_yNoFlip'),
-            (True, False, 'xFlip_yRenderFlip'),
-            (True, True, 'xFlip_yNoFlip'),
-        ]:
-            fid, _ = rasterize_face_ids(verts, faces, cam, xf, yf)
-            variants.append((iou_with_alpha(fid, alpha_path), xf, yf, name, fid))
-        variants.sort(key=lambda x: x[0], reverse=True)
-        best_iou, _best_xf, _best_yf, best_name, face_id = variants[0]
-        projection_ious[str(cam_id)] = {name: float(iou) for iou, _xf, _yf, name, _fid in variants}
-        best_projection_by_view[str(cam_id)] = best_name
-
-        valid = face_id >= 0
-        total = np.bincount(face_id[valid].reshape(-1), minlength=num_faces).astype(np.float32)
-        hit = np.bincount(face_id[valid & hair_mask].reshape(-1), minlength=num_faces).astype(np.float32)
-        view_score = hit / np.maximum(total, 1.0)
-        view_hair = view_score >= float(args.face_hair_threshold)
-        face_score = np.maximum(face_score, view_score)
-        face_visible |= total > 0
-        face_view_hits += view_hair.astype(np.float32)
-        face_view_visible += (total > 0).astype(np.float32)
-
-    face_hair = face_score >= float(args.face_hair_threshold)
-    binding = load_binding(Path(args.checkpoint))
-    gaussian_target_hair = np.zeros((binding.shape[0],), np.float32)
-    gaussian_target_visible = np.zeros((binding.shape[0],), np.float32)
-    face_idx = np.clip(binding, 0, num_faces - 1)
-    gaussian_target_hair[:] = face_hair[face_idx].astype(np.float32)
-    gaussian_target_visible[:] = face_visible[face_idx].astype(np.float32)
-    gaussian_face_hair_score = face_score[face_idx].astype(np.float32)
-
-    np.save(out / 'face_target_hair_score.npy', face_score.astype(np.float32))
-    np.save(out / 'face_target_hair_binary.npy', face_hair.astype(np.float32))
-    np.save(out / 'face_target_visible.npy', face_visible.astype(np.float32))
-    np.save(out / 'face_target_hair_view_hits.npy', face_view_hits.astype(np.float32))
-    np.save(out / 'face_target_visible_view_count.npy', face_view_visible.astype(np.float32))
-    np.save(out / 'gaussian_target_hair_mesh_overlap.npy', gaussian_target_hair.astype(np.float32))
-    np.save(out / 'gaussian_target_mesh_visible.npy', gaussian_target_visible.astype(np.float32))
-    np.save(out / 'gaussian_target_hair_mesh_score.npy', gaussian_face_hair_score.astype(np.float32))
-
-    meta = {
-        'front_image': str(front),
-        'mesh_render_dir': str(mesh_render_dir) if mesh_render_dir else '',
-        'camera_ids': [int(x) for x in camera_ids],
-        'vhap_param': args.vhap_param,
-        'front_id': int(args.front_id),
-        'front_camera_json': str(args.front_camera_json or ''),
-        'ga_timestep': int(args.ga_timestep),
-        'motion_npz': str(args.motion_npz or ''),
-        'motion_fields': str(args.motion_fields or ''),
-        'copied_motion_norms': copied_motion,
-        'mesh_alpha': str(alpha_path) if alpha_path else '',
-        'projection_variant_by_view': best_projection_by_view,
-        'all_projection_ious_by_view': projection_ious,
-        'hair_detect_mode': args.hair_detect_mode,
-        'parser_model': parser_model_ref if args.hair_detect_mode == 'parser' else '',
-        'parser_hair_component_filter': 'largest_connected_component_8conn_per_view' if args.hair_detect_mode == 'parser' else '',
-        'parser_hair_component_stats_by_view': parser_component_stats_by_view,
-        'face_hair_threshold': float(args.face_hair_threshold),
-        'target_hair_face_count': int(face_hair.sum()),
-        'target_visible_face_count': int(face_visible.sum()),
-        'gaussian_target_hair_mesh_overlap_count': int((gaussian_target_hair > 0.5).sum()),
-        'gaussian_target_mesh_visible_count': int((gaussian_target_visible > 0.5).sum()),
-        'gaussian_map': str(out / 'gaussian_target_hair_mesh_overlap.npy'),
-    }
-    (out / 'summary.json').write_text(json.dumps(meta, indent=2), encoding='utf-8')
-    print(json.dumps(meta, indent=2))
-
-
-if __name__ == "__main__":
-    main()
+    np.save(out / "gaussian_target_hair_mesh_overlap.npy", (hits / np.maximum(pixels, 1.0) >= 0.08)[binding].astype(np.float32))
+    np.save(out / "gaussian_target_mesh_visible.npy", (pixels > 0)[binding].astype(np.float32))

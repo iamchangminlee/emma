@@ -8,12 +8,13 @@ from pathlib import Path
 
 from emma.algorithms.editability.routes import controls, materialize
 from emma.algorithms.morphing.optimizer import artifacts, schedule
-from emma.optimization.context import OptimizationContext, load_optimization_context, verify_final_checkpoint
+from emma.optimization.context import OptimizationContext, optimization_context, verify_final_checkpoint
 from emma.optimization.process import (
     PYTHON, build_optimization_environment, publish_stage_receipt, GA_ROOT,
     sha256, stage_is_current,
 )
 from emma.paths import EMMS_SOURCE_ROOT
+from emma.pipeline.inputs import EditPlan
 from emma.runtime.seeded_python import run_worker
 from emma.runtime.integrity import fingerprint, write_exclusive
 
@@ -56,11 +57,12 @@ def _hair_decision(context: OptimizationContext) -> tuple[str, int]:
     return decision, family_count
 
 
-def morph_avatar(*, case_key: str, run_id: str, gpu: int = 0) -> Path:
+def morph_avatar(plan: EditPlan, records: dict[str, Path], *, gpu: int) -> Path:
     """Run the paper schedule. Each verified receipt depends on its predecessor."""
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
         raise MorphingError("gpu must be a non-negative integer")
-    context = load_optimization_context(case_key=case_key, run_id=run_id)
+    case_key, run_id = plan.case.legacy_case_key, plan.run_id
+    context = optimization_context(plan, records)
     paths = context.paths
     if os.path.lexists(paths.final_manifest):
         verify_final_checkpoint(context)
@@ -72,6 +74,9 @@ def morph_avatar(*, case_key: str, run_id: str, gpu: int = 0) -> Path:
         directory.mkdir(parents=True, exist_ok=True)
 
     environment = build_optimization_environment(context, run_id=run_id, gpu=gpu)
+    # Workers inherit the paths already authenticated by the parent. They
+    # retain independent CUDA processes and RNG state.
+    environment["EMMA_OPTIMIZATION_INPUTS"] = json.dumps([vars(context.inputs), vars(paths)], default=str)
     source = EMMS_SOURCE_ROOT / "src/emma"
     implementation = fingerprint({
         str(path.relative_to(source)): sha256(path) for path in sorted(source.rglob("*.py"))
@@ -98,7 +103,7 @@ def morph_avatar(*, case_key: str, run_id: str, gpu: int = 0) -> Path:
                 action()
             else:
                 if optimizer is None:
-                    argv = [PYTHON, "-m", "emma.optimization.stages", name, case_key, run_id]
+                    argv = [PYTHON, "-m", "emma.optimization.stages", name]
                 else:
                     records.append(artifacts.publish_routecore_recipe(optimizer))
                     argv = optimizer.command

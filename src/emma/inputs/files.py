@@ -20,7 +20,7 @@ class InputContractError(RuntimeError):
     """Raised when a detached scientific input is missing or has changed."""
 
 
-def _sha256_file(path: Path) -> str:
+def _sha256_file(path: Path, *, borrowed: bool = False) -> str:
     digest = hashlib.sha256()
     descriptor = os.open(
         path,
@@ -28,7 +28,7 @@ def _sha256_file(path: Path) -> str:
     )
     try:
         before = os.fstat(descriptor)
-        if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+        if not stat.S_ISREG(before.st_mode) or (not borrowed and before.st_nlink != 1):
             raise InputContractError(f"unsafe detached file: {path}")
         while chunk := os.read(descriptor, _CHUNK_BYTES):
             digest.update(chunk)
@@ -80,7 +80,7 @@ def _symlink_record(path: Path, relative: str, before: os.stat_result) -> dict[s
     }
 
 
-def _tree_records(root: Path) -> list[dict[str, Any]]:
+def _tree_records(root: Path, *, borrowed: bool = False) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
 
     def visit(directory: Path, prefix: str) -> None:
@@ -101,7 +101,11 @@ def _tree_records(root: Path) -> list[dict[str, Any]]:
             path = Path(entry.path)
             before = entry.stat(follow_symlinks=False)
             if stat.S_ISLNK(before.st_mode):
-                records.append(_symlink_record(path, relative, before))
+                link = _symlink_record(path, relative, before)
+                if borrowed and (Path(link["symlink_target"]).is_absolute()
+                                 or not path.resolve(strict=True).is_relative_to(root)):
+                    raise InputContractError(f"input link escapes {root}: {path}")
+                records.append(link)
             elif stat.S_ISDIR(before.st_mode):
                 records.append(
                     {
@@ -117,7 +121,7 @@ def _tree_records(root: Path) -> list[dict[str, Any]]:
                     {
                         "artifact_type": "regular_file",
                         "relative_path": relative,
-                        "sha256": _sha256_file(path),
+                        "sha256": _sha256_file(path, borrowed=borrowed),
                         "size_bytes": before.st_size,
                     }
                 )
@@ -132,7 +136,7 @@ def _tree_records(root: Path) -> list[dict[str, Any]]:
     return records
 
 
-def _observe(path: Path, record: Mapping[str, Any]) -> dict[str, Any]:
+def _observe(path: Path, record: Mapping[str, Any], *, borrowed: bool = False) -> dict[str, Any]:
     try:
         status = path.lstat()
     except OSError as error:
@@ -142,7 +146,7 @@ def _observe(path: Path, record: Mapping[str, Any]) -> dict[str, Any]:
         return {
             "artifact_type": "regular_file",
             "member_count": None,
-            "sha256": _sha256_file(path),
+            "sha256": _sha256_file(path, borrowed=borrowed),
             "size_bytes": status.st_size,
         }
     if artifact_type == "symlink" and stat.S_ISLNK(status.st_mode):
@@ -155,7 +159,7 @@ def _observe(path: Path, record: Mapping[str, Any]) -> dict[str, Any]:
             "symlink_target": observed["symlink_target"],
         }
     if artifact_type == "directory_tree" and stat.S_ISDIR(status.st_mode):
-        members = _tree_records(path)
+        members = _tree_records(path, borrowed=borrowed)
         return {
             "artifact_type": "directory_tree",
             "member_count": len(members),
@@ -167,12 +171,12 @@ def _observe(path: Path, record: Mapping[str, Any]) -> dict[str, Any]:
     )
 
 
-def describe_detached_artifact(path: str | Path, artifact_type: str) -> dict[str, Any]:
+def describe_detached_artifact(path: str | Path, artifact_type: str, *, borrowed: bool = False) -> dict[str, Any]:
     """Return the canonical identity record for one candidate bundle artifact."""
 
     if artifact_type not in {"regular_file", "directory_tree"}:
         raise InputContractError(f"unsupported bundle artifact type: {artifact_type}")
-    return _observe(Path(path), {"artifact_type": artifact_type})
+    return _observe(Path(path), {"artifact_type": artifact_type}, borrowed=borrowed)
 
 
 def _load_manifest(path: Path, expected_sha256: str) -> dict[str, Any]:

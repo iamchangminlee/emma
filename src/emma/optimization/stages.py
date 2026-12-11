@@ -1,6 +1,10 @@
 """Run each GPU-intensive pass in a fresh process to release CUDA memory."""
 
-import argparse
+from argparse import Namespace
+import json
+import os
+from pathlib import Path
+import sys
 from dataclasses import asdict
 
 from emma.algorithms.editability.routes.scale import build_scale_routes
@@ -11,11 +15,12 @@ from emma.algorithms.morphing.surface.hair_normals import snap_hair_family_norma
 from emma.algorithms.morphing.surface.hair_routes import build_hair_routes
 from emma.algorithms.morphing.surface.refine import refine_first_surface
 from emma.algorithms.morphing.surface.sh0_finish import finish_sh0
-from emma.optimization.context import OptimizationContext, load_optimization_context
+from emma.optimization.context import OptimizationInputs, OptimizationPaths
+from emma.optimization.settings import PAPER_SETTINGS
 
 
-def run_stage(stage: str, context: OptimizationContext) -> None:
-    inputs, paths, settings = context.inputs, context.paths, context.recipe
+def run_stage(stage: str, inputs: OptimizationInputs, paths: OptimizationPaths) -> None:
+    settings = PAPER_SETTINGS
     camera = settings.camera
     hair = settings.hair_to_skin
     views = dict(
@@ -46,7 +51,7 @@ def run_stage(stage: str, context: OptimizationContext) -> None:
         )
     elif stage == "coverage":
         scale = settings.scale_routes
-        build_scale_routes(argparse.Namespace(
+        build_scale_routes(Namespace(
             **views, checkpoint=str(paths.preblend_checkpoint),
             output_dir=str(paths.scale_dir), route_dir=str(inputs.route_dir),
             pixel_deficit_floor=scale.pixel_floor, face_hit_threshold=scale.hit_threshold,
@@ -54,7 +59,7 @@ def run_stage(stage: str, context: OptimizationContext) -> None:
         ))
     elif stage == "select":
         selector = settings.selector
-        build_parent_selection(argparse.Namespace(
+        build_parent_selection(Namespace(
             **views, **asdict(selector), checkpoint=str(paths.warmup_checkpoint),
             output_dir=str(paths.selector_dir), route_dir=str(paths.warmup_routes),
             children_per_parent=selector.selector_children_per_parent,
@@ -66,15 +71,15 @@ def run_stage(stage: str, context: OptimizationContext) -> None:
             src_pres_threshold=0.5, tgt_app_threshold=0.5,
         ))
     elif stage == "subdivide":
-        build_child_birth(argparse.Namespace(
+        build_child_birth(Namespace(
             **views, **asdict(settings.variable_children),
             checkpoint=paths.warmup_checkpoint, output_dir=paths.birth_dir,
             selected_parents=paths.selector_parents, mean_radius=paths.mean_radius,
-            deformation_route=inputs.route_distribution_dir / "gaussian_mesh_geometry.npy",
+            deformation_route=inputs.subdivision_geometry,
             save_checkpoint=paths.birth_checkpoint,
         ))
     elif stage == "appearance":
-        finish_sh0(argparse.Namespace(
+        finish_sh0(Namespace(
             **views, checkpoint=str(paths.joint_checkpoint), output_dir=str(paths.sh0_dir),
             route_dir=str(paths.joint_routes), save_checkpoint=str(paths.sh0_checkpoint),
             epochs=settings.sh0_epochs, feature_lr=settings.sh0_feature_lr,
@@ -99,7 +104,7 @@ def run_stage(stage: str, context: OptimizationContext) -> None:
         )
     elif stage in ("refine", "refine-hair"):
         with_hair = stage == "refine-hair"
-        refine_first_surface(argparse.Namespace(
+        refine_first_surface(Namespace(
             **views, **asdict(settings.first_surface),
             checkpoint=str(paths.hair_surface_checkpoint if with_hair else paths.sh0_checkpoint),
             expected_source_iteration=hair.surface_iterations if with_hair else settings.sh0_checkpoint_iteration,
@@ -112,9 +117,7 @@ def run_stage(stage: str, context: OptimizationContext) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage")
-    parser.add_argument("case")
-    parser.add_argument("run_id")
-    args = parser.parse_args()
-    run_stage(args.stage, load_optimization_context(case_key=args.case, run_id=args.run_id))
+    stage, = sys.argv[1:]
+    inputs, paths = json.loads(os.environ["EMMA_OPTIMIZATION_INPUTS"])
+    run_stage(stage, OptimizationInputs(**{key: Path(value) for key, value in inputs.items()}),
+              OptimizationPaths(**{key: Path(value) for key, value in paths.items()}))

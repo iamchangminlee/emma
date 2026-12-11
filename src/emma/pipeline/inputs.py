@@ -10,7 +10,7 @@ from typing import Any
 
 from emma.case import Case
 from emma.paths import EMMS_DATA_ROOT
-from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import IntegrityError, fingerprint, verified_document
 from emma.runtime.integrity import sha256_file as _sha256
 
 RECIPE_ID = "emms_gpt_full_v11"
@@ -120,7 +120,7 @@ def _load_bundle(descriptor: InputBundle) -> dict[str, Any]:
     return bundle
 
 
-def input_bundle_for_run(run_id: str, case_key: str) -> InputBundle:
+def input_bundle_for_run(run_id: str, case_key: str) -> tuple[InputBundle, dict[str, Any]]:
     """Read the run binding created when the input avatar was registered."""
     if not _RUN_ID.fullmatch(run_id):
         raise InputError(f"invalid run_id: {run_id!r}")
@@ -155,7 +155,7 @@ def input_bundle_for_run(run_id: str, case_key: str) -> InputBundle:
                 or fingerprint(bundle["records"]) != descriptor.payload_identity_sha256
                 or case_key not in bundle["qualification_case_set"]):
             raise ValueError("bundle inventory identity mismatch")
-        return descriptor
+        return descriptor, bundle
     except (OSError, KeyError, TypeError, ValueError) as error:
         raise InputError(f"invalid run input binding: {path}: {error}") from error
 
@@ -198,8 +198,7 @@ def plan_edit(
     case = load_case(case_key)
     if not _RUN_ID.fullmatch(recipe_id):
         raise InputError(f"invalid recipe_id: {recipe_id!r}")
-    descriptor = input_bundle_for_run(run_id, case.legacy_case_key)
-    bundle = _load_bundle(descriptor)
+    descriptor, bundle = input_bundle_for_run(run_id, case.legacy_case_key)
     records_by_path = {record["logical_path"]: record for record in bundle["records"]}
     required = tuple(case_input_paths(case).values())
     missing = [logical_path for logical_path in required if logical_path not in records_by_path]
@@ -226,21 +225,13 @@ def plan_edit(
     )
 
 
-def verify_prepared_inputs(plan: EditPlan) -> Path:
-    """Validate the target-supervision artifacts and their recorded inputs."""
-
+def verify_prepared_inputs(plan: EditPlan) -> dict[str, Any]:
+    """Validate and return the target-supervision handoff."""
     path = plan.preprocess_manifest
-    if not path.is_file() or path.is_symlink():
-        raise InputError(f"missing or unsafe preprocess manifest: {path}")
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        raise InputError(f"invalid preprocess manifest: {path}") from error
-    if not isinstance(document, dict):
-        raise InputError(f"preprocess manifest is not an object: {path}")
-    claimed = document.pop("manifest_payload_sha256", None)
-    if claimed != fingerprint(document):
-        raise InputError(f"preprocess manifest fingerprint mismatch: {path}")
+        document = verified_document(path, "manifest_payload_sha256")
+    except IntegrityError as error:
+        raise InputError(str(error)) from error
 
     kind = document.get("kind")
     expected_recipe = None if plan.recipe_id == RECIPE_ID else plan.recipe_id
@@ -253,24 +244,10 @@ def verify_prepared_inputs(plan: EditPlan) -> Path:
         "payload_root": str(bundle.payload_root),
     }:
         raise InputError(f"preprocess input-bundle binding mismatch: {path}")
-    bundle_document = _load_bundle(bundle)
-    bundle_records = {
-        record["logical_path"]: record for record in bundle_document["records"]
-    }
     input_records = document.get("input_records")
     if not isinstance(input_records, list):
         raise InputError(f"preprocess input records are missing: {path}")
-    expected_raw: dict[str, dict[str, Any]] = {}
-    for logical_path in case_input_paths(plan.case).values():
-        try:
-            record = bundle_records[logical_path]
-        except KeyError as error:
-            raise InputError(
-                f"receipt bundle is missing raw input: {logical_path}"
-            ) from error
-        expected_raw[logical_path] = _verify_record(
-            record, payload_root=bundle.payload_root
-        )
+    expected_raw = {record["logical_path"]: record for record in plan.records}
     observed_records = {
         record.get("logical_path"): record
         for record in input_records
@@ -327,7 +304,7 @@ def verify_prepared_inputs(plan: EditPlan) -> Path:
                 f"preprocess observation identity mismatch: {logical_path}"
             )
     _verify_generated_preprocess_records(plan, document)
-    return path
+    return document
 
 
 def _verify_generated_preprocess_records(
@@ -493,8 +470,7 @@ def _stage_generated_protect_mask(
 def prepared_record_paths(plan: EditPlan) -> dict[str, Path]:
     """Return authenticated raw plus generated logical paths for downstream use."""
 
-    verify_prepared_inputs(plan)
-    document = json.loads(plan.preprocess_manifest.read_text(encoding="utf-8"))
+    document = verify_prepared_inputs(plan)
     records = document.get("input_records", [])
     generated = document.get("generated_records", [])
     result: dict[str, Path] = {}
@@ -505,7 +481,10 @@ def prepared_record_paths(plan: EditPlan) -> dict[str, Path]:
             raise InputError(f"duplicate preprocess input: {logical_path}")
         result[logical_path] = path
     for record in generated:
-        result[str(record["logical_path"])] = Path(str(record["path"]))
+        logical_path = str(record["logical_path"])
+        if logical_path in result:
+            raise InputError(f"duplicate generated input: {logical_path}")
+        result[logical_path] = Path(str(record["path"]))
     case = plan.case
     logical_path = (
         f"handoff/{case.identity}/{case.style}/{case.variant}/"

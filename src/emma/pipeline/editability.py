@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+import re
+import sys
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from emma.optimization.settings import PAPER_SETTINGS, SOURCE_PRIORS, execution_cache_run_id
 from emma.paths import (
@@ -14,20 +15,8 @@ from emma.paths import (
     EMMS_DATA_ROOT,
     EMMS_FINAL_PREFIX,
 )
-from emma.pipeline.inputs import (
-    InputError,
-    EditPlan,
-    plan_edit,
-    prepared_record_paths,
-)
-from emma.pipeline.map_stages import (
-    MapCommandContext,
-    MapInputs,
-    MapLayout,
-    initial_map_commands,
-    remaining_map_commands,
-)
-from emma.runtime.integrity import fingerprint, write_exclusive
+from emma.pipeline.inputs import EditPlan, RECIPE_ID
+from emma.runtime.integrity import IntegrityError, verified_document, fingerprint, write_exclusive
 from emma.runtime.gpu import SCIENTIFIC_RUNTIME, worker_environment
 from emma.runtime.seeded_python import run_worker
 from emma.runtime.integrity import sha256_file as _sha256
@@ -35,52 +24,49 @@ from emma.runtime.integrity import sha256_file as _sha256
 GA_ROOT = SCIENTIFIC_RUNTIME / "third_party" / "GaussianAvatar-Editor"
 PYTHON = EMMS_FINAL_PREFIX / "bin" / "python"
 ENVIRONMENT_RUNTIME = PYTHON.resolve().parents[1]
+FINAL_MAPS = (
+    "tgt_geo", "tgt_app", "src_pres", "surf_cover", "uncertain_region",
+    "hair", "hair2skin", "subdivision_geometry",
+)
 
 
 class MapError(RuntimeError):
     """Raised when the Python-native map orchestration fails closed."""
 
 
-def _load_preprocess_manifest(path: Path) -> dict[str, Any]:
-    if not path.is_file() or path.is_symlink():
-        raise MapError(f"prepared preprocess manifest is missing: {path}")
-    document = json.loads(path.read_text(encoding="utf-8"))
-    claimed = document.pop("manifest_payload_sha256", None)
-    if claimed != fingerprint(document):
-        raise MapError("prepared preprocess manifest fingerprint mismatch")
-    document["manifest_payload_sha256"] = claimed
-    if document.get("status") != "completed":
-        raise MapError("prepared preprocess handoff is incomplete")
-    return document
-
-
-def verify_map_manifest(
-    path: Path, *, run_id: str, recipe_id: str = "emms_gpt_full_v11"
-) -> dict[str, Any]:
+def verify_map_manifest(path: Path, *, run_id: str, recipe_id: str = RECIPE_ID) -> dict[str, Any]:
     """Authenticate a completed map manifest and its declared outputs."""
-
-    if not path.is_file() or path.is_symlink():
-        raise MapError(f"native map manifest is missing or unsafe: {path}")
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        raise MapError(f"invalid native map manifest: {path}") from error
-    claimed = document.pop("manifest_payload_sha256", None)
-    if claimed != fingerprint(document):
-        raise MapError(f"native map manifest fingerprint mismatch: {path}")
-    expected_recipe = document.get("recipe_id", "emms_gpt_full_v11")
+        document = verified_document(path, "manifest_payload_sha256")
+    except IntegrityError as error:
+        raise MapError(str(error)) from error
+    expected_recipe = document.get("recipe_id", RECIPE_ID)
+    version = document.get("schema_version")
     if (
         document.get("kind") != "emms.native-headonly-map"
         or document.get("status") != "completed"
         or document.get("run_id") != run_id
         or expected_recipe != recipe_id
-        or document.get("legacy_paths_opened") != 0
-        or document.get("network_fallback") is not False
+        or version not in (1, 2)
     ):
         raise MapError(f"native map manifest contract mismatch: {path}")
+    if version == 1 and (
+        document.get("legacy_paths_opened") != 0 or document.get("network_fallback") is not False
+    ):
+        raise MapError(f"legacy map manifest contract mismatch: {path}")
     outputs = document.get("outputs")
     if not isinstance(outputs, list) or not outputs:
         raise MapError("native map manifest has no outputs")
+    if version == 2:
+        layout = document.get("paths")
+        if layout != {"route": str(path.parent / "route"), "distribution_dir": str(path.parent / "source-distribution")}:
+            raise MapError(f"unexpected map locations in {path}")
+        expected = {
+            *(str(path.parent / "route" / f"gaussian_{name}.npy") for name in FINAL_MAPS),
+            *(str(path.parent / "source-distribution" / name) for name in SOURCE_PRIORS.values()),
+        }
+        if len(outputs) != len(expected) or {item.get("path") for item in outputs} != expected:
+            raise MapError(f"unexpected map inventory in {path}")
     for record in outputs:
         try:
             declared = Path(str(record["path"]))
@@ -96,12 +82,13 @@ def verify_map_manifest(
             or _sha256(output) != record.get("sha256")
         ):
             raise MapError(f"native map output identity mismatch: {output}")
-    document["manifest_payload_sha256"] = claimed
     return document
 
 
 def _parser_snapshot(parser_root: Path) -> Path:
     revision = (parser_root / "refs" / "main").read_text(encoding="utf-8").strip()
+    if re.fullmatch(r"[a-f0-9]{40}", revision) is None:
+        raise MapError(f"invalid parser revision under {parser_root}")
     snapshot = parser_root / "snapshots" / revision
     for filename in ("config.json", "preprocessor_config.json", "model.safetensors"):
         if not (snapshot / filename).is_file():
@@ -144,205 +131,99 @@ def _write_manifest(path: Path, payload: dict[str, Any]) -> None:
     write_exclusive(path, encoded)
 
 
-def _build_command_context(
-    plan: EditPlan,
-    *,
-    records: Mapping[str, Path],
-    cache_run_id: str,
-) -> MapCommandContext:
-    case = plan.case
-    prefix = f"{case.identity}/{case.style}/{case.variant}"
-    parser_root = records["models/parser/jonathandinu_face_parsing"]
-    inputs = MapInputs(
-        checkpoint=records[f"sources/{case.identity}/chkpnt600000.pth"],
-        source_scene=records[f"sources/{case.identity}/scene"],
-        camera=records[f"cameras/training/{case.identity}.json"],
-        target_front=records[
-            f"handoff/{prefix}/front_lmk_aligned_to_ga_mesh.png"
-        ],
-        target_param=records[f"handoff/{prefix}/ga_front_refit_shape_static.npz"],
-        target_obj=records[f"handoff/{prefix}/consensus_texture_mesh.obj"],
-        target_template=records[f"map_prerequisites/{prefix}/target_template.obj"],
-        neutral_motion=records[
-            f"map_prerequisites/{prefix}/source_neutral_motion.npz"
-        ],
-        side_motion=records[f"map_prerequisites/{prefix}/source_side_motion.npz"],
-        parser_snapshot=_parser_snapshot(parser_root),
-    )
+def _run_stage(stage: str, paths: dict[str, Path]) -> None:
+    checkpoint = paths["checkpoint"]
+    scene = paths["scene"]
+    materials = paths["material_dir"]
+    if stage == "source-assets":
+        from emma.algorithms.editability.source.materials import build_source_assets
 
-    source_asset_root = (
-        EMMS_CACHE_ROOT / cache_run_id / "source-assets" / case.identity
-    )
-    source_asset_root.mkdir(parents=True, exist_ok=False)
-    layout = MapLayout(
-        material_dir=source_asset_root / "material-labels",
-        distribution_dir=source_asset_root / "distribution-prior",
-        source_hair_dir=source_asset_root / "source-hair",
-        mesh_render=plan.map_root / "mesh-render",
-        route_raw=plan.map_root / "route-raw",
-        route_distribution=plan.map_root / "route-distribution",
-        route=plan.map_root / "route",
-        target_hair=plan.map_root / "target-hair-overlap",
-    )
-    return MapCommandContext(
-        style=case.style,
-        python=PYTHON,
-        inputs=inputs,
-        layout=layout,
-    )
+        build_source_assets(checkpoint, scene, materials, paths["distribution_dir"])
+    elif stage == "source-hair":
+        from emma.algorithms.editability.source.hair import build_source_hair
 
+        build_source_hair(checkpoint, scene, materials, paths["parser"], paths["source_hair_dir"])
+    elif stage == "target-hair":
+        from emma.algorithms.editability.target.hair import build_target_hair
 
-def _run_command_graph(
-    context: MapCommandContext,
-    *,
-    environment: Mapping[str, str],
-    log_root: Path,
-) -> tuple[int, list[dict[str, Any]]]:
-    def run(name, argv):
-        return run_worker(
-            "MAP", name, argv, python=PYTHON, cwd=GA_ROOT,
-            environment=environment, log_root=log_root, timeout=3600,
+        build_target_hair(
+            checkpoint, scene, paths["target_param"], paths["target_obj"], paths["target_front"],
+            paths["camera"], paths["neutral_motion"], paths["parser"], paths["target_hair"],
         )
+    elif stage == "editability":
+        from emma.algorithms.editability.routes.build import initial_maps
+        from emma.algorithms.editability.routes.refine import refine_maps
 
-    records = [run(name, argv) for name, argv in initial_map_commands(context)]
-    # This is the same checkpoint whose cardinality the optimizer checks.
-    from emma.algorithms.editability.routes.materialize import checkpoint_count
-
-    gaussian_count = checkpoint_count(context.inputs.checkpoint)
-    records.extend(
-        run(name, argv)
-        for name, argv in remaining_map_commands(
-            context, gaussian_count=gaussian_count
-        )
-    )
-    return gaussian_count, records
+        maps = initial_maps(checkpoint, scene, paths["target_param"], materials, paths["route"].parent)
+        refine_maps(maps, paths["source_hair_dir"], paths["target_hair"], paths["route"])
+    else:
+        raise MapError(f"unknown editability stage: {stage}")
 
 
-def _output_records(context: MapCommandContext) -> list[dict[str, Any]]:
-    layout = context.layout
-    required = (
-        layout.route / "gaussian_tgt_geo.npy",
-        layout.route / "gaussian_tgt_app.npy",
-        layout.route / "gaussian_src_pres.npy",
-        layout.route / "gaussian_surf_cover.npy",
-        layout.route / "gaussian_hair.npy",
-        layout.route / "gaussian_hair2skin.npy",
-        *(layout.distribution_dir / name for name in SOURCE_PRIORS.values()),
-    )
-    records: list[dict[str, Any]] = []
-    for path in required:
-        if not path.is_file() or path.is_symlink():
-            raise MapError(f"required map output is missing: {path}")
-        records.append(
-            {
-                "path": str(path),
-                "sha256": _sha256(path),
-                "size_bytes": path.stat().st_size,
-            }
-        )
-    return records
+def build_editability_maps(plan: EditPlan, records: dict[str, Path], *, gpu: int) -> Path:
+    import numpy as np
 
-
-def _manifest_payload(
-    plan: EditPlan,
-    *,
-    run_id: str,
-    gpu: int,
-    gaussian_count: int,
-    command_context: MapCommandContext,
-    stage_records: list[dict[str, Any]],
-    output_records: list[dict[str, Any]],
-) -> dict[str, Any]:
-    layout = command_context.layout
-    payload = {
-        "schema_version": 1,
-        "kind": "emms.native-headonly-map",
-        "status": "completed",
-        "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "case": plan.case.to_dict(),
-        "run_id": run_id,
-        "gpu": gpu,
-        "scientific_runtime": str(SCIENTIFIC_RUNTIME),
-        "python": str(PYTHON),
-        "preprocess_manifest": str(plan.preprocess_manifest),
-        "preprocess_manifest_sha256": _sha256(plan.preprocess_manifest),
-        "gaussian_count": gaussian_count,
-        "paths": {
-            "material_dir": str(layout.material_dir),
-            "distribution_dir": str(layout.distribution_dir),
-            "source_hair_dir": str(layout.source_hair_dir),
-            "mesh_render": str(layout.mesh_render),
-            "route_raw": str(layout.route_raw),
-            "route_distribution": str(layout.route_distribution),
-            "route": str(layout.route),
-            "target_hair": str(layout.target_hair),
-        },
-        "recipe_constants": {
-            "camera_ids": "0-15",
-            "front_id": 0,
-            "ga_timestep": 0,
-            "human_mesh_space": "zero",
-            "tgt_app_min": 0.55,
-            "support_gamma": 0.75,
-            "support_gain": 1.15,
-            "hair_routing_mode": "normal",
-            "add_splat_enabled": False,
-        },
-        "stages": stage_records,
-        "outputs": output_records,
-        "network_fallback": False,
-        "legacy_paths_opened": 0,
-    }
-    if plan.recipe_id != "emms_gpt_full_v11":
-        payload["recipe_id"] = plan.recipe_id
-    return payload
-
-
-def build_editability_maps(
-    *, case_key: str, run_id: str, gpu: int = 0, recipe_id: str = "emms_gpt_full_v11"
-) -> Path:
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
         raise MapError("gpu must be a non-negative integer")
-    try:
-        plan = plan_edit(
-            case_key=case_key, run_id=run_id, recipe_id=recipe_id
-        )
-    except InputError as error:
-        raise MapError(str(error)) from error
-    _load_preprocess_manifest(plan.preprocess_manifest)
-    try:
-        records = prepared_record_paths(plan)
-    except InputError as error:
-        raise MapError(str(error)) from error
-    cache_run_id = execution_cache_run_id(run_id, recipe_id)
-    if os.path.lexists(plan.map_root):
-        raise MapError(f"map root already exists: {plan.map_root}")
 
-    plan.map_root.mkdir(parents=True)
-    log_root = plan.map_root / "_logs"
-    log_root.mkdir()
-    command_context = _build_command_context(
-        plan, records=records, cache_run_id=cache_run_id
-    )
+    run_id = plan.run_id
+    cache_run_id = execution_cache_run_id(run_id, plan.recipe_id)
+    root = plan.map_root
+    root.mkdir(parents=True, exist_ok=False)
+    case = plan.case
+    target = f"{case.identity}/{case.style}/{case.variant}"
+    raw = f"sources/{case.identity}"
+    paths = {
+        "checkpoint": records[f"{raw}/chkpnt600000.pth"],
+        "scene": records[f"{raw}/scene"],
+        "camera": records[f"cameras/training/{case.identity}.json"],
+        "target_front": records[f"handoff/{target}/front_lmk_aligned_to_ga_mesh.png"],
+        "target_param": records[f"handoff/{target}/ga_front_refit_shape_static.npz"],
+        "target_obj": records[f"handoff/{target}/consensus_texture_mesh.obj"],
+        "neutral_motion": records[f"map_prerequisites/{target}/source_neutral_motion.npz"],
+        "parser": _parser_snapshot(records["models/parser/jonathandinu_face_parsing"]),
+        "material_dir": root / "source-materials",
+        "distribution_dir": root / "source-distribution",
+        "source_hair_dir": root / "source-hair",
+        "target_hair": root / "target-hair",
+        "route": root / "route",
+    }
     environment = _environment(run_id=cache_run_id, gpu=gpu)
-    gaussian_count, stage_records = _run_command_graph(
-        command_context, environment=environment, log_root=log_root
-    )
-    output_records = _output_records(command_context)
-
-    manifest = plan.map_root / "map_manifest.json"
-    payload = _manifest_payload(
-        plan,
-        run_id=run_id,
-        gpu=gpu,
-        gaussian_count=gaussian_count,
-        command_context=command_context,
-        stage_records=stage_records,
-        output_records=output_records,
-    )
-    _write_manifest(manifest, payload)
-    verify_map_manifest(manifest, run_id=run_id, recipe_id=recipe_id)
-    print(f"[EMMA-MAP] status=completed manifest={manifest}", flush=True)
+    environment["EMMA_MAP_INPUTS"] = json.dumps({name: str(path) for name, path in paths.items()})
+    processes = [
+        run_worker(
+            "MAP", stage, [PYTHON, "-m", "emma.pipeline.editability", stage], python=PYTHON,
+            cwd=GA_ROOT, environment=environment, log_root=root / "_logs", timeout=3600,
+        )
+        for stage in ("source-assets", "source-hair", "target-hair", "editability")
+    ]
+    route = paths["route"]
+    outputs = []
+    for path in (
+        *(route / f"gaussian_{name}.npy" for name in FINAL_MAPS),
+        *(paths["distribution_dir"] / filename for filename in SOURCE_PRIORS.values()),
+    ):
+        if path.is_symlink() or not path.is_file():
+            raise MapError(f"required map output is missing: {path}")
+        outputs.append({"path": str(path), "size_bytes": path.stat().st_size, "sha256": _sha256(path)})
+    manifest = root / "map_manifest.json"
+    _write_manifest(manifest, {
+        "schema_version": 2,
+        "kind": "emms.native-headonly-map",
+        "status": "completed",
+        "case": case.to_dict(),
+        "run_id": run_id,
+        "recipe_id": plan.recipe_id,
+        "preprocess_manifest": str(plan.preprocess_manifest),
+        "preprocess_manifest_sha256": _sha256(plan.preprocess_manifest),
+        "gaussian_count": int(np.load(route / "gaussian_tgt_geo.npy", mmap_mode="r").size),
+        "paths": {"route": str(route), "distribution_dir": str(paths["distribution_dir"])},
+        "stages": processes,
+        "outputs": outputs,
+    })
     return manifest
 
-__all__ = ["MapError", "build_editability_maps", "verify_map_manifest"]
+
+if __name__ == "__main__":
+    stage, = sys.argv[1:]
+    _run_stage(stage, {key: Path(value) for key, value in json.loads(os.environ["EMMA_MAP_INPUTS"]).items()})

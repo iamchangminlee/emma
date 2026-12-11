@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import shutil
 import stat
@@ -19,7 +18,7 @@ from emma.paths import (
     EMMS_SOURCE_ROOT,
     captured_path,
 )
-from emma.runtime.integrity import fingerprint
+from emma.runtime.integrity import verified_document
 from emma.runtime.integrity import sha256_file as _sha256
 
 LOCK_PATH = EMMS_SOURCE_ROOT / "environment" / "media-runtime-v1.json"
@@ -31,11 +30,7 @@ class MediaRuntimeError(RuntimeError):
 
 
 def _load_lock() -> dict[str, Any]:
-    document = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
-    claimed = document.pop("lock_payload_sha256", None)
-    if claimed != fingerprint(document):
-        raise MediaRuntimeError("media-runtime lock digest mismatch")
-    document["lock_payload_sha256"] = claimed
+    document = verified_document(LOCK_PATH, "lock_payload_sha256")
     if (
         document.get("kind") != "emms.media-runtime-lock"
         or document.get("status") != "qualified_artifact_input"
@@ -89,63 +84,27 @@ def _tree_identity(root: Path) -> dict[str, int | str]:
     }
 
 
-def verify_media_runtime() -> dict[str, Any]:
-    """Authenticate the wheel, extracted tree, and executable version."""
-
-    lock = _load_lock()
-    wheel_record = lock["wheel"]
-    wheel = _confined(captured_path(wheel_record["path"]), EMMA_RESOURCE_ROOT, label="wheel")
-    if wheel.name != wheel_record["filename"]:
-        raise MediaRuntimeError("media-runtime wheel filename mismatch")
-    _real_file(
-        wheel,
-        size=int(wheel_record["size_bytes"]),
-        digest=str(wheel_record["sha256"]),
-        label="media-runtime wheel",
-    )
-    runtime_record = lock["runtime"]
-    root = _confined(captured_path(runtime_record["root"]), MEDIA_ROOT, label="runtime")
-    if not root.is_dir() or root.is_symlink():
+def _verify_tree(root: Path, record: dict[str, Any]) -> None:
+    if not root.is_dir() or root.resolve(strict=True) != root:
         raise MediaRuntimeError(f"missing or unsafe media runtime: {root}")
     identity = _tree_identity(root)
-    expected_identity = {
-        key: runtime_record[key]
-        for key in ("tree_sha256", "file_count", "size_bytes")
-    }
-    if identity != expected_identity:
-        raise MediaRuntimeError(f"media runtime tree changed: {identity}")
-    binary_record = lock["ffmpeg"]
-    binary = root / binary_record["relative_path"]
-    _real_file(
-        binary,
-        size=int(binary_record["size_bytes"]),
-        digest=str(binary_record["sha256"]),
-        label="FFmpeg executable",
-    )
+    expected = {key: record[key] for key in identity}
+    if identity != expected:
+        raise MediaRuntimeError(f"media runtime tree changed: {root}")
+
+
+def ffmpeg_path() -> Path:
+    """Authenticate the single executable used for MP4 output."""
+    lock = _load_lock()
+    root = _confined(captured_path(lock["runtime"]["root"]), MEDIA_ROOT, label="runtime")
+    record = lock["ffmpeg"]
+    binary = root / record["relative_path"]
+    if binary.resolve(strict=True) != binary or not binary.is_relative_to(root):
+        raise MediaRuntimeError(f"redirected FFmpeg executable: {binary}")
+    _real_file(binary, size=record["size_bytes"], digest=record["sha256"], label="FFmpeg executable")
     if not os.access(binary, os.X_OK):
         raise MediaRuntimeError(f"FFmpeg is not executable: {binary}")
-    completed = subprocess.run(
-        [str(binary), "-version"],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        check=False,
-        timeout=30,
-    )
-    version_line = completed.stdout.splitlines()[0] if completed.stdout else ""
-    if completed.returncode or version_line != binary_record["version_line"]:
-        raise MediaRuntimeError("FFmpeg executable/version mismatch")
-    return {
-        "lock_path": str(LOCK_PATH),
-        "lock_sha256": _sha256(LOCK_PATH),
-        "lock_payload_sha256": lock["lock_payload_sha256"],
-        "package": dict(lock["package"]),
-        "pythonpath": str(root),
-        "runtime": {"root": str(root), **identity},
-        "ffmpeg": {"path": str(binary), **dict(binary_record)},
-        "network_fallback": False,
-    }
+    return binary
 
 
 def _ensure_media_root() -> None:
@@ -159,13 +118,11 @@ def _ensure_media_root() -> None:
             current.mkdir(mode=0o755)
 
 
-def materialize_media_runtime() -> dict[str, Any]:
+def materialize_media_runtime() -> None:
     """Extract the locked wheel without network or installer side effects."""
 
     lock = _load_lock()
     destination = _confined(captured_path(lock["runtime"]["root"]), MEDIA_ROOT, label="runtime")
-    if destination.exists():
-        return verify_media_runtime()
     wheel_record = lock["wheel"]
     wheel = _confined(captured_path(wheel_record["path"]), EMMA_RESOURCE_ROOT, label="wheel")
     _real_file(
@@ -174,6 +131,9 @@ def materialize_media_runtime() -> dict[str, Any]:
         digest=str(wheel_record["sha256"]),
         label="media-runtime wheel",
     )
+    if destination.exists():
+        _verify_tree(destination, lock["runtime"])
+        return
     _ensure_media_root()
     temporary = MEDIA_ROOT / f".{destination.name}.tmp-{uuid.uuid4().hex}"
     temporary.mkdir(mode=0o700)
@@ -213,13 +173,13 @@ def materialize_media_runtime() -> dict[str, Any]:
         for path in sorted(directories, key=lambda item: len(item.parts), reverse=True):
             path.chmod(0o555)
         temporary.chmod(0o555)
-        identity = _tree_identity(temporary)
-        expected = {
-            key: lock["runtime"][key]
-            for key in ("tree_sha256", "file_count", "size_bytes")
-        }
-        if identity != expected:
-            raise MediaRuntimeError(f"materialized media tree mismatch: {identity}")
+        _verify_tree(temporary, lock["runtime"])
+        completed = subprocess.run(
+            [str(binary), "-version"], stdin=subprocess.DEVNULL, capture_output=True,
+            text=True, check=True, timeout=30,
+        )
+        if completed.stdout.splitlines()[:1] != [lock["ffmpeg"]["version_line"]]:
+            raise MediaRuntimeError("FFmpeg executable/version mismatch")
         os.rename(temporary, destination)
     except BaseException:
         if temporary.exists():
@@ -229,4 +189,3 @@ def materialize_media_runtime() -> dict[str, Any]:
                     path.chmod(0o700 if path.is_dir() else 0o600)
             shutil.rmtree(temporary)
         raise
-    return verify_media_runtime()
