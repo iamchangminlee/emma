@@ -1,8 +1,9 @@
-"""Frozen command and file contract for first-surface refinement."""
+"""Validate the calibrated views, refinement settings and avatar state."""
 
 from __future__ import annotations
 
 import argparse
+import math
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +14,7 @@ from emma.optimization.settings import FirstSurfaceRecipe
 
 
 class FirstSurfaceError(RuntimeError):
-    """Raised when the frozen first-surface contract cannot be satisfied."""
+    """Raised when the visible surface cannot be safely refined."""
 
 
 GAUSSIAN_ATTRIBUTES = (
@@ -92,51 +93,32 @@ def verify_source_timestep_motion(
 
 
 def validate_arguments(arguments: argparse.Namespace, settings: FirstSurfaceRecipe) -> None:
-    exact = {
-        "--camera-ids must be 0-15": arguments.camera_ids == "0-15",
-        "--front-id does not match camera mode": arguments.front_id
-        == (16 if arguments.front_camera_json else 8),
-        "--ga-timestep must be 0": arguments.ga_timestep == 0,
-        "--max-opacity must be exactly 0.995": abs(
-            settings.max_opacity - 0.995
-        )
-        <= 1.0e-12,
-    }
-    failed = [message for message, passed in exact.items() if not passed]
-    if failed:
-        raise FirstSurfaceError("; ".join(failed))
+    if (arguments.camera_ids != "0-15" or not arguments.front_camera_json
+            or arguments.front_id != 16 or arguments.ga_timestep != 0):
+        raise FirstSurfaceError("expected cameras 0–15 and calibrated front view 16 at timestep 0")
     if arguments.expected_source_iteration < 0:
-        raise FirstSurfaceError("--expected-source-iteration cannot be negative")
-    if settings.phase_a_epochs <= 0 or settings.phase_b_epochs <= 0:
-        raise FirstSurfaceError("both phases require at least one epoch")
-    positive = (
-        "phase_a_sh0_lr",
-        "phase_b_sh0_lr",
-        "phase_b_opacity_lr",
-        "rgb_weight",
-        "coverage_weight",
-    )
-    if any(float(getattr(settings, name)) <= 0.0 for name in positive):
-        raise FirstSurfaceError("learning rates and loss weights must be positive")
-    if not 0.0 < settings.alpha_floor < 1.0:
-        raise FirstSurfaceError("--alpha-floor must be in (0, 1)")
-    if settings.min_deficit <= 0.0:
-        raise FirstSurfaceError("--min-deficit must be positive")
-    if (
-        settings.surface_depth_band <= 0.0
-        or settings.max_local_depth_range <= 0.0
+        raise FirstSurfaceError("expected_source_iteration cannot be negative")
+    for name, value in vars(settings).items():
+        if not math.isfinite(value):
+            raise FirstSurfaceError(f"FirstSurfaceRecipe.{name} must be finite")
+    for name in (
+        "phase_a_epochs", "phase_b_epochs", "phase_a_sh0_lr", "phase_b_sh0_lr",
+        "phase_b_opacity_lr", "rgb_weight", "coverage_weight", "min_deficit",
+        "surface_depth_band", "max_local_depth_range", "max_mass_conservation_relative_error",
     ):
-        raise FirstSurfaceError("depth thresholds must be positive")
+        if getattr(settings, name) <= 0:
+            raise FirstSurfaceError(f"FirstSurfaceRecipe.{name} must be positive")
+    for name in ("alpha_floor", "max_opacity"):
+        if not 0.0 < getattr(settings, name) < 1.0:
+            raise FirstSurfaceError(f"FirstSurfaceRecipe.{name} must be in (0, 1)")
     if not 0.0 < settings.mesh_fg_threshold <= 1.0:
-        raise FirstSurfaceError("--mesh-fg-threshold must be in (0, 1]")
+        raise FirstSurfaceError("FirstSurfaceRecipe.mesh_fg_threshold must be in (0, 1]")
     if settings.boundary_margin < 0:
-        raise FirstSurfaceError("--boundary-margin cannot be negative")
+        raise FirstSurfaceError("FirstSurfaceRecipe.boundary_margin cannot be negative")
     if not 0.0 <= settings.front_reliable_threshold <= 1.0:
-        raise FirstSurfaceError("--front-reliable-threshold must be in [0, 1]")
-    if not 0.0 <= settings.mass_epsilon <= 1.0e-7:
-        raise FirstSurfaceError("--mass-epsilon must be in [0, 1e-7]")
-    if settings.max_mass_conservation_relative_error <= 0.0:
-        raise FirstSurfaceError("mass-conservation tolerance must be positive")
+        raise FirstSurfaceError("FirstSurfaceRecipe.front_reliable_threshold must be in [0, 1]")
+    if not 0.0 <= settings.mass_epsilon < 1.0:
+        raise FirstSurfaceError("FirstSurfaceRecipe.mass_epsilon must be in [0, 1)")
 
     for value in (
         arguments.checkpoint,

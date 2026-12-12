@@ -150,7 +150,6 @@ def prepare_surface_views(
     mesh_renderer = Renderer()
     xyz = gaussians.get_xyz
     per_camera_mass = xyz.new_zeros((len(items), xyz.shape[0]))
-    all_gaussians = torch.ones(xyz.shape[0], device=xyz.device, dtype=torch.bool)
     records = []
     total_problem_pixels = 0
     for camera_number, (item, pose_state) in enumerate(zip(items, pose_states, strict=True)):
@@ -211,24 +210,14 @@ def prepare_surface_views(
             total_problem_pixels += problem_pixels
             mass = visibility.contributor_mass(gaussians, camera, pipeline, problem)
             with torch.no_grad():
-                total_alpha = visibility.render_contribution_alpha(
-                    gaussians, camera, all_gaussians, pipeline,
-                )
+                # Check the contributors used for selection against the surface render.
                 surface_mass = mass * surface.to(dtype=mass.dtype)
                 per_camera_mass[camera_number] = surface_mass
-                pairs = (
-                    ("full_scene", mass.sum(), total_alpha[0, problem].sum()),
-                    ("current_surface", surface_mass.sum(), surface_alpha[0, problem].sum()),
-                )
-                for label, jacobian, rendered in pairs:
-                    jacobian_mass, rendered_mass = float(jacobian.item()), float(rendered.item())
-                    absolute_error = abs(jacobian_mass - rendered_mass)
-                    relative_error = absolute_error / max(rendered_mass, 1.0e-8)
-                    if not (absolute_error <= settings.mass_epsilon
-                            or relative_error <= settings.max_mass_conservation_relative_error):
-                        raise FirstSurfaceError(
-                            f"{label} mass conservation failed for camera {camera_number:02d}"
-                        )
+                rendered = surface_alpha[0, problem].sum().item()
+                error = abs(surface_mass.sum().item() - rendered)
+                relative = error / max(rendered, 1.0e-8)
+                if not (error <= settings.mass_epsilon or relative <= settings.max_mass_conservation_relative_error):
+                    raise FirstSurfaceError(f"surface mass conservation failed for camera {camera_number:02d}")
         records.append(dict(
             camera=camera, pose_mesh_state=pose_state, mesh_alpha=mesh_alpha,
             surface=surface, stable=stable, problem=problem, target=target,

@@ -22,8 +22,3 @@ EMMS_ENV_ROOT = EMMS_RUNTIME_ROOT / "envs"
 EMMS_FINAL_PREFIX = EMMS_ENV_ROOT / "emms"
 EMMS_DEPENDENCY_SOURCE_ROOT = EMMS_STAGING_ROOT / "dependencies"
 NETWORK_PREFIX = ("/usr/bin/unshare", "--net", "--map-root-user", "--")
-
-
-def captured_path(value: str) -> Path:
-    """Locate a file described by an authenticated paper runtime receipt."""
-    return EMMA_RESOURCE_ROOT / Path(value).relative_to("/data2/changmin/EMMS")

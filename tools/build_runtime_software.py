@@ -8,7 +8,6 @@ import io
 import re
 import json
 from pathlib import Path
-import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
 from install_runtime import LOCKS, PROFILES, digest
@@ -23,7 +22,7 @@ EDITOR_INPUTS = {
 }
 EMMA_SOURCES = LOCKS / "ems4d-sources.txt"
 EDITOR_HELPERS = json.loads((LOCKS / "editor-helpers.json").read_text())
-EDITOR_MODULES = {"local_renderer.py", "optimizer_args.py", *EDITOR_HELPERS}
+EDITOR_MODULES = {"local_renderer.py", *EDITOR_HELPERS}
 
 
 def include_editor_file(path):
@@ -47,6 +46,8 @@ def trim_editor_module(content, symbols):
     for node in reversed(nodes):
         if isinstance(node, definitions) and node.name not in symbols:
             start = min([node.lineno, *(decorator.lineno for decorator in node.decorator_list)])
+        elif isinstance(node, ast.ImportFrom) and node.module == "optimizer_args":
+            start = node.lineno
         elif isinstance(node, ast.If) and ast.unparse(node.test) == "__name__ == '__main__'":
             start = node.lineno
         else:
@@ -55,31 +56,6 @@ def trim_editor_module(content, symbols):
     trimmed = re.sub(r"\n{4,}", "\n\n\n", "".join(lines)).rstrip() + "\n"
     compile(trimmed, "<editor helper module>", "exec")
     return trimmed.encode()
-
-
-def public_source(name, path):
-    """Remove lab-only paths from retained preprocessing helpers."""
-    content = path.read_bytes()
-    if name.endswith(".py") and "/ems4d/tools/" in name:
-        source = content.decode()
-        file = Path(name).name
-        if file == "build_uv_consensus_texture.py":
-            return subprocess.run(
-                ["patch", "--batch", "--forward", "--silent", "--fuzz=0", "--reject-file=-", "--output=-",
-                 "--input", str(LOCKS / "uv-consensus.patch"), str(path)],
-                check=True, stdout=subprocess.PIPE,
-            ).stdout
-        if file == "distill_mesh_texture.py" and "DEFAULT_SOURCE_PATH =" in source:
-            start = source.index("DEFAULT_SOURCE_PATH =")
-            end = source.index("DEFAULT_TARGET_DIR", start)
-            source = source[:start] + source[end:]
-            source = re.sub(r"default=DEFAULT_(SOURCE_PATH|CHECKPOINT|ALIGNED_OBJ)", "required=True", source)
-        if file == "vhap_front_render.py" and "VHAP_ROOT =" in source:
-            start = source.index("VHAP_ROOT =")
-            end = source.index("from vhap.util.render_nvdiffrast", start)
-            source = (source[:start] + source[end:]).replace("import sys\n", "")
-        return source.encode()
-    return content
 
 
 def build(root, output, ga_rasterizer):
@@ -176,8 +152,6 @@ def build(root, output, ga_rasterizer):
     flux = next((shared / "models/flux2").iterdir())
     for f in sorted(flux.rglob("*")):
         if f.is_file(): model(f, Path("flux2") / f.relative_to(flux))
-    for receipt in (root / "runtime/asset-capture-receipts/scientific").glob("*.json"):
-        add(receipt)
 
     for profile in PROFILES:
         spec = json.loads((LOCKS / (profile + ".json")).read_text())
@@ -210,14 +184,10 @@ def build(root, output, ga_rasterizer):
                 info.mode = 0o755 if path.stat().st_mode & 0o111 else 0o644
                 if path.is_relative_to(science / "ems4d"):
                     relative = path.relative_to(science).as_posix()
-                    data = public_source(key, path)
-                    helper_digests[relative] = hashlib.sha256(data).hexdigest()
-                    info.size = len(data)
-                    tar.addfile(info, io.BytesIO(data))
-                elif path.parent == ga and path.name in EDITOR_HELPERS:
+                    helper_digests[relative] = digest(path)
+                if path.parent == ga and path.name in EDITOR_HELPERS:
                     data = trim_editor_module(path.read_bytes(), EDITOR_HELPERS[path.name])
-                    relative = path.relative_to(science).as_posix()
-                    helper_digests[relative] = hashlib.sha256(data).hexdigest()
+                    helper_digests[path.relative_to(science).as_posix()] = hashlib.sha256(data).hexdigest()
                     info.size = len(data)
                     tar.addfile(info, io.BytesIO(data))
                 else:
@@ -235,7 +205,7 @@ def build(root, output, ga_rasterizer):
     document.pop("lock_sha256")
     document["required_entrypoints"] = {
         name: digest for name, digest in document["required_entrypoints"].items()
-        if not name.startswith("ems4d/")
+        if not name.startswith("ems4d/") and name != "third_party/GaussianAvatar-Editor/optimizer_args.py"
     } | helper_digests
     payload = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     document["lock_sha256"] = hashlib.sha256(payload.encode()).hexdigest()

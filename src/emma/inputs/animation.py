@@ -46,8 +46,6 @@ def _load_json(path: Path) -> dict[str, Any]:
 def is_demo_portrait(target: Path) -> bool:
     """Recognize either bundled portrait after it has been copied into a run."""
     examples = EMMS_SOURCE_ROOT / "examples/306"
-    if target.resolve().parent == examples:
-        return True
     return any(
         target.stat().st_size == portrait.stat().st_size and sha256_file(target) == sha256_file(portrait)
         for portrait in (examples / "clown.png", examples / "mr-incredible.png")

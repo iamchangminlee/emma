@@ -199,6 +199,9 @@ def verify_prepared_inputs(plan: EditPlan) -> dict[str, Any]:
         raise InputError(str(error)) from error
 
     expected = plan.handoff_fields()
+    if document.get("preprocess_stage_layout", 1) in (1, 2, 3, 4):
+        expected.update(network_fallback=False, legacy_paths_opened=0)
+        expected["input_integrity"] = dict(plan.input_integrity, provenance_source_uris_opened=0)
     # Early releases serialized inputs in a different order and included an evaluation path.
     records = document.get("input_records")
     if (not isinstance(records, list) or len(records) != len(plan.records)
@@ -263,19 +266,18 @@ def load_supervision(plan: EditPlan, *, for_export: bool = False) -> Supervision
             "Use a fresh --run-id for a new edit or --reexport for a completed avatar."
         )
     if (document.get("preprocess_recipe_id") != recipe.recipe_id
-            or (not for_export and document.get("recipe_fingerprint") != recipe.fingerprint)
-            or document.get("network_fallback") is not False or document.get("legacy_paths_opened") != 0):
+            or (not for_export and document.get("recipe_fingerprint") != recipe.fingerprint)):
         raise InputError("preprocessing settings do not match the saved run")
 
     paths = TargetPreprocessPaths.build(plan)
     inventory = supervision_files(plan.case, paths)
     required = {item.key for item in inventory.values()}
     layout = document.get("preprocess_stage_layout", 1)
-    if layout in (2, 3, 4):
+    if layout in (2, 3, 4, 5):
         skipped = {2, 17, 20, 24}
         if layout >= 3:
             skipped.add(8)
-        if layout == 4:
+        if layout >= 4:
             skipped.update((19, 21))
         stages = [n for n in range(1, 28) if n not in skipped]
     elif layout == 1:
@@ -306,7 +308,7 @@ def load_supervision(plan: EditPlan, *, for_export: bool = False) -> Supervision
             files[inventory["protect_mask"].key] = _legacy_protect_mask(paths, receipts)
         if set(files) != required:
             raise InputError("preprocessing output inventory mismatch")
-        if layout == 4:
+        if layout >= 4:
             for item in inventory.values():
                 if item.path is not None and files[item.key] != item.path:
                     raise InputError(f"unexpected location for {item.key}: {files[item.key]}")

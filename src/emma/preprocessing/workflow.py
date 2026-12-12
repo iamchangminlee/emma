@@ -81,8 +81,6 @@ class Stages:
             "preprocess_asset_tree_sha256": context.assets.tree_sha256,
             "vhap_runtime": str(context.assets.vhap_runtime),
             "vhap_nvdiffrast_runtime": str(context.assets.vhap_nvdiffrast_root),
-            "network_fallback": False,
-            "legacy_paths_opened": 0,
         }
 
     def run(self, stage_id, outputs, execute, *, bindings=None):
@@ -301,7 +299,7 @@ def run_target_preprocess(plan: EditPlan, *, gpu: int = 0) -> Path:
         "producer_sha256": context.producer,
         "recipe_fingerprint": context.recipe.fingerprint,
         "generated_records": generated,
-        "preprocess_stage_layout": 4,
+        "preprocess_stage_layout": 5,
         "stage_receipts": stages.receipts,
         "preprocess_assets": {
             "root": str(context.assets.root),
@@ -309,8 +307,6 @@ def run_target_preprocess(plan: EditPlan, *, gpu: int = 0) -> Path:
             "vhap_runtime": str(context.assets.vhap_runtime),
         },
         **{worker.key: worker.record for worker in workers.values()},
-        "network_fallback": False,
-        "legacy_paths_opened": 0,
     }, "manifest_payload_sha256")
     print(f"[EMMA-PREPROCESS] status=completed manifest={paths.manifest}", flush=True)
     return paths.manifest

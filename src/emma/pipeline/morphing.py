@@ -32,7 +32,7 @@ def morph_avatar(plan: EditPlan, target: Supervision, *, gpu: int) -> Path:
     case_key, run_id = plan.case.legacy_case_key, plan.run_id
     context = optimization_context(plan, target)
     paths = context.paths
-    implementation = implementation_fingerprint()
+    implementation = implementation_fingerprint(fitting_only=True)
     map_digest = sha256(context.inputs.map_manifest)
     previous = map_digest
     fitting_fingerprint = fingerprint({
@@ -139,7 +139,7 @@ def morph_avatar(plan: EditPlan, target: Supervision, *, gpu: int) -> Path:
             hair.surface_iterations, hair_routes)
     step("refine-hair" if apply_hair else "refine", [paths.final_checkpoint], routes=expanded)
 
-    if implementation_fingerprint() != implementation:
+    if implementation_fingerprint(fitting_only=True) != implementation:
         raise MorphingError("EMMA source changed during optimization. Choose a fresh --run-id.")
     document = {
         "status": "completed", "case_key": case_key, "run_id": run_id,

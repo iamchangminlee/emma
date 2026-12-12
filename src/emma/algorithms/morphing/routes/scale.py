@@ -14,10 +14,6 @@ from emma.algorithms.morphing.routes.materialize import load_scalar_map
 from emma.rendering.multiview import load_views, posed_view
 
 
-class ScaleRoutesError(RuntimeError):
-    """Raised when scale-route inputs or rendered coverage are invalid."""
-
-
 def robust_normalize(
     values: np.ndarray, floor: float, quantile: float
 ) -> np.ndarray:

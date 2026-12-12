@@ -16,7 +16,7 @@ from emma.paths import (
     EMMA_RESOURCE_ROOT,
     EMMS_RUNTIME_ROOT,
     EMMS_SOURCE_ROOT,
-    captured_path,
+    EMMS_STAGING_ROOT,
 )
 from emma.runtime.integrity import verified_document
 from emma.runtime.integrity import sha256_file as _sha256
@@ -40,11 +40,10 @@ def _load_lock() -> dict[str, Any]:
     return document
 
 
-def _confined(path: Path, root: Path, *, label: str) -> Path:
-    try:
-        path.relative_to(root)
-    except ValueError as error:
-        raise MediaRuntimeError(f"{label} escapes {root}: {path}") from error
+def _child(root: Path, name: str) -> Path:
+    path = root / name
+    if not name or path.name != name or name == ".." or path.resolve() != path:
+        raise MediaRuntimeError(f"invalid or redirected media path: {path}")
     return path
 
 
@@ -96,7 +95,7 @@ def _verify_tree(root: Path, record: dict[str, Any]) -> None:
 def ffmpeg_path() -> Path:
     """Authenticate the single executable used for MP4 output."""
     lock = _load_lock()
-    root = _confined(captured_path(lock["runtime"]["root"]), MEDIA_ROOT, label="runtime")
+    root = _child(MEDIA_ROOT, lock["runtime"]["directory"])
     record = lock["ffmpeg"]
     binary = root / record["relative_path"]
     if binary.resolve(strict=True) != binary or not binary.is_relative_to(root):
@@ -122,9 +121,9 @@ def materialize_media_runtime() -> None:
     """Extract the locked wheel without network or installer side effects."""
 
     lock = _load_lock()
-    destination = _confined(captured_path(lock["runtime"]["root"]), MEDIA_ROOT, label="runtime")
+    destination = _child(MEDIA_ROOT, lock["runtime"]["directory"])
     wheel_record = lock["wheel"]
-    wheel = _confined(captured_path(wheel_record["path"]), EMMA_RESOURCE_ROOT, label="wheel")
+    wheel = _child(EMMS_STAGING_ROOT / "media-runtime-v1/wheelhouse", wheel_record["filename"])
     _real_file(
         wheel,
         size=int(wheel_record["size_bytes"]),

@@ -5,9 +5,8 @@ ems4d/tools/align_front_by_landmarks.py
 ems4d/tools/align_front_from_saved_landmarks.py
 ems4d/tools/align_front_to_mesh.py
 ems4d/tools/build_uv_consensus_texture.py
-ems4d/tools/distill_mesh_texture.py
 ems4d/tools/export_vhap_init_from_ga.py
 ems4d/tools/ga_front_texture_refit.py
 ems4d/tools/render_mesh_views.py
-ems4d/tools/vhap_front_render.py
+ems4d/tools/texture.py
 ems4d/tools/warp_depth_normal_by_alignment.py

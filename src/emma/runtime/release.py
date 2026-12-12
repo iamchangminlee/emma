@@ -9,10 +9,15 @@ RELEASE_SEAL = EMMS_SOURCE_ROOT / "configs/releases/source_lock.json"
 SOURCE = EMMS_SOURCE_ROOT / "src/emma"
 
 
-def implementation_fingerprint() -> str:
-    # ponytail: Hash the whole package while fitting code lives under src/emma.
-    # Declare and include additional source roots if fitting gains external plugins.
-    return source_fingerprint(path.relative_to(SOURCE).as_posix() for path in SOURCE.rglob("*.py"))
+def implementation_fingerprint(*, fitting_only: bool = False) -> str:
+    """Doctor checks every source. Fitting ignores the CLI and video packaging."""
+    files = (p.relative_to(SOURCE) for p in SOURCE.rglob("*.py"))
+    return source_fingerprint(
+        path.as_posix() for path in files
+        if not fitting_only or (path.parts[0] != "commands" and path.as_posix() not in {
+            "cli.py", "runtime/media_runtime.py",
+        })
+    )
 
 
 def source_fingerprint(relative_paths: Iterable[str]) -> str:

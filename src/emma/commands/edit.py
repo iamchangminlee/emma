@@ -46,12 +46,10 @@ def animation_scene(avatar, scene, target, animation):
 
     if animation is None and avatar is not None and os.path.lexists(avatar / "animation"):
         animation = avatar / "animation"
-    demo = (is_demo_portrait(target)
-            or scene.resolve().name.startswith("306_EMO-1_")
-            or (avatar is not None and avatar.name in {"avatar-306", "demo-306"}))
+    demo = is_demo_portrait(target)
     if animation is None:
         if demo:
-            raise ValueError("subject 306 requires the held-out EXP-2 scene. See docs/input-avatar.md or use --animation.")
+            raise ValueError("the bundled portraits require the held-out EXP-2 scene. See docs/input-avatar.md or use --animation.")
         return None
     animation = animation.resolve(strict=True)
     if animation == scene.resolve():

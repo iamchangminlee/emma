@@ -103,8 +103,6 @@ def publish_stage_receipt(
         "recipe_fingerprint": recipe_fingerprint,
         "outputs": output_records,
         "processes": list(processes),
-        "legacy_paths_opened": 0,
-        "network_fallback": False,
     }
     document["receipt_payload_sha256"] = fingerprint(document)
     encoded = (

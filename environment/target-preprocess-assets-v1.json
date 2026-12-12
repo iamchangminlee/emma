@@ -34,10 +34,40 @@
   },
   "shared_assets": {
     "flux2_root": "scientific-assets-v1-56b51f65863d218fd3d9/models/flux2/black-forest-labs--FLUX.2-klein-base-9B",
-    "flux2_tree_sha256": "ff688e5a0cf4f24b4f13cd162d844e3fe7f69ded66e76d8fec71553404e63f97",
     "vhap_flame_root": "scientific-assets-v1-56b51f65863d218fd3d9/models/vhap/flame",
-    "vhap_flame_tree_sha256": "75f1f651ec4d26ed3b5c20b5a002b32de60b4bd5adcb432143b5457aa108b3df",
-    "uv_masks_sha256": "34b7e9f2a9feb35255ffc539f15209de2d14f1a558d7cd3b8da4dde20194587a"
+    "uv_masks_sha256": "34b7e9f2a9feb35255ffc539f15209de2d14f1a558d7cd3b8da4dde20194587a",
+    "flux2_files": {
+      "model_index.json": 422,
+      "scheduler/scheduler_config.json": 486,
+      "text_encoder/config.json": 1538,
+      "text_encoder/generation_config.json": 214,
+      "text_encoder/model-00001-of-00004.safetensors": 4902257696,
+      "text_encoder/model-00002-of-00004.safetensors": 4915960368,
+      "text_encoder/model-00003-of-00004.safetensors": 4983068496,
+      "text_encoder/model-00004-of-00004.safetensors": 1580230264,
+      "text_encoder/model.safetensors.index.json": 32914,
+      "tokenizer/added_tokens.json": 707,
+      "tokenizer/chat_template.jinja": 4168,
+      "tokenizer/merges.txt": 1671853,
+      "tokenizer/special_tokens_map.json": 613,
+      "tokenizer/tokenizer.json": 11422654,
+      "tokenizer/tokenizer_config.json": 5404,
+      "tokenizer/vocab.json": 2776833,
+      "transformer/config.json": 532,
+      "transformer/diffusion_pytorch_model-00001-of-00002.safetensors": 9801069272,
+      "transformer/diffusion_pytorch_model-00002-of-00002.safetensors": 8356121608,
+      "transformer/diffusion_pytorch_model.safetensors.index.json": 24875,
+      "vae/config.json": 821,
+      "vae/diffusion_pytorch_model.safetensors": 168120878
+    },
+    "vhap_flame_files": {
+      "FLAME_masks.pkl": 215062,
+      "flame2023.pkl": 53023716,
+      "head_template_mesh.obj": 583480,
+      "landmark_embedding_with_eyes.npy": 32187,
+      "tex_mean_painted.png": 487031,
+      "uv_masks.npz": 376790
+    }
   },
   "preprocess_runtimes": {
     "geffnet_directory": "geffnet-v1.0.2-27c8455ee4e086d086ab",
@@ -53,11 +83,6 @@
     "vhap_file_count": 55,
     "vhap_size_bytes": 55220461
   },
-  "shared_asset_capture_receipt": {
-    "path": "/data2/changmin/EMMS/runtime/asset-capture-receipts/scientific/0cd05cb53d322852031bf5469f3baf6b0303e80e5805d571026bd9b4dce6a55d.json",
-    "sha256": "5c9400e8f3d1c1e9be48d9b689f167bea38948a381a4efcb105906762013d3c9",
-    "receipt_payload_sha256": "2a4aaa6e317f5712ddc12e394acb1c70dbe2bed5b76579e202f24050aed95203"
-  },
   "network_fallback": false,
-  "lock_payload_sha256": "1df749cbed8677e27e8c0d29e822f85d3f992f5f008857cb549f8b7f1fa3fe9d"
+  "lock_payload_sha256": "997de292e5de17cc1f9dd02c41ab1c0ac621a4f34f5a91eaa12179529acc6787"
 }

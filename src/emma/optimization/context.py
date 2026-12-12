@@ -76,7 +76,7 @@ class OptimizationPaths:
             # Completed runs from the original release use a longer checkpoint path.
             case = plan.case
             tag = (f"headonly_{case.identity}_{case.style_slug}_s{case.variant}_"
-                   f"variable_child_capacity_v11_{recipe.ablation}_fast_hair2skin_first_surface_a20b20")
+                   "variable_child_capacity_v11_full_fast_hair2skin_first_surface_a20b20")
             final = root / "analysis" / tag / case.style / "checkpoints" / f"chkpnt_{tag}_joint_e20.pth"
 
         def checkpoint(directory: Path, iteration: int) -> Path:

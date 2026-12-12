@@ -196,7 +196,6 @@ def mesh_first(context: TargetPreprocessContext, *, textured_obj: Path) -> list[
         "--depth-weight", str(recipe.depth_weight),
         "--normal-weight", str(recipe.normal_weight),
         "--depth-loss-mode", "l1",
-        "--save-every", "50",
     ]
 
 
@@ -266,7 +265,6 @@ def dense_front_refit(context: TargetPreprocessContext) -> list[str | Path]:
         "--rgb-weight", str(recipe.dense_front_refit_rgb_weight),
         "--prior-weight", str(recipe.dense_front_refit_prior_weight),
         "--tv-weight", str(recipe.dense_front_refit_tv_weight),
-        "--save-every", "25",
     ]
 
 

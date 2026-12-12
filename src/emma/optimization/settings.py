@@ -103,8 +103,6 @@ class FirstSurfaceRecipe:
 @dataclass(frozen=True)
 class PaperSettings:
     recipe_id: str = "emms_gpt_full_v11"
-    # Keep the field in the paper recipe fingerprint and saved output paths.
-    ablation: str = field(default="full", init=False)
     random_seed: int = 0
     preblend: float = 0.5
     preblend_transport_floor: float = 0.5

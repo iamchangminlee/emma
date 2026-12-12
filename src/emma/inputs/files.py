@@ -199,5 +199,5 @@ def verify_inputs(root: Path, records: list[dict], required: dict[str, str]) -> 
     return inputs, {
         "checked_records": len(inputs), "errors": [], "valid": True,
         "observations": observations, "observations_sha256": sha256_json(observations),
-        "provenance_source_uris_opened": 0, "requested_records": len(required),
+        "requested_records": len(required),
     }

@@ -113,7 +113,7 @@ FLUX.2 uses the portrait to complete missing texture. To guide this optional ste
 | `--texture-hint watercolor` | `work/avatars/avatar-watercolor/` |
 | `--run-id portrait-01` | `work/avatars/portrait-01/` |
 
-Repeat an interrupted edit with the same code, settings and inputs to reuse verified stages. Choose a new `--run-id` for changed code or inputs, or for incomplete stage outputs. To export a previously finished edit, keep its inputs and run ID and pass `--reexport --output NEW_DIRECTORY`. This also works for finished runs from earlier releases. Existing avatar directories are preserved.
+Repeat an interrupted edit with the same code, settings and inputs to reuse verified stages. Choose a new `--run-id` for changes to preprocessing, map construction, fitting or inputs, or for incomplete stage outputs. To export a previously finished edit, keep its inputs and run ID and pass `--reexport --output NEW_DIRECTORY`. This also works for finished runs from earlier releases. Existing avatar directories are preserved.
 
 To test a different loss on an existing target, start a separate fit.
 
@@ -168,10 +168,6 @@ The helpers download these sources from the pinned upstream revisions by default
 
 Step 2 prepares the FLAME implementations. Step 3 checks and extracts STAR. Both helpers verify the files and apply [local changes](../environment/linux/source-edits.json) to working copies, leaving your originals intact. Make sure the [provider terms](../LICENSES/README.md#components-obtained-by-the-installer) cover these changes.
 
-## Validation
-
-We re-exported both subject 306 portraits with EXP-2 on an RTX A5000. All 116 frames matched the tracked expression, translation, rotation, neck, jaw and eye parameters. Dynamic offsets were zero. The Gaussian parameters and edited rest shape were unchanged. Reloading each exported avatar reproduced frames 0 and 115 with zero RGB error.
-
 ## Software in the native archive
 
 The Linux archive contains the pinned preprocessing and rendering helpers, third-party packages, native extensions, and notices. The package keeps the [preprocessing tools](../environment/linux/ems4d-sources.txt) and the [GaussianAvatar-Editor helpers](../environment/linux/editor-helpers.json) used by the public workflow. The build selects these helper definitions before packaging. The EMMA application runs from [`src/emma`](../src/emma) in the checkout. Keep the checkout, installer and archive from the same release. [Component inventory and terms](../LICENSES/README.md)
@@ -180,4 +176,4 @@ For an offline installation, prepare both the model directory and the package ca
 
 The platform package lists and archive parts live in [environment/linux](../environment/linux). The installer joins the parts and verifies the archive checksum. To inspect the archive, run `cat environment/linux/software/*.part | tar -tzf -`.
 
-Maintainers can regenerate `emma-linux-x86_64.tar.gz` from the untrimmed reference installation with GNU patch and [build_runtime_software.py](../tools/build_runtime_software.py). Write the release parts to an empty `environment/linux/software/` directory with `split -b 8388606 -d --additional-suffix=.part emma-linux-x86_64.tar.gz environment/linux/software/part-`. The installer also accepts the complete archive via `--software`.
+Maintainers can regenerate `emma-linux-x86_64.tar.gz` from a reference installation containing the reviewed preprocessing sources with [build_runtime_software.py](../tools/build_runtime_software.py). Write the release parts to an empty `environment/linux/software/` directory with `split -b 8388606 -d --additional-suffix=.part emma-linux-x86_64.tar.gz environment/linux/software/part-`. The installer also accepts the complete archive via `--software`.

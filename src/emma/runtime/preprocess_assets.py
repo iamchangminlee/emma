@@ -6,13 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from emma.paths import (
-    EMMA_RESOURCE_ROOT,
-    EMMS_SOURCE_ROOT,
-    EMMS_STAGING_ROOT,
-    captured_path,
-)
-from emma.runtime.integrity import fingerprint, sha256_file, verified_document
+from emma.paths import EMMS_SOURCE_ROOT, EMMS_STAGING_ROOT
+from emma.runtime.integrity import sha256_file, verified_document
 
 LOCK_PATH = EMMS_SOURCE_ROOT / "environment" / "target-preprocess-assets-v1.json"
 ASSET_ROOT = EMMS_STAGING_ROOT / "assets"
@@ -59,65 +54,8 @@ def _require_file(path: Path, digest: str, label: str) -> Path:
     return path
 
 
-def _load_shared_capture_receipt(lock: dict[str, Any]) -> dict[str, Any]:
-    record = lock.get("shared_asset_capture_receipt")
-    if not isinstance(record, dict):
-        raise PreprocessAssetError("shared asset capture receipt is not locked")
-    path = captured_path(record["path"])
-    try:
-        path.relative_to(EMMA_RESOURCE_ROOT)
-    except ValueError as error:
-        raise PreprocessAssetError(f"shared asset receipt escapes EMMS: {path}") from error
-    _require_file(path, str(record.get("sha256", "")), "shared asset receipt")
-    document = verified_document(path, "receipt_sha256")
-    if (
-        document["receipt_sha256"] != record.get("receipt_payload_sha256")
-        or document.get("kind") != "emms.scientific-asset-capture-receipt"
-        or document.get("status") != "captured-partial-closure"
-        or document.get("network_access") != 0
-        or document.get("legacy_writes") != 0
-    ):
-        raise PreprocessAssetError("shared asset capture receipt mismatch")
-    return document
-
-
-def _verify_shared_component(
-    root: Path,
-    *,
-    receipt: dict[str, Any],
-    prefix: str,
-    expected_tree_sha256: str,
-) -> None:
-    components = receipt.get("components")
-    component = next(
-        (
-            item
-            for item in components
-            if isinstance(item, dict) and item.get("destination_prefix") == prefix
-        ),
-        None,
-    ) if isinstance(components, list) else None
-    tree = receipt.get("tree")
-    records = tree.get("records") if isinstance(tree, dict) else None
-    if not isinstance(component, dict) or not isinstance(records, list):
-        raise PreprocessAssetError(f"shared asset inventory is missing: {prefix}")
-    selected = [
-        item
-        for item in records
-        if isinstance(item, dict)
-        and (item.get("path") == prefix or str(item.get("path", "")).startswith(f"{prefix}/"))
-    ]
-    regular = [item for item in selected if item.get("type") == "regular"]
-    if (
-        fingerprint(selected) != expected_tree_sha256
-        or component.get("tree_sha256") != expected_tree_sha256
-        or component.get("regular_files") != len(regular)
-        or component.get("regular_bytes")
-        != sum(int(item["size_bytes"]) for item in regular)
-    ):
-        raise PreprocessAssetError(f"shared asset component receipt mismatch: {prefix}")
-
-    expected = {item["path"][len(prefix) + 1:]: item["size_bytes"] for item in regular}
+def _verify_model_files(root: Path, expected: dict[str, int]) -> None:
+    """Installation hashes every file. Check names and sizes here before loading large weights."""
     observed = {}
     for path in root.rglob("*"):
         if path.is_symlink() or not (path.is_dir() or path.is_file()):
@@ -146,6 +84,8 @@ def verify_preprocess_assets() -> PreprocessAssets:
     runtimes = lock["preprocess_runtimes"]
     flux = ASSET_ROOT / shared["flux2_root"]
     flame = ASSET_ROOT / shared["vhap_flame_root"]
+    if not all(folder.resolve().is_relative_to(ASSET_ROOT) for folder in (flux, flame)):
+        raise PreprocessAssetError("shared model directory escapes the installation")
     vhap_runtime = EMMS_STAGING_ROOT / "dependencies" / runtimes["vhap_directory"]
     geffnet_root = EMMS_STAGING_ROOT / "dependencies" / runtimes["geffnet_directory"]
     vhap_nvdiffrast_root = (
@@ -192,14 +132,8 @@ def verify_preprocess_assets() -> PreprocessAssets:
     for directory in (flux, flame, vhap_runtime, geffnet_root, vhap_nvdiffrast_root):
         if not directory.is_dir() or directory.resolve() != directory:
             raise PreprocessAssetError(f"missing or redirected preprocessing directory: {directory}")
-    receipt = _load_shared_capture_receipt(lock)
-    if captured_path(receipt["destination"]) != flux.parents[2]:
-        raise PreprocessAssetError("shared asset destination binding mismatch")
-    for name, directory in (("flux2", flux), ("vhap_flame", flame)):
-        _verify_shared_component(
-            directory, receipt=receipt, prefix=shared[f"{name}_root"].split("/", 1)[1],
-            expected_tree_sha256=shared[f"{name}_tree_sha256"],
-        )
+    _verify_model_files(flux, shared["flux2_files"])
+    _verify_model_files(flame, shared["vhap_flame_files"])
     if not (vhap_runtime / "asset" / "flame" / "flame2023.pkl").is_file():
         raise PreprocessAssetError("VHAP preprocess runtime has no FLAME assets")
     uv_masks = _require_file(
