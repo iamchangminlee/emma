@@ -73,7 +73,6 @@ def save_foreground_mask(image: Image.Image, output: Path, threshold: int) -> No
 def save_dsine_normal(
     image: Image.Image,
     output_array: Path,
-    output_preview: Path,
     *,
     dsine_root: Path,
     checkpoint: Path,
@@ -124,8 +123,6 @@ def save_dsine_normal(
     )
     normal /= np.maximum(np.linalg.norm(normal, axis=-1, keepdims=True), 1e-8)
     np.save(output_array, normal)
-    preview = np.clip((normal * 0.5 + 0.5) * 255.0, 0, 255).astype(np.uint8)
-    Image.fromarray(preview).save(output_preview)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -135,7 +132,6 @@ def main(argv: list[str] | None = None) -> int:
             raise FileNotFoundError(path)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     image = Image.open(args.image).convert("RGB")
-    image.save(args.out_dir / "input_preview.png")
     save_depth_anything(
         image, args.out_dir / "depth.png", args.depth_model, args.device
     )
@@ -145,7 +141,6 @@ def main(argv: list[str] | None = None) -> int:
     save_dsine_normal(
         image,
         args.out_dir / "dsine_normal.npy",
-        args.out_dir / "dsine_normal.png",
         dsine_root=args.dsine_root,
         checkpoint=args.dsine_ckpt,
         device=args.device,

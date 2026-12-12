@@ -19,7 +19,6 @@ EMMS_STAGING_ROOT = EMMA_RESOURCE_ROOT / "staging"
 EMMS_CACHE_ROOT = EMMS_DATA_ROOT / "caches"
 
 EMMS_ENV_ROOT = EMMS_RUNTIME_ROOT / "envs"
-EMMS_UNIFIED_V5_CANDIDATE_PREFIX = EMMS_ENV_ROOT / "emms-unified-v5-candidate"
 EMMS_FINAL_PREFIX = EMMS_ENV_ROOT / "emms"
 EMMS_DEPENDENCY_SOURCE_ROOT = EMMS_STAGING_ROOT / "dependencies"
 NETWORK_PREFIX = ("/usr/bin/unshare", "--net", "--map-root-user", "--")

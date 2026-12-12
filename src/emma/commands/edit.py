@@ -12,7 +12,7 @@ from emma.case import IMAGE_ONLY_STYLE
 from emma.commands import export, render
 from emma.commands.prepare import prepare
 from emma.paths import EMMA_RESOURCE_ROOT, EMMS_DATA_ROOT, EMMS_SOURCE_ROOT
-from emma.pipeline.inputs import _RUN_ID
+from emma.pipeline.inputs import _RUN_ID, plan_edit
 
 
 def source_checkpoint(avatar):
@@ -74,13 +74,17 @@ def main(argv=None):
     texture.add_argument("--style", dest="texture_hint", help=argparse.SUPPRESS)
     p.add_argument("--run-id", help="name to create or resume (default: result, demo name, or avatar folder and texture hint)")
     p.add_argument("--output", type=Path, help="new avatar and MP4 directory (default: work/avatars/<run-id>)")
-    p.add_argument("--reexport", action="store_true", help="export an existing completed run without fitting")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--reuse-from", metavar="RUN", help="fit a new --run-id with verified supervision and maps from RUN")
+    mode.add_argument("--reexport", action="store_true", help="export an existing completed run without fitting")
     p.add_argument("--gpu", default=0, type=int)
     paths = p.add_argument_group("explicit paths")
     paths.add_argument("--scene", type=Path, help="self-contained tracked GA sequence")
     paths.add_argument("--front-camera", type=Path, help="calibration JSON for the target view")
     paths.add_argument("--assets", type=Path, default=EMMA_RESOURCE_ROOT, help="root containing models/parser/")
     args = p.parse_args(argv)
+    if args.reuse_from is not None and (not args.run_id or args.run_id == args.reuse_from):
+        p.error("--reuse-from requires a different --run-id")
     if args.texture_hint is not None and not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,47}", args.texture_hint):
         p.error("--texture-hint takes one name of up to 48 characters, e.g. painted-clown. "
                 "Use lowercase letters, digits, - or _ and start with a letter or digit.")
@@ -123,11 +127,13 @@ def main(argv=None):
     try:
         validate_view(args.scene, args.target, args.front_camera)
         animation = animation_scene(args.avatar, args.scene, args.target, args.animation)
-        prepare(case, args.run_id, args.assets, args.checkpoint, args.target, scene=args.scene, front_camera=args.front_camera)
+        prepare(case, args.run_id, args.assets, args.checkpoint, args.target,
+                scene=args.scene, front_camera=args.front_camera, reuse_from=args.reuse_from)
+        plan = plan_edit(case_key=case, run_id=args.run_id)
         if not args.reexport:
-            manifest = edit_avatar(case_key=case, run_id=args.run_id, gpu=args.gpu)
+            manifest = edit_avatar(plan, gpu=args.gpu)
             print("Optimized checkpoint:", json.loads(manifest.read_text())["artifacts"]["final_checkpoint"]["path"], flush=True)
-        status = export.export_run(case, args.run_id, output, gpu=args.gpu, animation=animation)
+        status = export.export_run(plan, output, gpu=args.gpu, animation=animation)
         if status:
             return status
         video_args = ["--avatar", str(output), "--gpu", str(args.gpu)]

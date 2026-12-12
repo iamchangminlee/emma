@@ -6,20 +6,13 @@ import torch
 import torch.nn.functional as F
 
 
-def render_target_mesh(renderer, textured_mesh, gaussians, camera):
+def render_target_mesh(renderer, mesh, gaussians, camera, protect_mask=None):
+    """Rasterize posed vertices once. The frontal UV mask uses the same pixels as the texture."""
     import nvdiffrast.torch as dr
-    from optimization_full_gs_confidence_canonical_mvc import CanonicalMVCTexturedMesh
 
     vertices = gaussians.verts
     if vertices.ndim == 3:
         vertices = vertices[0]
-    mesh = CanonicalMVCTexturedMesh(
-        v=vertices,
-        f=textured_mesh.f,
-        vt=textured_mesh.vt,
-        ft=textured_mesh.ft,
-        albedo=textured_mesh.albedo,
-    ).auto_normal()
     height, width = int(camera.image_height), int(camera.image_width)
     render_height = max(8, (height // 8) * 8)
     render_width = max(8, (width // 8) * 8)
@@ -43,37 +36,22 @@ def render_target_mesh(renderer, textured_mesh, gaussians, camera):
         rast_db=rast_db,
         diff_attrs="all",
     )
-    color = dr.texture(
-        mesh.albedo[None, ...].float(),
-        texc,
-        uv_da=texc_db,
-        filter_mode="linear",
-    ).clamp(0.0, 1.0)
-    color = torch.where(hard_foreground, color, torch.zeros_like(color))
-    alpha = hard_foreground.float()
-    color = dr.antialias(color, rast, v_clip, faces).clamp(0.0, 1.0)
-    alpha = dr.antialias(alpha, rast, v_clip, faces).clamp(0.0, 1.0)
-    rgb_small = (
-        color[0].permute(2, 0, 1)
-        + (1.0 - alpha[0].permute(2, 0, 1))
-    ).clamp(0.0, 1.0)
-    alpha_small = alpha[0].permute(2, 0, 1)
-    depth_small = depth_ndc[0].permute(2, 0, 1)
-    face_small = rast[..., 3].unsqueeze(1)
+    alpha = dr.antialias(hard_foreground.float(), rast, v_clip, faces).clamp(0.0, 1.0)
     target_size = (height, width)
-    rgb = F.interpolate(
-        rgb_small[None], size=target_size, mode="bilinear", align_corners=False
-    )[0].clamp(0.0, 1.0)
-    alpha = F.interpolate(
-        alpha_small[None], size=target_size, mode="bilinear", align_corners=False
-    )[0].clamp(0.0, 1.0)
-    depth_ndc = F.interpolate(
-        depth_small[None], size=target_size, mode="nearest"
-    )[0]
-    face_id = F.interpolate(
-        face_small, size=target_size, mode="nearest"
-    )[0, 0].long() - 1
-    return rgb, alpha, depth_ndc, face_id
+
+    def sample(albedo):
+        color = dr.texture(albedo[None].float(), texc, uv_da=texc_db, filter_mode="linear").clamp(0, 1)
+        color = torch.where(hard_foreground, color, torch.zeros_like(color))
+        color = dr.antialias(color, rast, v_clip, faces).clamp(0, 1)
+        rgb = (color + (1.0 - alpha)).clamp(0, 1).permute(0, 3, 1, 2)
+        return F.interpolate(rgb, target_size, mode="bilinear", align_corners=False)[0].clamp(0, 1)
+
+    rgb = sample(mesh.albedo)
+    protection = sample(protect_mask) if protect_mask is not None else None
+    coverage = F.interpolate(alpha.permute(0, 3, 1, 2), target_size, mode="bilinear", align_corners=False)
+    depth = F.interpolate(depth_ndc.permute(0, 3, 1, 2), target_size, mode="nearest")
+    face_id = F.interpolate(rast[..., 3].unsqueeze(1), target_size, mode="nearest")[0, 0].long() - 1
+    return rgb, coverage[0].clamp(0, 1), depth[0], face_id, protection
 
 
 def ndc_to_camera_depth(depth_ndc: torch.Tensor, camera) -> torch.Tensor:

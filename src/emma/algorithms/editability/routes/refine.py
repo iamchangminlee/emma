@@ -8,34 +8,27 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 if TYPE_CHECKING:
+    from emma.algorithms.editability.hair import SourceHair, TargetHair
     from emma.algorithms.editability.routes.build import InitialEditability
 
 
-def refine_maps(initial: InitialEditability, source_hair_dir: Path, target_hair_dir: Path, output: Path) -> None:
+def refine_maps(
+    initial: InitialEditability, source: SourceHair, target: TargetHair, output: Path,
+) -> None:
     geometry = initial.target_geometry
     source_volume = initial.source_volume
     preserve_material = initial.preserve_material
     n = geometry.size
 
-    def mask(directory: Path, name: str) -> np.ndarray:
-        path = directory / f"gaussian_{name}.npy"
-        values = np.load(path, allow_pickle=False)
-        if values.shape != (n,):
-            raise ValueError(f"{path} must have shape ({n},), got {values.shape}")
-        return values
+    if any(mask.shape != (n,) or mask.dtype != np.bool_ for mask in (*source, *target)):
+        raise ValueError(f"Hair masks must be boolean vectors for {n} Gaussians")
 
-    candidate = mask(source_hair_dir, "source_hair_candidate") > 0.5
-    precision = mask(source_hair_dir, "source_hair_precision")
-    target_hair = mask(target_hair_dir, "target_hair_mesh_overlap") > 0.5
-    target_visible = mask(target_hair_dir, "target_mesh_visible") > 0.5
-
-    # Keep source hair where the target supports it or where the binding is
-    # geometrically stable outside the target frontal view.
-    core = candidate & (precision >= 0.70)
-    boundary = candidate & (precision >= 0.30) & (precision < 0.70)
-    keep_hair = core & ((target_visible & target_hair) | (~target_visible & (geometry <= 0.32)))
-    hair_to_skin = (core | boundary) & ~keep_hair
-    weak_hair = candidate & (precision < 0.30) & (source_volume > 0.2)
+    # Keep reliable hair on the target or on stable faces outside the portrait.
+    keep_hair = source.core & (
+        (target.visible & target.hair) | (~target.visible & (geometry <= 0.32))
+    )
+    hair_to_skin = (source.core | source.boundary) & ~keep_hair
+    weak_hair = source.weak & (source_volume > 0.2)
 
     target_geometry = geometry.copy()
     target_geometry[keep_hair] = np.minimum(target_geometry[keep_hair], 0.04)
@@ -69,7 +62,6 @@ def refine_maps(initial: InitialEditability, source_hair_dir: Path, target_hair_
         "src_pres": source_preservation,
         "surf_cover": coverage,
         "uncertain_region": uncertainty,
-        "hair": keep_hair,
         "hair2skin": hair_to_skin,
         "subdivision_geometry": geometry,
     }

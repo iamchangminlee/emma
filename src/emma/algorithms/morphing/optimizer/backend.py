@@ -12,8 +12,8 @@ def main(argv=None):
     launcher.add_argument("recipe", type=Path)
     recipe = launcher.parse_args(argv).recipe
     document = verified_document(recipe, "manifest_payload_sha256")
-    settings = document["optimizer"]["settings"]
-    if document["schema_version"] != 64 or settings["skip_animation"] is not True:
+    settings = document["settings"]
+    if document["schema_version"] != 1 or settings["skip_animation"] is not True:
         raise ValueError(f"invalid neutral-state optimization settings: {recipe}")
     if Path(settings["model_path"]) != recipe.parent:
         raise ValueError(f"optimizer output directory does not match stage: {recipe}")
@@ -25,11 +25,8 @@ def main(argv=None):
     model = framework.ModelParams(defaults)
     optimization = framework.OptimizationParams(defaults)
     pipeline = framework.PipelineParams(defaults)
-    framework.add_optimizer_args(defaults)
-    arguments = defaults.parse_args([
-        "--checkpoint", settings["checkpoint"],
-        "--soap_animation_dir", settings["soap_animation_dir"],
-    ])
+    # Keep the GaussianAvatars model, optimizer and renderer defaults only.
+    arguments = defaults.parse_args([])
     vars(arguments).update(settings)
     main_opt(
         framework,

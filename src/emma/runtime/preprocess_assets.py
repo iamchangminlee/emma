@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -13,8 +12,7 @@ from emma.paths import (
     EMMS_STAGING_ROOT,
     captured_path,
 )
-from emma.runtime.integrity import fingerprint
-from emma.runtime.integrity import sha256_file as _sha256
+from emma.runtime.integrity import fingerprint, sha256_file, verified_document
 
 LOCK_PATH = EMMS_SOURCE_ROOT / "environment" / "target-preprocess-assets-v1.json"
 ASSET_ROOT = EMMS_STAGING_ROOT / "assets"
@@ -30,7 +28,6 @@ class PreprocessAssets:
     tree_sha256: str
     dsine_root: Path
     dsine_checkpoint: Path
-    dsine_config: Path
     dsine_encoder_checkpoint: Path
     depth_model: Path
     star_root: Path
@@ -41,18 +38,11 @@ class PreprocessAssets:
     vhap_nvdiffrast_root: Path
     vhap_runtime: Path
     flux2_model: Path
-    vhap_flame: Path
     uv_masks: Path
 
 
 def _load_lock() -> dict[str, Any]:
-    if not LOCK_PATH.is_file() or LOCK_PATH.is_symlink():
-        raise PreprocessAssetError(f"missing preprocess asset lock: {LOCK_PATH}")
-    document = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
-    claimed = document.pop("lock_payload_sha256", None)
-    if claimed != fingerprint(document):
-        raise PreprocessAssetError("preprocess asset lock digest mismatch")
-    document["lock_payload_sha256"] = claimed
+    document = verified_document(LOCK_PATH, "lock_payload_sha256")
     if (
         document.get("schema_version") != 1
         or document.get("kind") != "emms.target-preprocess-asset-lock"
@@ -64,7 +54,7 @@ def _load_lock() -> dict[str, Any]:
 
 
 def _require_file(path: Path, digest: str, label: str) -> Path:
-    if not path.is_file() or path.is_symlink() or _sha256(path) != digest:
+    if not path.is_file() or path.is_symlink() or sha256_file(path) != digest:
         raise PreprocessAssetError(f"{label} identity mismatch: {path}")
     return path
 
@@ -79,21 +69,15 @@ def _load_shared_capture_receipt(lock: dict[str, Any]) -> dict[str, Any]:
     except ValueError as error:
         raise PreprocessAssetError(f"shared asset receipt escapes EMMS: {path}") from error
     _require_file(path, str(record.get("sha256", "")), "shared asset receipt")
-    try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        raise PreprocessAssetError(f"invalid shared asset receipt: {path}") from error
-    claimed = document.pop("receipt_sha256", None)
+    document = verified_document(path, "receipt_sha256")
     if (
-        claimed != record.get("receipt_payload_sha256")
-        or claimed != fingerprint(document)
+        document["receipt_sha256"] != record.get("receipt_payload_sha256")
         or document.get("kind") != "emms.scientific-asset-capture-receipt"
         or document.get("status") != "captured-partial-closure"
         or document.get("network_access") != 0
         or document.get("legacy_writes") != 0
     ):
         raise PreprocessAssetError("shared asset capture receipt mismatch")
-    document["receipt_sha256"] = claimed
     return document
 
 
@@ -133,25 +117,15 @@ def _verify_shared_component(
     ):
         raise PreprocessAssetError(f"shared asset component receipt mismatch: {prefix}")
 
-    expected = {
-        str(item["path"])[len(prefix) + 1 :]: item
-        for item in regular
-    }
-    observed: dict[str, Path] = {}
+    expected = {item["path"][len(prefix) + 1:]: item["size_bytes"] for item in regular}
+    observed = {}
     for path in root.rglob("*"):
-        if path.is_symlink():
-            raise PreprocessAssetError(f"shared asset contains a symlink: {path}")
-        if path.is_dir():
-            continue
-        if not path.is_file():
-            raise PreprocessAssetError(f"unsupported shared asset entry: {path}")
-        observed[path.relative_to(root).as_posix()] = path
-    if set(observed) != set(expected):
-        raise PreprocessAssetError(f"shared asset membership changed: {root}")
-    for relative, path in observed.items():
-        record = expected[relative]
-        if path.stat().st_size != record.get("size_bytes"):
-            raise PreprocessAssetError(f"shared asset size changed: {path}")
+        if path.is_symlink() or not (path.is_dir() or path.is_file()):
+            raise PreprocessAssetError(f"unsafe shared asset entry: {path}")
+        if path.is_file():
+            observed[path.relative_to(root).as_posix()] = path.stat().st_size
+    if observed != expected:
+        raise PreprocessAssetError(f"shared asset inventory or file sizes changed: {root}")
 
 
 def verify_preprocess_assets() -> PreprocessAssets:
@@ -185,7 +159,7 @@ def verify_preprocess_assets() -> PreprocessAssets:
         components["dsine"]["checkpoint_sha256"],
         "DSINE checkpoint",
     )
-    dsine_config = _require_file(
+    _require_file(
         dsine / "experiments" / "exp001_cvpr2024" / "dsine.txt",
         components["dsine"]["config_sha256"],
         "DSINE config",
@@ -215,32 +189,16 @@ def verify_preprocess_assets() -> PreprocessAssets:
         "STAR landmark model",
     )
     _require_file(u2net, components["u2net"]["model_sha256"], "U2Net model")
-    if not flux.is_dir() or flux.is_symlink():
-        raise PreprocessAssetError(f"missing FLUX2 model: {flux}")
-    if not flame.is_dir() or flame.is_symlink():
-        raise PreprocessAssetError(f"missing VHAP FLAME assets: {flame}")
-    shared_receipt = _load_shared_capture_receipt(lock)
-    if captured_path(shared_receipt["destination"]) != flux.parents[2]:
+    for directory in (flux, flame, vhap_runtime, geffnet_root, vhap_nvdiffrast_root):
+        if not directory.is_dir() or directory.resolve() != directory:
+            raise PreprocessAssetError(f"missing or redirected preprocessing directory: {directory}")
+    receipt = _load_shared_capture_receipt(lock)
+    if captured_path(receipt["destination"]) != flux.parents[2]:
         raise PreprocessAssetError("shared asset destination binding mismatch")
-    _verify_shared_component(
-        flux,
-        receipt=shared_receipt,
-        prefix=shared["flux2_root"].split("/", 1)[1],
-        expected_tree_sha256=shared["flux2_tree_sha256"],
-    )
-    _verify_shared_component(
-        flame,
-        receipt=shared_receipt,
-        prefix=shared["vhap_flame_root"].split("/", 1)[1],
-        expected_tree_sha256=shared["vhap_flame_tree_sha256"],
-    )
-    if not vhap_runtime.is_dir() or vhap_runtime.is_symlink():
-        raise PreprocessAssetError(f"missing VHAP preprocess runtime: {vhap_runtime}")
-    if not geffnet_root.is_dir() or geffnet_root.is_symlink():
-        raise PreprocessAssetError(f"missing geffnet runtime: {geffnet_root}")
-    if not vhap_nvdiffrast_root.is_dir() or vhap_nvdiffrast_root.is_symlink():
-        raise PreprocessAssetError(
-            f"missing VHAP nvdiffrast runtime: {vhap_nvdiffrast_root}"
+    for name, directory in (("flux2", flux), ("vhap_flame", flame)):
+        _verify_shared_component(
+            directory, receipt=receipt, prefix=shared[f"{name}_root"].split("/", 1)[1],
+            expected_tree_sha256=shared[f"{name}_tree_sha256"],
         )
     if not (vhap_runtime / "asset" / "flame" / "flame2023.pkl").is_file():
         raise PreprocessAssetError("VHAP preprocess runtime has no FLAME assets")
@@ -252,7 +210,6 @@ def verify_preprocess_assets() -> PreprocessAssets:
         tree_sha256=str(lock["tree_sha256"]),
         dsine_root=dsine / "root",
         dsine_checkpoint=dsine_checkpoint,
-        dsine_config=dsine_config,
         dsine_encoder_checkpoint=dsine_encoder_checkpoint,
         depth_model=depth,
         star_root=star / "root",
@@ -263,7 +220,6 @@ def verify_preprocess_assets() -> PreprocessAssets:
         vhap_nvdiffrast_root=vhap_nvdiffrast_root,
         vhap_runtime=vhap_runtime,
         flux2_model=flux,
-        vhap_flame=flame,
         uv_masks=uv_masks,
     )
 

@@ -38,7 +38,6 @@ def render_front(args):
         dataset.sh_degree, dataset.disable_flame_static_offset, dataset.not_finetune_flame_params
     )
     scene = Scene(dataset, gaussians)
-    gaussians.training_setup(opt)
     load_checkpoint(gaussians, opt, args.checkpoint, different_data=True)
 
     with np.load(args.vhap_param, allow_pickle=False) as fit:

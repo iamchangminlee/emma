@@ -1,10 +1,7 @@
-"""Restore trainable Gaussian parameters and read FLAME triangle bindings."""
+"""Restore trainable Gaussian parameters and FLAME triangle bindings."""
 
 from __future__ import annotations
 
-from pathlib import Path
-
-import numpy as np
 import torch
 
 
@@ -22,14 +19,13 @@ def ensure_gaussian_trainable_tensors(gaussians):
             tensor.requires_grad_(True)
 
 
-def load_checkpoint(gaussians, opt, checkpoint_path, different_data=False):
-    model_params, first_iter = torch.load(checkpoint_path)
+def load_checkpoint(gaussians, opt, checkpoint_path, different_data=False, *, expected_iteration=None):
+    checkpoint = torch.load(checkpoint_path)
+    if not isinstance(checkpoint, (tuple, list)) or len(checkpoint) != 2:
+        raise ValueError(f"Unsupported Gaussian checkpoint: {checkpoint_path}")
+    model_params, first_iter = checkpoint
+    if expected_iteration is not None and int(first_iter) != expected_iteration:
+        raise ValueError(f"Expected iteration {expected_iteration}, found {first_iter} in {checkpoint_path}")
     gaussians.restore(model_params, opt, different_data)
     ensure_gaussian_trainable_tensors(gaussians)
     print(f"[INFO] Loaded checkpoint: {checkpoint_path} (iter={first_iter})")
-
-
-def load_binding(checkpoint: Path) -> np.ndarray:
-    """FLAME face index for every Gaussian in the input checkpoint."""
-    model, _ = torch.load(str(checkpoint), map_location="cpu")
-    return model[7].detach().long().cpu().numpy()

@@ -9,6 +9,8 @@ from typing import Any
 import numpy as np
 import torch
 
+from emma.optimization.settings import FirstSurfaceRecipe
+
 
 class FirstSurfaceError(RuntimeError):
     """Raised when the frozen first-surface contract cannot be satisfied."""
@@ -89,14 +91,14 @@ def verify_source_timestep_motion(
         )
 
 
-def validate_arguments(arguments: argparse.Namespace) -> None:
+def validate_arguments(arguments: argparse.Namespace, settings: FirstSurfaceRecipe) -> None:
     exact = {
         "--camera-ids must be 0-15": arguments.camera_ids == "0-15",
         "--front-id does not match camera mode": arguments.front_id
         == (16 if arguments.front_camera_json else 8),
         "--ga-timestep must be 0": arguments.ga_timestep == 0,
         "--max-opacity must be exactly 0.995": abs(
-            arguments.max_opacity - 0.995
+            settings.max_opacity - 0.995
         )
         <= 1.0e-12,
     }
@@ -105,7 +107,7 @@ def validate_arguments(arguments: argparse.Namespace) -> None:
         raise FirstSurfaceError("; ".join(failed))
     if arguments.expected_source_iteration < 0:
         raise FirstSurfaceError("--expected-source-iteration cannot be negative")
-    if arguments.phase_a_epochs <= 0 or arguments.phase_b_epochs <= 0:
+    if settings.phase_a_epochs <= 0 or settings.phase_b_epochs <= 0:
         raise FirstSurfaceError("both phases require at least one epoch")
     positive = (
         "phase_a_sh0_lr",
@@ -114,26 +116,26 @@ def validate_arguments(arguments: argparse.Namespace) -> None:
         "rgb_weight",
         "coverage_weight",
     )
-    if any(float(getattr(arguments, name)) <= 0.0 for name in positive):
+    if any(float(getattr(settings, name)) <= 0.0 for name in positive):
         raise FirstSurfaceError("learning rates and loss weights must be positive")
-    if not 0.0 < arguments.alpha_floor < 1.0:
+    if not 0.0 < settings.alpha_floor < 1.0:
         raise FirstSurfaceError("--alpha-floor must be in (0, 1)")
-    if arguments.min_deficit <= 0.0:
+    if settings.min_deficit <= 0.0:
         raise FirstSurfaceError("--min-deficit must be positive")
     if (
-        arguments.surface_depth_band <= 0.0
-        or arguments.max_local_depth_range <= 0.0
+        settings.surface_depth_band <= 0.0
+        or settings.max_local_depth_range <= 0.0
     ):
         raise FirstSurfaceError("depth thresholds must be positive")
-    if not 0.0 < arguments.mesh_fg_threshold <= 1.0:
+    if not 0.0 < settings.mesh_fg_threshold <= 1.0:
         raise FirstSurfaceError("--mesh-fg-threshold must be in (0, 1]")
-    if arguments.boundary_margin < 0:
+    if settings.boundary_margin < 0:
         raise FirstSurfaceError("--boundary-margin cannot be negative")
-    if not 0.0 <= arguments.front_reliable_threshold <= 1.0:
+    if not 0.0 <= settings.front_reliable_threshold <= 1.0:
         raise FirstSurfaceError("--front-reliable-threshold must be in [0, 1]")
-    if not 0.0 <= arguments.mass_epsilon <= 1.0e-7:
+    if not 0.0 <= settings.mass_epsilon <= 1.0e-7:
         raise FirstSurfaceError("--mass-epsilon must be in [0, 1e-7]")
-    if arguments.max_mass_conservation_relative_error <= 0.0:
+    if settings.max_mass_conservation_relative_error <= 0.0:
         raise FirstSurfaceError("mass-conservation tolerance must be positive")
 
     for value in (
@@ -149,15 +151,12 @@ def validate_arguments(arguments: argparse.Namespace) -> None:
         "front_camera_json",
         "front_motion_npz",
         "side_motion_npz",
-        "template_mesh",
     ):
         value = getattr(arguments, name)
         if value and not Path(value).is_file():
             raise FileNotFoundError(value)
     if not Path(arguments.source_path).is_dir():
         raise NotADirectoryError(arguments.source_path)
-    if checkpoint_iteration(arguments.checkpoint) != arguments.expected_source_iteration:
-        raise FirstSurfaceError("source checkpoint iteration mismatch")
     destinations = {
         str(Path(arguments.checkpoint).resolve()),
         str(Path(arguments.joint_checkpoint).resolve()),

@@ -3,9 +3,7 @@ from __future__ import annotations
 
 import argparse
 import fcntl
-import inspect
 from pathlib import Path
-from typing import Any
 
 from PIL import Image
 
@@ -48,28 +46,19 @@ def parse_rgb(value: str) -> tuple[int, int, int]:
     return parts[0], parts[1], parts[2]
 
 
-def ensure_dir(path: Path) -> Path:
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-
-def camera_path(input_dir: Path, cam_id: int) -> Path:
-    path = input_dir / f"00000_{cam_id:02d}.png"
-    if not path.exists():
-        raise FileNotFoundError(path)
-    return path
-
-
-def discover_camera_ids(input_dir: Path) -> list[int]:
-    ids: list[int] = []
-    for path in sorted(input_dir.glob("00000_*.png")):
-        try:
-            ids.append(int(path.stem.rsplit("_", 1)[-1]))
-        except ValueError:
-            continue
-    if not ids:
-        raise RuntimeError(f"No input views matching 00000_*.png found in {input_dir}")
-    return ids
+def load_views(front: Path, input_dir: Path) -> list[tuple[int, Image.Image]]:
+    if not front.is_file():
+        raise FileNotFoundError(front)
+    # Camera filenames are zero-padded. Keep the reference image in tile zero.
+    ordered = [front]
+    ordered.extend(path for path in sorted(input_dir.glob("00000_[0-9][0-9]*.png")) if path != front)
+    views = []
+    for path in ordered:
+        suffix = path.stem.rsplit("_", 1)[-1]
+        if suffix.isdecimal():
+            with Image.open(path) as image:
+                views.append((int(suffix), image.convert("RGB")))
+    return views
 
 
 def torch_dtype_from_name(name: str):
@@ -83,25 +72,6 @@ def torch_dtype_from_name(name: str):
     if key in {"fp32", "float32", "float"}:
         return torch.float32
     raise ValueError(f"Unknown torch dtype: {name}")
-
-
-def call_with_supported_kwargs(fn, kwargs: dict[str, Any]):
-    try:
-        return fn(**kwargs)
-    except TypeError as first_error:
-        sig = inspect.signature(fn.__call__ if hasattr(fn, "__call__") else fn)
-        if any(p.kind == p.VAR_KEYWORD for p in sig.parameters.values()):
-            raise first_error
-        supported = {
-            name
-            for name, p in sig.parameters.items()
-            if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)
-        }
-        filtered = {k: v for k, v in kwargs.items() if k in supported}
-        try:
-            return fn(**filtered)
-        except TypeError:
-            raise first_error
 
 
 def create_flux2_pipeline(args):
@@ -122,25 +92,22 @@ def create_flux2_pipeline(args):
 
 
 def paste_sheet(
-    items: list[tuple[int, Path, Image.Image]],
+    views: list[tuple[int, Image.Image]],
     tile_size: tuple[int, int],
     padding: int,
     padding_color: tuple[int, int, int],
     cols: int = 4,
-) -> tuple[Image.Image, dict[int, tuple[int, int]]]:
+) -> Image.Image:
     tile_w, tile_h = tile_size
-    rows = (len(items) + cols - 1) // cols
+    rows = (len(views) + cols - 1) // cols
     sheet_w = cols * tile_w + (cols - 1) * padding
     sheet_h = rows * tile_h + (rows - 1) * padding
     sheet = Image.new("RGB", (sheet_w, sheet_h), padding_color)
-    source_sizes: dict[int, tuple[int, int]] = {}
-    for idx, (cam_id, _path, image) in enumerate(items):
-        row, col = divmod(idx, cols)
-        x = col * (tile_w + padding)
-        y = row * (tile_h + padding)
-        source_sizes[cam_id] = image.size
-        sheet.paste(image.resize((tile_w, tile_h), Image.Resampling.LANCZOS), (x, y))
-    return sheet, source_sizes
+    for index, (_, image) in enumerate(views):
+        row, col = divmod(index, cols)
+        xy = col * (tile_w + padding), row * (tile_h + padding)
+        sheet.paste(image.resize(tile_size, Image.Resampling.LANCZOS), xy)
+    return sheet
 
 
 def scaled_layout_for_max_area(
@@ -196,76 +163,51 @@ def scaled_layout_for_max_area(
     return (gen_w, gen_h), gen_pad
 
 
-def split_sheet(
+def save_side_views(
     sheet: Image.Image,
-    items: list[tuple[int, Path, Image.Image]],
-    source_sizes: dict[int, tuple[int, int]],
+    views: list[tuple[int, Image.Image]],
     output_dir: Path,
-    front_id: int,
     tile_size: tuple[int, int],
     padding: int,
     cols: int = 4,
 ) -> None:
     tile_w, tile_h = tile_size
-    for idx, (cam_id, _path, _image) in enumerate(items):
-        # The aligned front image is restored by the preprocessing workflow.
-        if cam_id == front_id:
-            continue
-        row, col = divmod(idx, cols)
+    # Keep the original frontal supervision. The workflow restores it after FLUX.
+    for index, (camera, original) in enumerate(views[1:], start=1):
+        row, col = divmod(index, cols)
         x = col * (tile_w + padding)
         y = row * (tile_h + padding)
         tile = sheet.crop((x, y, x + tile_w, y + tile_h)).convert("RGB")
-        refined = tile.resize(source_sizes[cam_id], Image.Resampling.LANCZOS)
-        path = output_dir / "refined_views" / f"00000_{cam_id:02d}.png"
-        refined.save(path)
+        refined = tile.resize(original.size, Image.Resampling.LANCZOS)
+        refined.save(output_dir / f"00000_{camera:02d}.png")
 
 
 def complete_texture(args: argparse.Namespace) -> None:
     import torch
 
-    input_dir = args.input_dir
-    output_dir = ensure_dir(args.output_dir)
-    ensure_dir(output_dir / "refined_views")
-
-    all_ids = discover_camera_ids(input_dir)
-    if int(args.front_id) not in all_ids:
-        raise FileNotFoundError(input_dir / f"00000_{int(args.front_id):02d}.png")
-    front_path = camera_path(input_dir, args.front_id)
-    view_ids = [cam_id for cam_id in all_ids if cam_id != args.front_id]
-    items = [(args.front_id, front_path, Image.open(front_path).convert("RGB"))]
-    items += [
-        (cam_id, camera_path(input_dir, cam_id), Image.open(camera_path(input_dir, cam_id)).convert("RGB"))
-        for cam_id in view_ids
-    ]
-
-    tile_size = (int(args.tile_width), int(args.tile_height))
-    padding_color = parse_rgb(args.padding_color)
-    source_sizes = {cam_id: image.size for cam_id, _, image in items}
-
-    gen_tile_size, gen_padding = scaled_layout_for_max_area(
-        tile_size, int(args.padding), int(args.max_area), len(items)
+    output_dir = args.output_dir / "refined_views"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    front = args.input_dir / f"00000_{args.front_id:02d}.png"
+    views = load_views(front, args.input_dir)
+    tile_size, padding = scaled_layout_for_max_area(
+        (args.tile_width, args.tile_height), args.padding, args.max_area, len(views)
     )
-    gen_sheet, _ = paste_sheet(items, gen_tile_size, gen_padding, padding_color)
+    sheet = paste_sheet(views, tile_size, padding, parse_rgb(args.padding_color))
+
     pipe = create_flux2_pipeline(args)
     generator_device = args.device if args.device != "cpu" and torch.cuda.is_available() else "cpu"
-    generator = torch.Generator(device=generator_device).manual_seed(int(args.seed))
-    result = call_with_supported_kwargs(
-        pipe,
-        {
-            "image": gen_sheet,
-            "prompt": args.prompt,
-            "seed": int(args.seed),
-            "generator": generator,
-            "height": gen_sheet.height,
-            "width": gen_sheet.width,
-            "num_inference_steps": int(args.steps),
-            "guidance_scale": float(args.guidance_scale),
-            "max_sequence_length": int(args.max_sequence_length),
-            "max_area": int(args.max_area),
-        },
+    generator = torch.Generator(device=generator_device).manual_seed(args.seed)
+    result = pipe(
+        image=sheet,
+        prompt=args.prompt,
+        generator=generator,
+        height=sheet.height,
+        width=sheet.width,
+        num_inference_steps=args.steps,
+        guidance_scale=args.guidance_scale,
+        max_sequence_length=args.max_sequence_length,
     )
-    raw = result.images[0] if hasattr(result, "images") else result[0]
-    split_sheet(raw, items, source_sizes, output_dir, args.front_id, gen_tile_size, gen_padding)
+    save_side_views(result.images[0], views, output_dir, tile_size, padding)
 
 
 def main() -> None:

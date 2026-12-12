@@ -1,11 +1,8 @@
 """Align the portrait using STAR and recover detector failures with VHAP landmarks."""
 
-from pathlib import Path
-from typing import Any, Mapping
-
 from emma.preprocessing import commands
 from emma.preprocessing.context import TargetPreprocessContext
-from emma.preprocessing.process import run_process
+from emma.preprocessing.process import Worker
 from emma.runtime.seeded_python import WorkerError
 from emma.runtime.integrity import sha256_file
 
@@ -13,44 +10,24 @@ from emma.runtime.integrity import sha256_file
 _DETECTION_FAILURE = "STAR/dlib failed to detect 68 face landmarks"
 
 
-def _failure_record(error: WorkerError) -> dict[str, Any]:
-    record: dict[str, Any] = {
-        "error": str(error),
-        "stage_id": error.stage_id,
-        "returncode": error.returncode,
-    }
-    if error.log is not None and error.log.is_file() and not error.log.is_symlink():
-        record["log"] = str(error.log)
-        record["log_sha256"] = sha256_file(error.log)
-    return record
-
-
-def _is_detection_failure(error: WorkerError) -> bool:
-    if error.log is None or not error.log.is_file() or error.log.is_symlink():
-        return False
-    return _DETECTION_FAILURE in error.log.read_text(
-        encoding="utf-8", errors="replace"
-    )
-
-
-def run_landmark_alignment(
-    context: TargetPreprocessContext,
-    *,
-    environment: Mapping[str, str],
-    python: Path,
-) -> dict[str, Any]:
-    options = dict(environment=environment, log_root=context.paths.logs, python=python)
+def run_landmark_alignment(context: TargetPreprocessContext, worker: Worker, *, fallback_available: bool) -> dict:
+    """Retry only a confirmed detector failure, using landmarks verified with the track."""
     try:
-        return run_process(
-            "09-landmark-align", [python, *commands.landmark_align(context)[1:]], **options
-        )
+        return worker.run("09-landmark-align", commands.landmark_align(context))
     except WorkerError as error:
-        if not _is_detection_failure(error):
+        log = error.log
+        if not fallback_available or log is None or log.is_symlink() or not log.is_file():
             raise
-        primary_failure = _failure_record(error)
+        if _DETECTION_FAILURE not in log.read_text(encoding="utf-8", errors="replace"):
+            raise
+        failure = {
+            "error": str(error), "stage_id": error.stage_id, "returncode": error.returncode,
+            "log": str(log), "log_sha256": sha256_file(log),
+        }
 
     print("[EMMA-PREPROCESS] stage=09-landmark-align status=fallback backend=saved_vhap", flush=True)
-    command = commands.landmark_align_saved_source(context)
-    record = run_process("09-landmark-align-saved-source", [python, *command[1:]], **options)
-    record["landmark_fallback"] = {"primary_failure": primary_failure, "selected_backend": "saved_vhap_star_source_plus_star_target"}
+    record = worker.run("09-landmark-align-saved-source", commands.landmark_align_saved_source(context))
+    record["landmark_fallback"] = {
+        "primary_failure": failure, "selected_backend": "saved_vhap_star_source_plus_star_target",
+    }
     return record

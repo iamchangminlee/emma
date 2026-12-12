@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
-from emma.pipeline.inputs import plan_edit
+from emma.pipeline.inputs import EditPlan
 
 
 def read_camera(front_camera):
@@ -44,13 +44,13 @@ def front_view(data):
                    full_proj_transform=torch.tensor(data["full_proj_transform"], dtype=torch.float32, device="cuda"), timestep=0)
 
 
-def render_frame(avatar, camera, timestep):
+def render_frame(avatar, camera):
+    """Render the current FLAME pose from one camera."""
     import torch
 
     from emma.rendering.model import render
 
     pipe = SimpleNamespace(debug=False, compute_cov3D_python=False, convert_SHs_python=False)
-    avatar.select_mesh_by_timestep(timestep)
     return render(camera, avatar, pipe, torch.ones(3, device="cuda"))["render"].detach().clamp(0, 1)
 
 
@@ -64,12 +64,11 @@ def export(case_key: str, run_id: str, output: Path, animation: Path | None = No
         validate_animation,
     )
     from emma.optimization.context import load_optimization_context, verify_final_checkpoint
-    from emma.pipeline.inputs import case_input_paths
     from emma.rendering.model import load_gaussian_model, zero_dynamic_offsets
 
     optimization = load_optimization_context(case_key=case_key, run_id=run_id)
     plan = optimization.plan
-    target = plan.input_bundle.payload_root / case_input_paths(plan.case)["selected_target"]
+    target = plan.inputs.selected_target
     demo = is_demo_portrait(target)
     if animation is not None:
         motion, frame_count = validate_animation(animation, require_exp2_306=demo)
@@ -87,21 +86,22 @@ def export(case_key: str, run_id: str, output: Path, animation: Path | None = No
     with TemporaryDirectory(dir=output.parent) as tmp, torch.no_grad():
         stage = Path(tmp) / "avatar"
         stage.mkdir()
-        model, _ = load_gaussian_model(SimpleNamespace(
+        model, _ = load_gaussian_model(
             source_path=str(optimization.inputs.source_scene),
             out_dir=tmp,
             checkpoint=str(optimization.paths.final_checkpoint),
             vhap_param=str(optimization.inputs.target_param),
-            vhap_template_mesh="",
-            flame_motion_source_dir=str(motion),
-            flame_motion_fields=",".join(EXACT_MOTION_FIELDS),
-        ))
+            motion_dir=str(motion),
+        )
         zero_dynamic_offsets(model, frame_count)
         for field in (*EXACT_MOTION_FIELDS, "dynamic_offset"):
             if field in model.flame_param:
                 model.flame_param[field] = model.flame_param[field][:frame_count]
         camera = front_view(read_camera(optimization.inputs.front_camera))
-        reference = {t: render_frame(model, camera, t) for t in {0, frame_count - 1}}
+        reference = {}
+        for t in {0, frame_count - 1}:
+            model.select_mesh_by_timestep(t)
+            reference[t] = render_frame(model, camera)
         # PLY readers enable every stored SH degree. Preserve the checkpoint's active appearance.
         active_rest = (model.active_sh_degree + 1) ** 2 - 1
         model._features_rest[:, active_rest:, :].zero_()
@@ -118,7 +118,8 @@ def export(case_key: str, run_id: str, output: Path, animation: Path | None = No
                 or any(not torch.equal(viewer.flame_param[k], v) for k, v in model.flame_param.items())):
             raise ValueError("exported avatar failed the viewer reload check")
         for t, expected in reference.items():
-            actual = render_frame(viewer, camera, t)
+            viewer.select_mesh_by_timestep(t)
+            actual = render_frame(viewer, camera)
             torch.testing.assert_close(actual, expected, rtol=0, atol=1 / 255)
             print(f"Verified viewer frame {t}, max RGB error {(actual - expected).abs().max().item():.6g}", flush=True)
         save_image(reference[0], stage / "preview.png")
@@ -131,17 +132,16 @@ def run_renderer(module, arguments, *, gpu, run_id, output_root):
     from emma.optimization.process import GA_ROOT, PYTHON, build_environment
     from emma.paths import NETWORK_PREFIX
 
-    environment = build_environment(run_id=run_id, gpu=gpu, output_root=output_root, bindings={})
+    environment = build_environment(run_id=run_id, gpu=gpu, output_root=output_root)
     command = [*NETWORK_PREFIX, str(PYTHON), "-m", module, *arguments]
     return subprocess.run(command, cwd=GA_ROOT, env=environment).returncode
 
 
-def export_run(case_key: str, run_id: str, output: Path, *, gpu: int, animation: Path | None) -> int:
-    plan = plan_edit(case_key=case_key, run_id=run_id)
-    command = ["--case", case_key, "--run-id", run_id, "--output", str(output.absolute())]
+def export_run(plan: EditPlan, output: Path, *, gpu: int, animation: Path | None) -> int:
+    command = ["--case", plan.case.legacy_case_key, "--run-id", plan.run_id, "--output", str(output.absolute())]
     if animation is not None:
         command.extend(["--animation", str(animation.resolve())])
-    return run_renderer("emma.commands.export", command, gpu=gpu, run_id=run_id, output_root=plan.case_root)
+    return run_renderer("emma.commands.export", command, gpu=gpu, run_id=plan.run_id, output_root=plan.optimization_root.parent)
 
 
 if __name__ == "__main__":

@@ -10,25 +10,17 @@ import numpy as np
 import torch
 import torch.nn.functional as functional
 
-from emma.rendering.multiview import load_views
+from emma.algorithms.morphing.routes.materialize import load_scalar_map
+from emma.rendering.multiview import load_views, posed_view
 
 
 class ScaleRoutesError(RuntimeError):
     """Raised when scale-route inputs or rendered coverage are invalid."""
 
 
-def _load_scalar(path: Path, count: int) -> np.ndarray:
-    values = np.load(path, allow_pickle=False).astype(np.float32).reshape(-1)
-    if values.size != count:
-        raise ScaleRoutesError(
-            f"Expected {count} values in {path}, found {values.size}"
-        )
-    return np.clip(values, 0.0, 1.0)
-
-
 def robust_normalize(
     values: np.ndarray, floor: float, quantile: float
-) -> tuple[np.ndarray, float]:
+) -> np.ndarray:
     """Normalize positive coverage deficits with the frozen robust quantile."""
 
     positive = values[values > floor]
@@ -39,7 +31,7 @@ def robust_normalize(
     )
     high = max(high, floor + 1.0e-6)
     normalized = np.clip((values - floor) / (high - floor), 0.0, 1.0)
-    return normalized.astype(np.float32), high
+    return normalized.astype(np.float32)
 
 
 @torch.no_grad()
@@ -47,12 +39,7 @@ def build_scale_routes(arguments: argparse.Namespace) -> None:
     """Render coverage and materialize the frozen scale-route artifacts."""
 
     from mesh_renderer import NVDiffRenderer
-    from optimization_full_gs_confidence_canonical_mvc import (
-        apply_view_flame_pose,
-        render_gaussian_alpha_map,
-        restore_flame_pose,
-        snapshot_flame_pose,
-    )
+    from optimization_full_gs_confidence_canonical_mvc import render_gaussian_alpha_map
 
     output_dir = Path(arguments.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -63,15 +50,9 @@ def build_scale_routes(arguments: argparse.Namespace) -> None:
     face_count = int(gaussians.faces.shape[0])
     binding = gaussians.binding.detach().long().clamp(0, face_count - 1)
     route_dir = Path(arguments.route_dir)
-    target_geometry = _load_scalar(
-        route_dir / "gaussian_tgt_geo.npy", gaussian_count
-    )
-    source_preservation = _load_scalar(
-        route_dir / "gaussian_src_pres.npy", gaussian_count
-    )
-    hair_to_skin = _load_scalar(
-        route_dir / "gaussian_hair2skin.npy", gaussian_count
-    )
+    target_geometry = load_scalar_map(route_dir / "gaussian_tgt_geo.npy", gaussian_count).clip(0, 1)
+    source_preservation = load_scalar_map(route_dir / "gaussian_src_pres.npy", gaussian_count).clip(0, 1)
+    hair_to_skin = load_scalar_map(route_dir / "gaussian_hair2skin.npy", gaussian_count).clip(0, 1)
 
     face_score_sum = torch.zeros(face_count, device=device)
     face_seen_views = torch.zeros(face_count, device=device)
@@ -83,26 +64,10 @@ def build_scale_routes(arguments: argparse.Namespace) -> None:
     )
     mesh_renderer = NVDiffRenderer()
 
-    for view_index, (name, camera, _gt, pose, _confidence) in enumerate(
-        multiview_items
-    ):
-        pose_snapshot = (
-            snapshot_flame_pose(gaussians, selected_timestep)
-            if pose is not None
-            else None
-        )
-        if pose is not None:
-            apply_view_flame_pose(gaussians, selected_timestep, pose)
-        gaussian_alpha = (
-            render_gaussian_alpha_map(gaussians, camera, pipeline)
-            .detach()
-            .float()
-            .clamp(0, 1)
-            .squeeze(0)
-        )
-        mesh = mesh_renderer.render_from_camera(
-            gaussians.verts, gaussians.faces, camera
-        )
+    for _, camera, _, pose, _ in multiview_items:
+        with posed_view(gaussians, selected_timestep, pose):
+            gaussian_alpha = render_gaussian_alpha_map(gaussians, camera, pipeline).float().clamp(0, 1).squeeze(0)
+            mesh = mesh_renderer.render_from_camera(gaussians.verts, gaussians.faces, camera)
         face_id = mesh["rast"][0, ..., -1].long() - 1
         mesh_alpha = (face_id >= 0).float()
         if gaussian_alpha.shape != mesh_alpha.shape:
@@ -133,16 +98,11 @@ def build_scale_routes(arguments: argparse.Namespace) -> None:
             mean_view[seen] >= arguments.face_hit_threshold
         ).float()
 
-        if pose_snapshot is not None:
-            restore_flame_pose(
-                gaussians, selected_timestep, pose_snapshot
-            )
-
     face_mean = face_score_sum / face_seen_views.clamp_min(1.0)
     face_persistence = face_hit_views / face_seen_views.clamp_min(1.0)
     face_raw = face_mean * face_persistence.sqrt()
     face_raw_array = face_raw.cpu().numpy().astype(np.float32)
-    face_normalized, _ = robust_normalize(
+    face_normalized = robust_normalize(
         face_raw_array,
         arguments.face_score_floor,
         arguments.normalize_quantile,

@@ -13,17 +13,14 @@ from emma.paths import (
     EMMA_RESOURCE_ROOT,
     EMMS_CACHE_ROOT,
     EMMS_DATA_ROOT,
-    EMMS_FINAL_PREFIX,
     EMMS_SOURCE_ROOT,
 )
-from emma.runtime.preprocess_assets import PreprocessAssets
-from emma.runtime.environments import Environment
+from emma.preprocessing.context import TargetPreprocessContext
+from emma.runtime.environments import Environment, verify_environment
 from emma.runtime.seeded_python import WorkerError, run_worker
-from emma.runtime.gpu import SCIENTIFIC_RUNTIME, scientific_pythonpath, worker_environment
+from emma.runtime.gpu import SCIENTIFIC_RUNTIME, worker_environment
 
 
-PYTHON = EMMS_FINAL_PREFIX / "bin" / "python"
-ENVIRONMENT_RUNTIME = PYTHON.resolve().parents[1]
 GA_ROOT = SCIENTIFIC_RUNTIME / "third_party" / "GaussianAvatar-Editor"
 
 
@@ -38,39 +35,24 @@ def _worker_tmp() -> Path:
     return tmp
 
 
-def build_environment(
-    *, run_id: str, gpu: int, assets: PreprocessAssets
-) -> dict[str, str]:
-    cache_key = hashlib.sha256(run_id.encode("utf-8")).hexdigest()[:16]
+def build_workers(context: TargetPreprocessContext, gpu: int, offload: str) -> dict[str, Worker]:
+    """Share the offline settings, but isolate imports and CUDA extensions by profile."""
+    assets = context.assets
+    cache_key = hashlib.sha256(context.plan.run_id.encode()).hexdigest()[:16]
     cache = EMMS_CACHE_ROOT / "pre" / cache_key
     directories = {
         "HOME": cache / "home",
         "TMPDIR": _worker_tmp(),
         "XDG_CACHE_HOME": cache / "xdg",
         "HF_HOME": cache / "huggingface",
+        "TORCH_EXTENSIONS_DIR": EMMS_CACHE_ROOT / "torch-extensions" / "unified-v5",
     }
-    extension_cache = EMMS_CACHE_ROOT / "torch-extensions" / "unified-v5"
-    extension_cache.mkdir(parents=True, exist_ok=True)
     for directory in directories.values():
         directory.mkdir(parents=True, exist_ok=True)
-    base = worker_environment(gpu, PAPER_SETTINGS.random_seed)
-    pythonpath = os.pathsep.join(
-        (
-            base["PYTHONPATH"],
-            str(assets.vhap_runtime),
-            str(assets.geffnet_root),
-            str(assets.star_root),
-            str(assets.dsine_root),
-        )
-    )
-    environment = {
-        **base,
-        "PATH": (
-            f"{ENVIRONMENT_RUNTIME / 'bin'}:/usr/local/cuda-11.8/bin:/usr/bin:/bin"
-        ),
-        "PYTHONPATH": pythonpath,
+    base = {
+        **worker_environment(gpu, PAPER_SETTINGS.random_seed),
+        **{key: str(value) for key, value in directories.items()},
         "DIFFUSERS_OFFLINE": "1",
-        "LD_LIBRARY_PATH": str(ENVIRONMENT_RUNTIME / "lib"),
         "CUDA_HOME": "/usr/local/cuda-11.8",
         "U2NET_HOME": str(assets.u2net_model.parent),
         "FLUX2_MODEL_ID": str(assets.flux2_model),
@@ -79,125 +61,56 @@ def build_environment(
         "EMMS_STAR_WORK_ROOT": str(cache / "star"),
         "EMMS_RANDOM_SEED": str(PAPER_SETTINGS.random_seed),
         "TORCH_HOME": str(assets.dsine_encoder_checkpoint.parents[2]),
-        "TORCH_EXTENSIONS_DIR": str(extension_cache),
     }
-    environment.update({key: str(value) for key, value in directories.items()})
-    return environment
+    # FLUX uses only the core Python path, without the fitting tool imports.
+    tools = (assets.vhap_runtime, assets.geffnet_root, assets.star_root, assets.dsine_root)
+    fitting = dict(base, PYTHONPATH=os.pathsep.join([base["PYTHONPATH"], *map(str, tools)]))
+    workers = {
+        "ga": Worker("ga", fitting, context.paths.logs),
+        "vhap": Worker("vhap", fitting, context.paths.logs),
+        "flux": Worker("flux", base, context.paths.logs),
+    }
+    workers["flux"].bindings.update(flux2_weight_loading="safetensors-mmap", offload=offload)
+    return workers
 
 
-def build_flux2_environment(
-    base: Mapping[str, str], *, runtime: Environment
-) -> dict[str, str]:
-    """Select the EMMS-owned Flux profile without leaking host environments."""
+def profile_environment(base: Mapping[str, str], profile: str, runtime: Environment) -> dict[str, str]:
+    """Select the CUDA libraries and Python search path for a single worker."""
+    root = runtime.root
+    site = root / "lib/python3.10/site-packages"
+    libraries = [root / "lib", *sorted(site.glob("nvidia/*/lib")), "/usr/local/nvidia/lib", "/usr/local/nvidia/lib64"]
+    env = dict(base, PATH=f"{root}/bin:/usr/bin:/bin", LD_LIBRARY_PATH=os.pathsep.join(map(str, libraries)))
+    if profile == "flux":
+        return env
 
-    environment = dict(base)
-    site = runtime.root / "lib" / "python3.10" / "site-packages"
-    nvidia_libraries = sorted(
-        site.glob("nvidia/*/lib"), key=lambda path: path.as_posix()
-    )
-    environment.update(
-        {
-            "PATH": f"{runtime.root / 'bin'}:/usr/bin:/bin",
-            "PYTHONPATH": scientific_pythonpath(),
-            "LD_LIBRARY_PATH": os.pathsep.join(
-                (
-                    str(runtime.root / "lib"),
-                    *(str(path) for path in nvidia_libraries),
-                    "/usr/local/nvidia/lib",
-                    "/usr/local/nvidia/lib64",
-                )
-            ),
-        }
-    )
-    return environment
+    if profile == "ga":
+        env["PATH"] = f"{root}/bin:/usr/local/cuda-11.8/bin:/usr/bin:/bin"
+    elif profile == "vhap":
+        env["CUDA_HOME"] = str(root)
+    else:
+        raise ValueError(f"Unknown preprocessing environment: {profile}")
+    cache = f"{profile}-preprocess-v1-{runtime.manifest_sha256[:20]}"
+    env["TORCH_EXTENSIONS_DIR"] = str(EMMS_CACHE_ROOT / "torch-extensions" / cache)
+    return env
 
 
-def build_ga_environment(
-    base: Mapping[str, str], *, runtime: Environment
-) -> dict[str, str]:
-    """Select the exact Torch 2.3 profile used by the submitted GA stages."""
+class Worker:
+    """Keep a verified Python interpreter, its environment and its receipt together."""
 
-    environment = dict(base)
-    site = runtime.root / "lib" / "python3.10" / "site-packages"
-    nvidia_libraries = sorted(
-        site.glob("nvidia/*/lib"), key=lambda path: path.as_posix()
-    )
-    environment.update(
-        {
-            "PATH": (
-                f"{runtime.root / 'bin'}:/usr/local/cuda-11.8/bin:/usr/bin:/bin"
-            ),
-            "LD_LIBRARY_PATH": os.pathsep.join(
-                (
-                    str(runtime.root / "lib"),
-                    *(str(path) for path in nvidia_libraries),
-                    "/usr/local/nvidia/lib",
-                    "/usr/local/nvidia/lib64",
-                )
-            ),
-            "TORCH_EXTENSIONS_DIR": str(
-                EMMS_CACHE_ROOT
-                / "torch-extensions"
-                / f"ga-preprocess-v1-{runtime.manifest_sha256[:20]}"
-            ),
-        }
-    )
-    return environment
+    def __init__(self, name: str, base: Mapping[str, str], logs: Path):
+        runtime = verify_environment(name)
+        self.python = runtime.python
+        self.environment = profile_environment(base, name, runtime)
+        self.logs = logs
+        self.key = "flux2_runtime" if name == "flux" else f"{name}_preprocess_runtime"
+        self.record = {"root": str(runtime.root), "manifest_sha256": runtime.manifest_sha256}
+        self.bindings = {self.key: str(runtime.root), f"{self.key}_manifest_sha256": runtime.manifest_sha256}
 
-
-def build_vhap_environment(
-    base: Mapping[str, str], *, runtime: Environment
-) -> dict[str, str]:
-    """Select the exact Torch 2.5 profile used by submitted VHAP fitting."""
-
-    environment = dict(base)
-    site = runtime.root / "lib" / "python3.10" / "site-packages"
-    nvidia_libraries = sorted(
-        site.glob("nvidia/*/lib"), key=lambda path: path.as_posix()
-    )
-    environment.update(
-        {
-            "PATH": f"{runtime.root / 'bin'}:/usr/bin:/bin",
-            "LD_LIBRARY_PATH": os.pathsep.join(
-                (
-                    str(runtime.root / "lib"),
-                    *(str(path) for path in nvidia_libraries),
-                    "/usr/local/nvidia/lib",
-                    "/usr/local/nvidia/lib64",
-                )
-            ),
-            "CUDA_HOME": str(runtime.root),
-            "TORCH_EXTENSIONS_DIR": str(
-                EMMS_CACHE_ROOT
-                / "torch-extensions"
-                / f"vhap-preprocess-v1-{runtime.manifest_sha256[:20]}"
-            ),
-        }
-    )
-    return environment
-
-
-def _allowed_cwd(path: Path) -> bool:
-    resolved = path.resolve(strict=True)
-    return any(
-        resolved == root or resolved.is_relative_to(root)
-        for root in (EMMS_SOURCE_ROOT, EMMS_DATA_ROOT, EMMA_RESOURCE_ROOT)
-    )
-
-
-def run_process(
-    stage_id: str,
-    argv: Sequence[str | Path],
-    *,
-    environment: Mapping[str, str],
-    log_root: Path,
-    cwd: Path = GA_ROOT,
-    timeout: int = 7200,
-    python: Path = PYTHON,
-) -> dict[str, Any]:
-    if not _allowed_cwd(cwd):
-        raise WorkerError(f"preprocessing directory outside installation or work area: {cwd}")
-    return run_worker(
-        "PREPROCESS", stage_id, argv, python=python, cwd=cwd,
-        environment=environment, log_root=log_root, timeout=timeout,
-    )
+    def run(self, stage: str, argv: Sequence[str | Path], *, cwd: Path = GA_ROOT, timeout: int = 7200) -> dict[str, Any]:
+        resolved = cwd.resolve(strict=True)
+        if not any(resolved.is_relative_to(root) for root in (EMMS_SOURCE_ROOT, EMMS_DATA_ROOT, EMMA_RESOURCE_ROOT)):
+            raise WorkerError(f"preprocessing directory outside installation or work area: {cwd}")
+        return run_worker(
+            "PREPROCESS", stage, [self.python, *argv], python=self.python, cwd=cwd,
+            environment=self.environment, log_root=self.logs, timeout=timeout,
+        )

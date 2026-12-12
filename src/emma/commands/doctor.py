@@ -18,7 +18,7 @@ def _verify_python():
 
 
 def main(argv=None):
-    from emma.preprocessing.process import build_ga_environment, build_vhap_environment
+    from emma.preprocessing.process import profile_environment
     from emma.runtime.dependency_lock import verify_scientific_dependencies
     from emma.runtime.environments import verify_environment
     from emma.runtime.preprocess_assets import verify_preprocess_assets
@@ -41,12 +41,13 @@ def main(argv=None):
         if args.gpu is not None:
             check_gpu(gpu=args.gpu)
             base = dict(os.environ, CUDA_VISIBLE_DEVICES=str(args.gpu), PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1")
-            for label, runtime, environment, probe in (
-                ("GA OpenCV", profiles["ga"], build_ga_environment, "import cv2"),
-                ("VHAP landmark detector", profiles["vhap"], build_vhap_environment,
-                 "import torch, dlib; dlib.get_frontal_face_detector()"),
+            for name, label, probe in (
+                ("ga", "GA OpenCV", "import cv2"),
+                ("vhap", "VHAP landmark detector", "import torch, dlib; dlib.get_frontal_face_detector()"),
             ):
-                subprocess.run([str(runtime.python), "-c", probe], env=environment(base, runtime=runtime), check=True)
+                runtime = profiles[name]
+                env = profile_environment(base, name, runtime)
+                subprocess.run([str(runtime.python), "-c", probe], env=env, check=True)
                 print(f"OK  {label}", flush=True)
             print(f"OK  GPU {args.gpu}", flush=True)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:

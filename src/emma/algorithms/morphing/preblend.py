@@ -8,6 +8,8 @@ from typing import Any
 import numpy as np
 import torch
 
+from emma.algorithms.morphing.routes.controls import build_route_controls
+
 
 class PreblendError(RuntimeError):
     """Raised when a preblend input violates the frozen checkpoint contract."""
@@ -34,21 +36,23 @@ def _load_model(checkpoint: Path) -> tuple[list[Any], int]:
     return list(model), int(iteration)
 
 
-def _load_vector(path: Path, count: int, name: str) -> np.ndarray:
-    value = np.load(path).astype(np.float32).reshape(-1)
-    if value.shape[0] < count:
-        raise PreblendError(
-            f"{name} N={value.shape[0]} is shorter than checkpoint N={count}: {path}"
-        )
-    return value[:count]
+def face_local_destination(xyz: np.ndarray) -> np.ndarray:
+    """Project centers onto the triangle plane and limit tangent displacement."""
+    target = xyz.copy()
+    target[:, 1] = 0.0
+    tangent = target[:, [0, 2]]
+    distance = np.linalg.norm(tangent, axis=1)
+    over = distance > 0.16
+    tangent[over] *= (0.16 / np.maximum(distance[over], 1e-8))[:, None]
+    target[:, [0, 2]] = tangent
+    return target
 
 
 def build_preblend(
     *,
     source_checkpoint: Path,
-    target_local: Path,
-    transport_mask: Path,
-    source_preservation_mask: Path,
+    route_dir: Path,
+    controls_dir: Path,
     output: Path,
     blend: float,
     transport_floor: float,
@@ -61,17 +65,11 @@ def build_preblend(
     xyz = model[1].detach().cpu().float()
     count = int(xyz.shape[0])
 
-    target = np.load(target_local).astype(np.float32)
-    if target.ndim != 2 or target.shape[1] != 3 or target.shape[0] < count:
-        raise PreblendError(
-            f"target-local must be [N,3] with N >= {count}, got {target.shape}"
-        )
-    target_tensor = torch.from_numpy(target[:count])
-    transport = _load_vector(transport_mask, count, "transport mask")
-    source_preservation = _load_vector(
-        source_preservation_mask, count, "src_pres mask"
-    )
-    selected = (transport >= float(transport_floor)) & (
+    if not bool(torch.isfinite(xyz).all()):
+        raise PreblendError("checkpoint positions must be finite")
+    geometry, source_preservation = build_route_controls(route_dir, count, controls_dir)
+    target_tensor = torch.from_numpy(face_local_destination(xyz.numpy()))
+    selected = (geometry >= float(transport_floor)) & (
         source_preservation <= float(source_preservation_max)
     )
     selected_tensor = torch.from_numpy(selected)

@@ -1,4 +1,4 @@
-"""Authenticate the immutable input files consumed by one EMMS case."""
+"""Check the contents of one avatar, tracked scene, portrait and parser snapshot."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import hashlib
 import json
 import os
 import stat
-from pathlib import Path, PurePosixPath
-from typing import Any, Mapping
+from pathlib import Path
+from typing import Any
 
 from emma.runtime.integrity import sha256_bytes, sha256_json
 
@@ -55,17 +55,6 @@ def _identity(value: os.stat_result) -> tuple[int, ...]:
     )
 
 
-def _logical_parts(value: object) -> tuple[str, ...]:
-    if not isinstance(value, str) or not value:
-        raise InputContractError("logical path must be a nonempty string")
-    path = PurePosixPath(value)
-    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
-        raise InputContractError(f"unsafe logical path: {value!r}")
-    if path.as_posix() != value:
-        raise InputContractError(f"logical path is not canonical: {value!r}")
-    return path.parts
-
-
 def _symlink_record(path: Path, relative: str, before: os.stat_result) -> dict[str, Any]:
     target = os.readlink(path)
     payload = os.fsencode(target)
@@ -102,8 +91,7 @@ def _tree_records(root: Path, *, borrowed: bool = False) -> list[dict[str, Any]]
             before = entry.stat(follow_symlinks=False)
             if stat.S_ISLNK(before.st_mode):
                 link = _symlink_record(path, relative, before)
-                if borrowed and (Path(link["symlink_target"]).is_absolute()
-                                 or not path.resolve(strict=True).is_relative_to(root)):
+                if Path(link["symlink_target"]).is_absolute() or not path.resolve(strict=True).is_relative_to(root):
                     raise InputContractError(f"input link escapes {root}: {path}")
                 records.append(link)
             elif stat.S_ISDIR(before.st_mode):
@@ -136,27 +124,18 @@ def _tree_records(root: Path, *, borrowed: bool = False) -> list[dict[str, Any]]
     return records
 
 
-def _observe(path: Path, record: Mapping[str, Any], *, borrowed: bool = False) -> dict[str, Any]:
+def describe_detached_artifact(path: Path, artifact_type: str, *, borrowed: bool = False) -> dict[str, Any]:
+    """Allow hard links only in the user's original files, never in the saved copy."""
     try:
         status = path.lstat()
     except OSError as error:
         raise InputContractError(f"missing detached input: {path}") from error
-    artifact_type = record.get("artifact_type")
     if artifact_type == "regular_file" and stat.S_ISREG(status.st_mode):
         return {
             "artifact_type": "regular_file",
             "member_count": None,
             "sha256": _sha256_file(path, borrowed=borrowed),
             "size_bytes": status.st_size,
-        }
-    if artifact_type == "symlink" and stat.S_ISLNK(status.st_mode):
-        observed = _symlink_record(path, "", status)
-        return {
-            "artifact_type": "symlink",
-            "member_count": None,
-            "sha256": observed["sha256"],
-            "size_bytes": observed["size_bytes"],
-            "symlink_target": observed["symlink_target"],
         }
     if artifact_type == "directory_tree" and stat.S_ISDIR(status.st_mode):
         members = _tree_records(path, borrowed=borrowed)
@@ -171,15 +150,7 @@ def _observe(path: Path, record: Mapping[str, Any], *, borrowed: bool = False) -
     )
 
 
-def describe_detached_artifact(path: str | Path, artifact_type: str, *, borrowed: bool = False) -> dict[str, Any]:
-    """Return the canonical identity record for one candidate bundle artifact."""
-
-    if artifact_type not in {"regular_file", "directory_tree"}:
-        raise InputContractError(f"unsupported bundle artifact type: {artifact_type}")
-    return _observe(Path(path), {"artifact_type": artifact_type}, borrowed=borrowed)
-
-
-def _load_manifest(path: Path, expected_sha256: str) -> dict[str, Any]:
+def load_manifest(path: Path, expected_sha256: str) -> dict[str, Any]:
     if path.name != DETACHED_MANIFEST_NAME or not path.is_absolute():
         raise InputContractError(f"invalid detached manifest path: {path}")
     if path.is_symlink() or not path.is_file() or _sha256_file(path) != expected_sha256:
@@ -202,69 +173,31 @@ def _load_manifest(path: Path, expected_sha256: str) -> dict[str, Any]:
     return document
 
 
-def verify_detached_records(
-    manifest_path: str | Path,
-    logical_paths: list[str] | tuple[str, ...],
-    *,
-    expected_manifest_sha256: str,
-) -> dict[str, Any]:
-    """Hash and verify only the immutable records used by one case."""
-
-    path = Path(manifest_path)
-    if len(expected_manifest_sha256) != 64 or any(
-        character not in "0123456789abcdef" for character in expected_manifest_sha256
-    ):
-        raise InputContractError("expected manifest digest must be lowercase SHA-256")
-    requested = tuple(logical_paths)
-    if not requested or len(requested) != len(set(requested)):
-        raise InputContractError("detached record selection must be nonempty and unique")
-    for logical_path in requested:
-        _logical_parts(logical_path)
-
-    document = _load_manifest(path, expected_manifest_sha256)
-    records = document.get("records")
-    if not isinstance(records, list):
-        raise InputContractError("detached records must be an array")
-    records_by_path = {
-        record.get("logical_path"): record
-        for record in records
-        if isinstance(record, Mapping)
-    }
-    payload_root = path.parent / str(document["payload_directory"])
-    if payload_root.is_symlink() or not payload_root.is_dir():
-        raise InputContractError(f"unsafe detached payload root: {payload_root}")
-
-    errors: list[str] = []
-    observations: list[dict[str, Any]] = []
-    for logical_path in requested:
-        record = records_by_path.get(logical_path)
-        if not isinstance(record, Mapping):
-            errors.append(f"requested detached record is missing: {logical_path}")
-            continue
-        try:
-            observation = _observe(payload_root.joinpath(*_logical_parts(logical_path)), record)
-            for key in (
-                "artifact_type",
-                "size_bytes",
-                "sha256",
-                "member_count",
-                "symlink_target",
-            ):
-                if key in record and observation.get(key) != record.get(key):
-                    raise InputContractError(
-                        f"{key}={observation.get(key)!r} != {record.get(key)!r}"
-                    )
-            observations.append({"logical_path": logical_path, **observation})
-        except InputContractError as error:
-            errors.append(f"record {logical_path}: {error}")
-
+def verify_inputs(root: Path, records: list[dict], required: dict[str, str]) -> tuple[list[dict], dict]:
+    """Check the saved files, including the full scene and parser trees, before any reuse."""
+    if not root.is_dir() or root.resolve() != root:
+        raise InputContractError(f"unsafe input directory: {root}")
+    by_path = {row["logical_path"]: row for row in records}
+    if len(by_path) != len(records) or set(by_path) != set(required.values()):
+        raise InputContractError("unexpected or duplicate input records")
+    inputs = []
+    observations = []
+    # Only the paths computed by case_input_paths can be read from a manifest.
+    for role, key in required.items():
+        path = root / key
+        expected = by_path.get(key)
+        if not expected or expected["logical_role"] != role or path.resolve() != path:
+            raise InputContractError(f"missing or redirected {role}: {path}")
+        kind = "directory_tree" if role in {"source_scene", "face_parser_model"} else "regular_file"
+        actual = describe_detached_artifact(path, kind)
+        if any(expected.get(field) != value for field, value in actual.items()):
+            raise InputContractError(f"saved {role} changed: {path}. Use a fresh --run-id.")
+        observations.append(dict(logical_path=key, **actual))
+        inputs.append(dict(logical_path=key, logical_role=role, path=str(path),
+                           artifact_type=kind, size_bytes=actual["size_bytes"], sha256=actual["sha256"]))
     observations.sort(key=lambda item: item["logical_path"])
-    return {
-        "checked_records": len(observations),
-        "errors": errors,
-        "observations": observations,
-        "observations_sha256": sha256_json(observations),
-        "provenance_source_uris_opened": 0,
-        "requested_records": len(requested),
-        "valid": not errors and len(observations) == len(requested),
+    return inputs, {
+        "checked_records": len(inputs), "errors": [], "valid": True,
+        "observations": observations, "observations_sha256": sha256_json(observations),
+        "provenance_source_uris_opened": 0, "requested_records": len(required),
     }

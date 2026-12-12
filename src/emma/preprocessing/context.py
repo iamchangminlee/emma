@@ -6,14 +6,18 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from emma.case import IMAGE_ONLY_STYLE, Case
-from emma.runtime.integrity import fingerprint
-from emma.pipeline.inputs import EditPlan
-from emma.runtime.preprocess_assets import PreprocessAssets, verify_preprocess_assets
+from emma.paths import EMMS_SOURCE_ROOT
+from emma.optimization.settings import PAPER_SETTINGS
+from emma.runtime.dependency_lock import LOCK_PATH
+from emma.runtime.integrity import fingerprint, sha256_file
+from emma.runtime.release import SOURCE, source_fingerprint
+from emma.pipeline.inputs import EditPlan, EditInputs
+from emma.runtime.preprocess_assets import LOCK_PATH as ASSET_LOCK, PreprocessAssets, verify_preprocess_assets
 
 
 @dataclass(frozen=True)
 class TargetPreprocessRecipe:
-    """Closed scientific configuration for target PNG to textured target mesh."""
+    """Settings for fitting and texturing the target head from a portrait."""
 
     recipe_id: str = "emms_target_preprocess_v1"
     ga_iteration: int = 600_000
@@ -91,6 +95,30 @@ class TargetPreprocessRecipe:
     def fingerprint(self) -> str:
         return fingerprint(asdict(self))
 
+    def producer(self, case: Case) -> str:
+        """Identify the code and effective prompt behind each saved preprocessing step."""
+        sources = [path.relative_to(SOURCE).as_posix() for path in (SOURCE / "preprocessing").rglob("*.py")]
+        sources.extend((
+            "algorithms/morphing/optimizer/views/cameras.py",
+            "rendering/camera_geometry.py",
+            "runtime/seeded_python.py",
+            "runtime/gpu.py",
+            "runtime/environments.py",
+            "runtime/preprocess_assets.py",
+        ))
+        return fingerprint({
+            "implementation": source_fingerprint(sources),
+            "recipe": self.fingerprint,
+            "prompt": self.prompt(case),
+            "seed": PAPER_SETTINGS.random_seed,
+            "runtime": sha256_file(LOCK_PATH),
+            "asset_lock": sha256_file(ASSET_LOCK),
+            "profiles": {
+                name: sha256_file(EMMS_SOURCE_ROOT / "environment/linux" / f"{name}.json")
+                for name in ("core", "ga", "vhap", "flux")
+            },
+        })
+
     def prompt(self, case: Case) -> str:
         if case.style == IMAGE_ONLY_STYLE:
             return FINAL_TEXTURE_PROMPT.replace("{style}-style character", "character in the style of tile 0")
@@ -101,20 +129,13 @@ TARGET_PREPROCESS_RECIPE = TargetPreprocessRecipe()
 
 
 @dataclass(frozen=True)
-class TargetPreprocessInputs:
-    target_image: Path
-    source_checkpoint: Path
-    source_scene: Path
-    front_camera: Path
-
-
-@dataclass(frozen=True)
 class TargetPreprocessPaths:
     root: Path
     logs: Path
     receipts: Path
     depth_normal: Path
     source_init: Path
+    sequence: str
     vhap_tmp: Path
     vhap_track: Path
     vhap_results: Path
@@ -127,7 +148,6 @@ class TargetPreprocessPaths:
     front_projection: Path
     front_refit: Path
     base_renders: Path
-    front_masks: Path
     protected_uv: Path
     checker: Path
     completion: Path
@@ -144,6 +164,7 @@ class TargetPreprocessPaths:
             receipts=root / "_stage_receipts",
             depth_normal=root / "target" / "depth-normal",
             source_init=root / "source" / "bound-vhap-init",
+            sequence=f"{plan.case.identity}_{plan.case.style}_{plan.case.variant}",
             vhap_tmp=root / "target" / "vhap-tmp",
             vhap_track=root / "target" / "vhap-track",
             vhap_results=root / "target" / "vhap-results",
@@ -156,7 +177,6 @@ class TargetPreprocessPaths:
             front_projection=final_texture / "01_dense_front_projection",
             front_refit=final_texture / "02_front_refit_nomask_i100",
             base_renders=final_texture / "03_base_renders",
-            front_masks=final_texture / "04_clean_front_mask",
             protected_uv=final_texture / "05_inward32_noeareye_masks",
             checker=final_texture / "06_checker",
             completion=final_texture / "07_flux2",
@@ -191,6 +211,18 @@ class TargetPreprocessPaths:
     @property
     def protect_mask(self) -> Path:
         return self.protected_uv / "core_clean_front_protect_mask.png"
+
+    @property
+    def consensus_update_mask(self) -> Path:
+        return self.protected_uv / "inward_release_consensus_update_w32.png"
+
+    @property
+    def checker_mesh(self) -> Path:
+        return self.checker / "binary_mask_mesh.obj"
+
+    @property
+    def checker_texture(self) -> Path:
+        return self.checker / "binary_mask_texture.png"
 
     @property
     def checker_views(self) -> Path:
@@ -229,28 +261,64 @@ class TargetPreprocessPaths:
         return self.consensus / "consensus_blended_texture.png"
 
     @property
-    def raw_target_template(self) -> Path:
-        candidates = sorted(
-            self.vhap_track.glob(
-                "*/**/train/mesh/frame_00000_2499_rgb_init_offset.obj"
-            ),
-            key=lambda path: path.as_posix(),
-        )
-        if not candidates:
-            return self.vhap_track / "MISSING-frame_00000_2499_rgb_init_offset.obj"
-        # The historical runner selected the lexicographically latest dated
-        # VHAP track. A fresh EMMS run normally contains exactly one candidate;
-        # retaining the same rule also makes interrupted diagnostics explicit.
-        return candidates[-1]
+    def track_pattern(self) -> str:
+        return f"{self.sequence}/*/train/mesh/frame_00000_2499_rgb_init_offset.obj"
+
+    def is_track_mesh(self, path: Path) -> bool:
+        if not path.is_relative_to(self.vhap_track):
+            return False
+        relative = path.relative_to(self.vhap_track)
+        return len(relative.parts) == 5 and relative.match(self.track_pattern)
+
+    @property
+    def tracked_parameters(self) -> Path:
+        return self.vhap_results / self.sequence / "flame/tracked_flame_params_30.npz"
+
+    @property
+    def aligned_silhouette(self) -> Path:
+        return self.silhouette_align / "front_style_synthfront_shape_static_aligned_headonly.png"
+
+    @property
+    def tracked_front(self) -> Path:
+        return self.vhap_results / self.sequence / "nerf_export_epoch30/images/00000_00.png"
+
+    @property
+    def landmark_fallback(self) -> tuple[Path, Path]:
+        work = self.vhap_tmp / self.sequence
+        return work / "landmark2d/STAR/cam_0.npz", work / f"{self.sequence}_000000.png"
+
+    @property
+    def initial_mesh(self) -> Path:
+        return self.mesh_first / "ga_front_refit_mesh.obj"
+
+    @property
+    def initial_flame(self) -> Path:
+        return self.mesh_first / "ga_front_refit_shape_static.npz"
+
+    @property
+    def projected_front(self) -> tuple[Path, Path, Path]:
+        """Base atlas, projected atlas and observed UV texels, in blending order."""
+        return tuple(self.front_projection / name for name in (
+            "base_texture.png", "consensus_blended_texture.png", "side_observed_vote_mask.png",
+        ))
+
+    @property
+    def dense_front_mesh(self) -> Path:
+        return self.front_projection / "dense_front_projection_mesh.obj"
+
+    @property
+    def dense_front_texture(self) -> Path:
+        return self.front_projection / "dense_front_projection_texture.png"
 
 
 @dataclass(frozen=True)
 class TargetPreprocessContext:
     plan: EditPlan
     recipe: TargetPreprocessRecipe
-    inputs: TargetPreprocessInputs
+    inputs: EditInputs
     paths: TargetPreprocessPaths
     assets: PreprocessAssets
+    producer: str
 
 
 def load_target_preprocess_context(
@@ -258,27 +326,13 @@ def load_target_preprocess_context(
     *,
     recipe: TargetPreprocessRecipe = TARGET_PREPROCESS_RECIPE,
 ) -> TargetPreprocessContext:
-    records = {
-        str(record["logical_path"]): Path(str(record["path"]))
-        for record in plan.records
-    }
-    case = plan.case
-    prefix = f"{case.identity}/{case.style}/{case.variant}"
-    inputs = TargetPreprocessInputs(
-        target_image=records[f"targets/{prefix}.png"],
-        source_checkpoint=records[f"sources/{case.identity}/chkpnt600000.pth"],
-        source_scene=records[f"sources/{case.identity}/scene"],
-        front_camera=records[f"cameras/training/{case.identity}.json"],
-    )
-    for path in inputs.__dict__.values():
-        if not path.exists() or path.is_symlink():
-            raise FileNotFoundError(path)
     return TargetPreprocessContext(
         plan=plan,
         recipe=recipe,
-        inputs=inputs,
+        inputs=plan.inputs,
         paths=TargetPreprocessPaths.build(plan),
         assets=verify_preprocess_assets(),
+        producer=recipe.producer(plan.case),
     )
 
 

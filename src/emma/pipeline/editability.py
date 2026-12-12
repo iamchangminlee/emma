@@ -5,19 +5,21 @@ from __future__ import annotations
 import json
 import os
 import re
-import sys
 from pathlib import Path
 from typing import Any
 
-from emma.optimization.settings import PAPER_SETTINGS, SOURCE_PRIORS, execution_cache_run_id
+from emma.optimization.settings import PAPER_SETTINGS, SOURCE_PRIORS
 from emma.paths import (
     EMMS_CACHE_ROOT,
     EMMS_DATA_ROOT,
     EMMS_FINAL_PREFIX,
+    EMMS_SOURCE_ROOT,
 )
-from emma.pipeline.inputs import EditPlan, RECIPE_ID
+from emma.pipeline.inputs import EditPlan, RECIPE_ID, Supervision
+from emma.runtime.dependency_lock import LOCK_PATH
 from emma.runtime.integrity import IntegrityError, verified_document, fingerprint, write_exclusive
 from emma.runtime.gpu import SCIENTIFIC_RUNTIME, worker_environment
+from emma.runtime.release import SOURCE, source_fingerprint
 from emma.runtime.seeded_python import run_worker
 from emma.runtime.integrity import sha256_file as _sha256
 
@@ -26,7 +28,21 @@ PYTHON = EMMS_FINAL_PREFIX / "bin" / "python"
 ENVIRONMENT_RUNTIME = PYTHON.resolve().parents[1]
 FINAL_MAPS = (
     "tgt_geo", "tgt_app", "src_pres", "surf_cover", "uncertain_region",
-    "hair", "hair2skin", "subdivision_geometry",
+    "hair2skin", "subdivision_geometry",
+)
+# Map construction owns algorithms/editability. Fitting controls live under morphing.
+MAP_DEPENDENCIES = (
+    "pipeline/editability.py",
+    "runtime/gpu.py",
+    "runtime/environments.py",
+    "rendering/multiview.py",
+    "algorithms/morphing/optimizer/rig/checkpoint.py",
+    "algorithms/morphing/optimizer/views/cameras.py",
+    "external/gaussian_avatar.py",
+    "rendering/camera_geometry.py",
+    "rendering/flame.py",
+    "rendering/model.py",
+    "runtime/seeded_python.py",
 )
 
 
@@ -47,7 +63,7 @@ def verify_map_manifest(path: Path, *, run_id: str, recipe_id: str = RECIPE_ID) 
         or document.get("status") != "completed"
         or document.get("run_id") != run_id
         or expected_recipe != recipe_id
-        or version not in (1, 2)
+        or version not in (1, 2, 3, 4)
     ):
         raise MapError(f"native map manifest contract mismatch: {path}")
     if version == 1 and (
@@ -57,7 +73,7 @@ def verify_map_manifest(path: Path, *, run_id: str, recipe_id: str = RECIPE_ID) 
     outputs = document.get("outputs")
     if not isinstance(outputs, list) or not outputs:
         raise MapError("native map manifest has no outputs")
-    if version == 2:
+    if version >= 2:
         layout = document.get("paths")
         if layout != {"route": str(path.parent / "route"), "distribution_dir": str(path.parent / "source-distribution")}:
             raise MapError(f"unexpected map locations in {path}")
@@ -65,6 +81,13 @@ def verify_map_manifest(path: Path, *, run_id: str, recipe_id: str = RECIPE_ID) 
             *(str(path.parent / "route" / f"gaussian_{name}.npy") for name in FINAL_MAPS),
             *(str(path.parent / "source-distribution" / name) for name in SOURCE_PRIORS.values()),
         }
+        if version < 4:
+            expected.add(str(path.parent / "route" / "gaussian_hair.npy"))
+        if version == 2:
+            # Previous exports also authenticated two unused low-opacity risk maps.
+            expected.update(str(path.parent / "source-distribution" / name) for name in (
+                "source_bright_low_op_risk.npy", "source_gray_low_op_risk.npy",
+            ))
         if len(outputs) != len(expected) or {item.get("path") for item in outputs} != expected:
             raise MapError(f"unexpected map inventory in {path}")
     for record in outputs:
@@ -131,72 +154,84 @@ def _write_manifest(path: Path, payload: dict[str, Any]) -> None:
     write_exclusive(path, encoded)
 
 
-def _run_stage(stage: str, paths: dict[str, Path]) -> None:
-    checkpoint = paths["checkpoint"]
-    scene = paths["scene"]
-    materials = paths["material_dir"]
-    if stage == "source-assets":
-        from emma.algorithms.editability.source.materials import build_source_assets
+def compute_editability_maps(paths: dict[str, Path]) -> None:
+    """Measure the source before changing the one loaded avatar to the target identity."""
+    from emma.algorithms.editability.hair import load_hair_parser, source_hair, target_hair
+    from emma.algorithms.editability.materials import source_materials
+    from emma.algorithms.editability.routes.build import initial_maps, neutral_meshes
+    from emma.algorithms.editability.routes.refine import refine_maps
+    from emma.rendering.model import load_gaussian_model
 
-        build_source_assets(checkpoint, scene, materials, paths["distribution_dir"])
-    elif stage == "source-hair":
-        from emma.algorithms.editability.source.hair import build_source_hair
+    avatar, scene = load_gaussian_model(
+        checkpoint=paths["checkpoint"], source_path=paths["scene"],
+        out_dir=paths["route"].parent, separate_splits=True,
+    )
+    avatar.select_mesh_by_timestep(0)
+    parser = load_hair_parser(paths["parser"])
+    materials = source_materials(avatar, paths["distribution_dir"])
+    source = source_hair(avatar, scene, materials, parser, PAPER_SETTINGS.camera.camera_ids)
 
-        build_source_hair(checkpoint, scene, materials, paths["parser"], paths["source_hair_dir"])
-    elif stage == "target-hair":
-        from emma.algorithms.editability.target.hair import build_target_hair
-
-        build_target_hair(
-            checkpoint, scene, paths["target_param"], paths["target_obj"], paths["target_front"],
-            paths["camera"], paths["neutral_motion"], paths["parser"], paths["target_hair"],
-        )
-    elif stage == "editability":
-        from emma.algorithms.editability.routes.build import initial_maps
-        from emma.algorithms.editability.routes.refine import refine_maps
-
-        maps = initial_maps(checkpoint, scene, paths["target_param"], materials, paths["route"].parent)
-        refine_maps(maps, paths["source_hair_dir"], paths["target_hair"], paths["route"])
-    else:
-        raise MapError(f"unknown editability stage: {stage}")
+    source_vertices, target_vertices, faces = neutral_meshes(avatar, paths["target_param"])
+    initial = initial_maps(source_vertices, target_vertices, faces, materials)
+    target = target_hair(avatar, scene, paths["target_front"], paths["camera"], paths["target_obj"], parser)
+    refine_maps(initial, source, target, paths["route"])
 
 
-def build_editability_maps(plan: EditPlan, records: dict[str, Path], *, gpu: int) -> Path:
+def _map_producer(plan: EditPlan) -> dict[str, Any]:
+    modules = (SOURCE / "algorithms/editability").rglob("*.py")
+    sources = [path.relative_to(SOURCE).as_posix() for path in modules]
+    return {
+        "source_sha256": source_fingerprint([*sources, *MAP_DEPENDENCIES]),
+        "random_seed": PAPER_SETTINGS.random_seed,
+        "source_priors": SOURCE_PRIORS,
+        "camera_ids": PAPER_SETTINGS.camera.camera_ids,
+        "preprocess_manifest_sha256": _sha256(plan.preprocess_manifest),
+        "runtime_lock_sha256": _sha256(LOCK_PATH),
+        "core_profile_sha256": _sha256(EMMS_SOURCE_ROOT / "environment/linux/core.json"),
+    }
+
+
+def build_editability_maps(plan: EditPlan, target: Supervision, *, gpu: int) -> Path:
     import numpy as np
 
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
         raise MapError("gpu must be a non-negative integer")
 
-    run_id = plan.run_id
-    cache_run_id = execution_cache_run_id(run_id, plan.recipe_id)
+    run_id = plan.supervision_id
     root = plan.map_root
-    root.mkdir(parents=True, exist_ok=False)
+    manifest = root / "map_manifest.json"
+    producer = _map_producer(plan)
+    if run_id != plan.run_id or os.path.lexists(root):
+        if root.is_symlink() or not manifest.is_file() or manifest.is_symlink():
+            raise MapError(f"incomplete or unsafe editability maps at {root}. Use a fresh --run-id.")
+        existing = verify_map_manifest(manifest, run_id=run_id, recipe_id=plan.recipe_id)
+        if existing.get("producer") != producer:
+            raise MapError(
+                "editability maps were generated with different or unrecorded code, settings, or inputs. "
+                "Use a fresh --run-id to fit again, or --reexport to export a completed avatar."
+            )
+        print(f"[EMMA-RUN] stage=map status=resume path={manifest}", flush=True)
+        return manifest
+
     case = plan.case
-    target = f"{case.identity}/{case.style}/{case.variant}"
-    raw = f"sources/{case.identity}"
     paths = {
-        "checkpoint": records[f"{raw}/chkpnt600000.pth"],
-        "scene": records[f"{raw}/scene"],
-        "camera": records[f"cameras/training/{case.identity}.json"],
-        "target_front": records[f"handoff/{target}/front_lmk_aligned_to_ga_mesh.png"],
-        "target_param": records[f"handoff/{target}/ga_front_refit_shape_static.npz"],
-        "target_obj": records[f"handoff/{target}/consensus_texture_mesh.obj"],
-        "neutral_motion": records[f"map_prerequisites/{target}/source_neutral_motion.npz"],
-        "parser": _parser_snapshot(records["models/parser/jonathandinu_face_parsing"]),
-        "material_dir": root / "source-materials",
+        "checkpoint": plan.inputs.source_checkpoint,
+        "scene": plan.inputs.source_scene,
+        "camera": plan.inputs.training_camera,
+        "target_front": target.front,
+        "target_param": target.flame,
+        "target_obj": target.mesh,
+        "parser": _parser_snapshot(plan.inputs.face_parser_model),
         "distribution_dir": root / "source-distribution",
-        "source_hair_dir": root / "source-hair",
-        "target_hair": root / "target-hair",
         "route": root / "route",
     }
-    environment = _environment(run_id=cache_run_id, gpu=gpu)
+    root.mkdir(parents=True, exist_ok=False)
+    environment = _environment(run_id=run_id, gpu=gpu)
     environment["EMMA_MAP_INPUTS"] = json.dumps({name: str(path) for name, path in paths.items()})
-    processes = [
-        run_worker(
-            "MAP", stage, [PYTHON, "-m", "emma.pipeline.editability", stage], python=PYTHON,
-            cwd=GA_ROOT, environment=environment, log_root=root / "_logs", timeout=3600,
-        )
-        for stage in ("source-assets", "source-hair", "target-hair", "editability")
-    ]
+    process = run_worker(
+        "MAP", "editability", [PYTHON, "-m", "emma.pipeline.editability"], python=PYTHON,
+        cwd=GA_ROOT, environment=environment, log_root=root / "_logs", timeout=3600,
+    )
     route = paths["route"]
     outputs = []
     for path in (
@@ -206,24 +241,27 @@ def build_editability_maps(plan: EditPlan, records: dict[str, Path], *, gpu: int
         if path.is_symlink() or not path.is_file():
             raise MapError(f"required map output is missing: {path}")
         outputs.append({"path": str(path), "size_bytes": path.stat().st_size, "sha256": _sha256(path)})
-    manifest = root / "map_manifest.json"
+    if _map_producer(plan) != producer:
+        raise MapError("editability map code, settings, or inputs changed during generation. Use a fresh --run-id.")
     _write_manifest(manifest, {
-        "schema_version": 2,
+        "schema_version": 4,
         "kind": "emms.native-headonly-map",
         "status": "completed",
         "case": case.to_dict(),
         "run_id": run_id,
         "recipe_id": plan.recipe_id,
         "preprocess_manifest": str(plan.preprocess_manifest),
-        "preprocess_manifest_sha256": _sha256(plan.preprocess_manifest),
+        "preprocess_manifest_sha256": producer["preprocess_manifest_sha256"],
+        "producer": producer,
         "gaussian_count": int(np.load(route / "gaussian_tgt_geo.npy", mmap_mode="r").size),
         "paths": {"route": str(route), "distribution_dir": str(paths["distribution_dir"])},
-        "stages": processes,
+        "stages": [process],
         "outputs": outputs,
     })
+    print(f"[EMMA-RUN] stage=map status=ok manifest={manifest}", flush=True)
     return manifest
 
 
 if __name__ == "__main__":
-    stage, = sys.argv[1:]
-    _run_stage(stage, {key: Path(value) for key, value in json.loads(os.environ["EMMA_MAP_INPUTS"]).items()})
+    inputs = json.loads(os.environ["EMMA_MAP_INPUTS"])
+    compute_editability_maps({key: Path(value) for key, value in inputs.items()})

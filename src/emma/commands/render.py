@@ -8,7 +8,6 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 
 from emma.commands.export import front_view, read_camera, render_frame, run_renderer
 from emma.paths import EMMS_DATA_ROOT
@@ -18,17 +17,16 @@ def render_source(checkpoint, scene, camera, output):
     import torch
     from torchvision.utils import save_image
 
-    from emma.inputs.animation import EXACT_MOTION_FIELDS
     from emma.rendering.model import load_gaussian_model, zero_dynamic_offsets
 
     with torch.no_grad():
-        model, _ = load_gaussian_model(SimpleNamespace(
+        model, _ = load_gaussian_model(
             source_path=str(scene), checkpoint=str(checkpoint), out_dir=str(output.parent),
-            vhap_template_mesh="", flame_motion_source_dir=str(scene / "flame_param"),
-            flame_motion_fields=",".join(EXACT_MOTION_FIELDS),
-        ))
+            motion_dir=str(scene / "flame_param"),
+        )
         zero_dynamic_offsets(model, 1)
-        image = render_frame(model, front_view(read_camera(camera)), 0)
+        model.select_mesh_by_timestep(0)
+        image = render_frame(model, front_view(read_camera(camera)))
         save_image(image, output)
 
 
@@ -91,7 +89,6 @@ def cameras(model, front):
     from emma.algorithms.morphing.optimizer.views.cameras import get_target_center
     from emma.rendering.camera_geometry import build_minicam_from_c2w
 
-    model.select_mesh_by_timestep(0)
     center = get_target_center(model)
     pose = torch.linalg.inv(front.world_view_transform.T)
 
@@ -119,7 +116,6 @@ def encode(avatar, camera, movie, fps):
     model.load_ply(str(avatar / "point_cloud.ply"), has_target=False)
     if model.num_timesteps < 1:
         raise ValueError("the avatar contains no animation frames")
-    views = cameras(model, front_view(camera))
     size = f"{3 * camera['width']}x{camera['height']}"
     cmd = [ffmpeg, "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", size,
            "-framerate", str(fps), "-i", "pipe:0", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
@@ -127,7 +123,11 @@ def encode(avatar, camera, movie, fps):
     with subprocess.Popen(cmd, stdin=subprocess.PIPE) as process:
         with process.stdin as stream:
             for t in range(model.num_timesteps):
-                frame = torch.cat([render_frame(model, view, t) for view in views], dim=2)
+                model.select_mesh_by_timestep(t)
+                if t == 0:
+                    # Keep the first frame's orbit center fixed for the whole sequence.
+                    views = cameras(model, front_view(camera))
+                frame = torch.cat([render_frame(model, view) for view in views], dim=2)
                 pixels = frame.mul(255).add_(0.5).byte().permute(1, 2, 0)
                 stream.write(pixels.cpu().numpy().tobytes())
         if process.wait():

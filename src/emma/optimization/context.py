@@ -1,4 +1,4 @@
-"""Typed paths and verified inputs for one native paper optimization."""
+"""Inputs, stage outputs and checkpoint verification for morphing."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from emma.optimization.settings import PAPER_SETTINGS, PaperSettings
-from emma.pipeline.inputs import EditPlan, plan_edit, prepared_record_paths
+from emma.pipeline.inputs import EditPlan, Supervision, plan_edit, load_supervision
 from emma.runtime.integrity import verified_document, sha256_file
 
 
@@ -22,7 +22,6 @@ class OptimizationInputs:
     target_front: Path
     target_param: Path
     target_obj: Path
-    target_template: Path
     front_camera: Path
     neutral_motion: Path
     side_motion: Path
@@ -36,7 +35,6 @@ class OptimizationInputs:
 @dataclass(frozen=True)
 class OptimizationPaths:
     root: Path
-    warmup_model: Path
     warmup_checkpoint: Path
     selector_dir: Path
     selector_parents: Path
@@ -46,19 +44,9 @@ class OptimizationPaths:
     birth_child_counts: Path
     birth_parent_lineage: Path
     birth_lineage_slot: Path
-    joint_model: Path
     joint_checkpoint: Path
     sh0_dir: Path
     sh0_checkpoint: Path
-    hair_dir: Path
-    hair_summary: Path
-    hair_family_mask: Path
-    hair_appearance_routes: Path
-    hair_surface_routes: Path
-    hair_appearance_model: Path
-    hair_surface_model: Path
-    hair_normal_checkpoint: Path
-    hair_normal_summary: Path
     hair_appearance_checkpoint: Path
     hair_surface_checkpoint: Path
     first_surface_dir: Path
@@ -66,7 +54,6 @@ class OptimizationPaths:
     controls_dir: Path
     preblend_checkpoint: Path
     scale_dir: Path
-    warmup_routes: Path
     joint_routes: Path
     stage_receipts: Path
     logs: Path
@@ -97,29 +84,18 @@ class OptimizationPaths:
 
         return cls(
             root=root,
-            warmup_model=warmup_model,
             warmup_checkpoint=checkpoint(warmup_model, recipe.warmup_iterations),
             selector_dir=selector_dir,
             selector_parents=selector_dir / "selected_parent_indices.npy",
             mean_radius=selector_dir / "mean_radius.npy",
             birth_dir=birth_dir,
             birth_checkpoint=birth_dir / "checkpoints/avatar.pth",
-            joint_model=joint_model,
             joint_checkpoint=checkpoint(joint_model, recipe.joint_iterations),
             birth_child_counts=birth_dir / "child_counts_per_parent.npy",
             birth_parent_lineage=birth_dir / "parent_lineage.npy",
             birth_lineage_slot=birth_dir / "lineage_slot.npy",
             sh0_dir=sh0_dir,
             sh0_checkpoint=sh0_dir / "avatar.pth",
-            hair_dir=hair_dir,
-            hair_summary=hair_dir / "summary.json",
-            hair_family_mask=hair_dir / "hair2skin_family_mask.npy",
-            hair_appearance_routes=hair_dir / "appearance_routes",
-            hair_surface_routes=hair_dir / "surface_routes",
-            hair_appearance_model=appearance_model,
-            hair_surface_model=surface_model,
-            hair_normal_checkpoint=hair_dir / "normal_snap_checkpoint.pth",
-            hair_normal_summary=hair_dir / "normal_snap_summary.json",
             hair_appearance_checkpoint=checkpoint(appearance_model, recipe.hair_to_skin.appearance_iterations),
             hair_surface_checkpoint=checkpoint(surface_model, recipe.hair_to_skin.surface_iterations),
             first_surface_dir=first_dir,
@@ -127,7 +103,6 @@ class OptimizationPaths:
             controls_dir=root / "controls",
             preblend_checkpoint=root / "initialization/avatar.pth",
             scale_dir=root / "coverage",
-            warmup_routes=root / "maps/source",
             joint_routes=root / "maps/subdivided",
             stage_receipts=root / "_stage_receipts",
             logs=root / "_logs",
@@ -145,10 +120,10 @@ class OptimizationContext:
 
 def load_optimization_context(*, case_key: str, run_id: str) -> OptimizationContext:
     plan = plan_edit(case_key=case_key, run_id=run_id)
-    return optimization_context(plan, prepared_record_paths(plan))
+    return optimization_context(plan, load_supervision(plan, for_export=True))
 
 
-def optimization_context(plan: EditPlan, records: dict[str, Path]) -> OptimizationContext:
+def optimization_context(plan: EditPlan, target: Supervision) -> OptimizationContext:
     recipe = PAPER_SETTINGS
     map_manifest_path = plan.map_root / "map_manifest.json"
     try:
@@ -156,7 +131,7 @@ def optimization_context(plan: EditPlan, records: dict[str, Path]) -> Optimizati
 
         map_manifest = verify_map_manifest(
             map_manifest_path,
-            run_id=plan.run_id,
+            run_id=plan.supervision_id,
             recipe_id=recipe.recipe_id,
         )
     except MapError as error:
@@ -171,26 +146,21 @@ def optimization_context(plan: EditPlan, records: dict[str, Path]) -> Optimizati
         subdivision_geometry = Path(map_paths["route_distribution"]) / "gaussian_mesh_geometry.npy"
     else:
         subdivision_geometry = route_dir / "gaussian_subdivision_geometry.npy"
-    case = plan.case
-    prefix = f"{case.identity}/{case.style}/{case.variant}"
-    source_scene = records[f"sources/{case.identity}/scene"]
-    protect_mask_key = f"handoff/{prefix}/front_reliable_protect_mask.png"
-    front_reliable_protect_mask = records[protect_mask_key]
+    source = plan.inputs
     inputs = OptimizationInputs(
-        checkpoint=records[f"sources/{case.identity}/chkpnt600000.pth"],
-        source_scene=source_scene,
-        flame_motion_source=source_scene / "flame_param",
-        target_front=records[f"handoff/{prefix}/front_lmk_aligned_to_ga_mesh.png"],
-        target_param=records[f"handoff/{prefix}/ga_front_refit_shape_static.npz"],
-        target_obj=records[f"handoff/{prefix}/consensus_texture_mesh.obj"],
-        target_template=records[f"map_prerequisites/{prefix}/target_template.obj"],
-        front_camera=records[f"cameras/training/{case.identity}.json"],
-        neutral_motion=records[f"map_prerequisites/{prefix}/source_neutral_motion.npz"],
-        side_motion=records[f"map_prerequisites/{prefix}/source_side_motion.npz"],
+        checkpoint=source.source_checkpoint,
+        source_scene=source.source_scene,
+        flame_motion_source=source.source_scene / "flame_param",
+        target_front=target.front,
+        target_param=target.flame,
+        target_obj=target.mesh,
+        front_camera=source.training_camera,
+        neutral_motion=target.neutral_motion,
+        side_motion=target.side_motion,
         route_dir=route_dir,
         subdivision_geometry=subdivision_geometry,
         distribution_prior_dir=Path(map_manifest["paths"]["distribution_dir"]),
-        front_reliable_protect_mask=front_reliable_protect_mask,
+        front_reliable_protect_mask=target.protect_mask,
         map_manifest=map_manifest_path,
     )
     for value in inputs.__dict__.values():
@@ -214,6 +184,8 @@ def verify_final_checkpoint(context: OptimizationContext, *, fitting_fingerprint
         document.get("status") != "completed"
         or document.get("run_id") != context.plan.run_id
         or document.get("case_key") != context.plan.case.legacy_case_key
+        or ("map_manifest_sha256" in document
+            and document["map_manifest_sha256"] != sha256_file(context.inputs.map_manifest))
         or final.get("path") != str(checkpoint)
         or checkpoint.is_symlink()
         or final.get("sha256") != sha256_file(checkpoint)
@@ -224,12 +196,3 @@ def verify_final_checkpoint(context: OptimizationContext, *, fitting_fingerprint
             "this run was completed with different or unrecorded fitting code or settings. "
             "Use a fresh --run-id to fit again, or --reexport to export the saved checkpoint."
         )
-
-
-__all__ = [
-    "OptimizationContext",
-    "OptimizationContextError",
-    "OptimizationInputs",
-    "OptimizationPaths",
-    "load_optimization_context",
-]

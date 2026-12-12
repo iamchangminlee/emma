@@ -1,121 +1,47 @@
-"""Authenticate Optimizer inputs and publish a compact launch recipe."""
+"""Verify each fitting pass and save its effective settings before launching CUDA."""
 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from emma.algorithms.morphing.optimizer.schedule import OptimizerStage
+from emma.algorithms.morphing.routes.materialize import checkpoint_count
 from emma.optimization.process import GA_ROOT, sha256
-from emma.algorithms.editability.routes.materialize import checkpoint_count
 from emma.optimization.settings import SOURCE_PRIORS
 from emma.runtime.integrity import fingerprint, write_exclusive
 
 
-@dataclass(frozen=True)
-class _OptimizerRecipeInventory:
-    initial_count: int
-    source_count: int
-    routes: dict[str, dict[str, Any]]
-    prior: dict[str, dict[str, Any]]
-    scientific_inputs: dict[str, dict[str, Any]]
-
-
-def _collect_recipe_inventory(stage: OptimizerStage) -> _OptimizerRecipeInventory:
-    inputs = stage.inputs
-    initial_count = checkpoint_count(inputs.initial_checkpoint)
-    source_count = checkpoint_count(inputs.source_checkpoint)
-    routes = {
-        name: _array_record(path, expected_count=initial_count)
-        for name, path in sorted(inputs.routes.items())
+def publish_settings(path: Path, settings: dict, inputs, routes) -> None:
+    initial = Path(settings["checkpoint"])
+    for source in (initial, inputs.checkpoint, inputs.source_scene, inputs.flame_motion_source):
+        if source.is_symlink() or not source.exists():
+            raise OptimizerArtifactError(f"missing or unsafe fitting input: {source}")
+    count = checkpoint_count(initial)
+    priors = {}
+    if settings["stage"] in ("warmup", "joint"):
+        source_count = checkpoint_count(inputs.checkpoint)
+        if inputs.distribution_prior_dir.is_symlink():
+            raise OptimizerArtifactError("unsafe distribution prior directory")
+        priors = {
+            name: _array_record(inputs.distribution_prior_dir / filename, expected_count=source_count)
+            for name, filename in SOURCE_PRIORS.items()
+        }
+    document = {
+        "schema_version": 1,
+        "settings": settings,
+        "routes": {name: _array_record(file, expected_count=count) for name, file in routes.items()},
+        "priors": priors,
+        "inputs": [_file_record(file) for file in (
+            inputs.target_param, inputs.target_obj, inputs.target_front,
+            inputs.front_camera, inputs.neutral_motion, inputs.side_motion, GA_ROOT / "optimize_character.py",
+        )],
     }
-    prior = {
-        filename: _array_record(
-            inputs.distribution_prior_dir / filename,
-            expected_count=source_count,
-        )
-        for filename in SOURCE_PRIORS.values()
-    }
-    scientific_inputs = {
-        "template_obj": _file_record(inputs.template_obj),
-        "target_param": _file_record(inputs.target_param),
-        "target_texture_obj": _file_record(inputs.target_texture_obj),
-        "front_gt": _file_record(inputs.front_gt),
-        "front_camera_json": _file_record(inputs.front_camera_json),
-        "front_motion_npz": _file_record(inputs.front_motion_npz),
-        "side_motion_npz": _file_record(inputs.side_motion_npz),
-    }
-    return _OptimizerRecipeInventory(
-        initial_count=initial_count,
-        source_count=source_count,
-        routes=routes,
-        prior=prior,
-        scientific_inputs=scientific_inputs,
-    )
-
-
-def _build_recipe_document(
-    stage: OptimizerStage,
-    inventory: _OptimizerRecipeInventory,
-) -> dict[str, Any]:
-    inputs = stage.inputs
-    return {
-        "schema_version": 64,
-        "kind": "emms.native-routecore-recipe",
-        "stage": stage.stage_name,
-        "identity": inputs.identity,
-        "iterations": stage.iterations,
-        "initial_checkpoint": {
-            "path": str(inputs.initial_checkpoint.resolve()),
-            "gaussians": inventory.initial_count,
-        },
-        "source_checkpoint": {
-            "path": str(inputs.source_checkpoint.resolve()),
-            "gaussians": inventory.source_count,
-        },
-        "routes": inventory.routes,
-        "human_distribution_prior": {
-            "path": str(inputs.distribution_prior_dir.resolve()),
-            "cardinality": inventory.source_count,
-            "files": inventory.prior,
-        },
-        "scientific_inputs": inventory.scientific_inputs,
-        "camera": {
-            "camera_ids": inputs.camera_ids,
-            "front_camera_ids": inputs.front_camera_ids,
-            "canonical_front_indices": inputs.canonical_front_indices,
-            "view_count": inputs.view_count,
-            "motion_fields": inputs.motion_fields,
-        },
-        "optimizer": {
-            "path": str((GA_ROOT / "optimize_character.py").resolve()),
-            "sha256": _cached_sha256(GA_ROOT / "optimize_character.py"),
-            "settings": stage.settings,
-        },
-    }
-
-
-def publish_routecore_recipe(stage: OptimizerStage) -> dict[str, Any]:
-    """Fail closed on consumed inputs, then seal the launch before execution."""
-
-    inventory = _collect_recipe_inventory(stage)
-    document = _build_recipe_document(stage, inventory)
-    stage.inputs.model_path.mkdir(parents=True, exist_ok=False)
-    destination = stage.inputs.model_path / "routecore_recipe.json"
     document["manifest_payload_sha256"] = fingerprint(document)
-    write_exclusive(destination, json.dumps(document, indent=2).encode())
-    return {
-        "operation": "optimizer-stage-settings",
-        "stage": stage.stage_name,
-        "path": str(destination),
-        "manifest_payload_sha256": document["manifest_payload_sha256"],
-        "route_count": len(inventory.routes),
-        "checkpoint_gaussians": inventory.initial_count,
-    }
+    path.parent.mkdir(parents=True, exist_ok=False)
+    write_exclusive(path, json.dumps(document, indent=2).encode())
 
 
 class OptimizerArtifactError(RuntimeError):

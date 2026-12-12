@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from typing import Any
 
 from emma.runtime.integrity import fingerprint
 
 
-# Source topology only. Child Gaussians inherit their parents' editability maps.
+# These priors cover only the original Gaussians. New children have zero prior weight.
 SOURCE_PRIORS = {
     "weight": "source_distribution_weight.npy",
     "color_dev": "source_color_dev.npy",
@@ -16,8 +15,6 @@ SOURCE_PRIORS = {
     "log_scale": "source_log_scale.npy",
     "log_scale_axes": "source_log_scale_axes.npy",
     "xyz_face_residual": "source_xyz_face_residual.npy",
-    "bright_low_op": "source_bright_low_op_risk.npy",
-    "gray_low_op": "source_gray_low_op_risk.npy",
 }
 
 
@@ -26,8 +23,6 @@ class CameraRecipe:
     camera_ids: str = "0-15"
     front_view_id: int = 16
     view_count: int = 17
-    canonical_front_indices: str = "0"
-    front_camera_ids: str = ""
     ga_timestep: int = 0
     motion_fields: str = "translation,rotation,neck_pose,jaw_pose,eyes_pose,expr"
 
@@ -42,40 +37,21 @@ class ScaleRouteRecipe:
 
 @dataclass(frozen=True)
 class ParentSelectorRecipe:
-    selection_mode: str = "persistent"
     min_seen_views: int = 4
     min_hit_views: int = 3
     min_persistence: float = 0.25
     min_mean_radius: float = 20.0
-    min_child_footprint_px: float = 0.0
     min_mean_residual: float = 0.035
     min_mean_detail_gap: float = 0.003
     min_persistent_signal_mass: float = 0.0
     min_target_rgb_std: float = 0.060
     min_responsibility_mass: float = 5.0
-    completion_min_seen_views: int = 3
-    completion_min_hit_views: int = 1
-    completion_min_mean_radius: float = 8.0
-    completion_min_mean_residual: float = 0.08
-    completion_min_mean_detail_gap: float = 0.002
-    completion_min_target_rgb_std: float = 0.12
-    tail_min_views: int = 2
-    tail_min_signal_mass: float = 0.50
-    tail_min_view_signal_mass: float = 0.05
-    tail_min_mean_radius: float = 8.0
-    tail_min_target_rgb_std: float = 0.04
-    selection_layers: int = 0
-    audit_max_parents: int = 512
-    overflow_policy: str = "allow"
-    selector_children_per_parent: int = 64
-    surface_mixture_preserving: bool = True
-    family_sh0_initialization: str = "rendered-target"
-    allow_appended_editable: bool = True
+    src_pres_threshold: float = 0.50
+    tgt_app_threshold: float = 0.50
 
 
 @dataclass(frozen=True)
 class VariableChildRecipe:
-    child_buckets: tuple[int, ...] = (1, 4, 16, 64)
     deformation_4: float = 0.30
     deformation_16: float = 0.50
     deformation_64: float = 0.70
@@ -93,8 +69,6 @@ class VariableChildRecipe:
 @dataclass(frozen=True)
 class HairToSkinRecipe:
     minimum_family_count: int = 64
-    inherited_children_per_parent: int = 64
-    normal_snap_max_abs_distance: float = -1.0
     appearance_iterations: int = 150
     surface_iterations: int = 150
     appearance_feature_lr: float = 0.01
@@ -135,8 +109,6 @@ class PaperSettings:
     preblend: float = 0.5
     preblend_transport_floor: float = 0.5
     preblend_src_pres_max: float = 0.25
-    coverage_support_enabled: bool = False
-    coverage_epochs: int = 12
     warmup_iterations: int = 200
     joint_iterations: int = 300
     sh0_epochs: int = 10
@@ -149,30 +121,9 @@ class PaperSettings:
     hair_to_skin: HairToSkinRecipe = field(default_factory=HairToSkinRecipe)
     first_surface: FirstSurfaceRecipe = field(default_factory=FirstSurfaceRecipe)
 
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
     @property
     def fingerprint(self) -> str:
-        return fingerprint(self.to_dict())
+        return fingerprint(asdict(self))
 
 
 PAPER_SETTINGS = PaperSettings()
-
-
-PAPER_RECIPE_ID = PAPER_SETTINGS.recipe_id
-
-
-class ExecutionRecipeError(RuntimeError):
-    """Raised when a run requests a configuration other than the paper settings."""
-
-
-def resolve_execution_recipe(recipe_id: str = PAPER_RECIPE_ID) -> PaperSettings:
-    if recipe_id != PAPER_RECIPE_ID:
-        raise ExecutionRecipeError(f"unsupported executable recipe: {recipe_id!r}")
-    return PAPER_SETTINGS
-
-
-def execution_cache_run_id(run_id: str, recipe_id: str) -> str:
-    resolve_execution_recipe(recipe_id)
-    return run_id

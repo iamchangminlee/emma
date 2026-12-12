@@ -115,6 +115,14 @@ FLUX.2 uses the portrait to complete missing texture. To guide this optional ste
 
 Repeat an interrupted edit with the same code, settings and inputs to reuse verified stages. Choose a new `--run-id` for changed code or inputs, or for incomplete stage outputs. To export a previously finished edit, keep its inputs and run ID and pass `--reexport --output NEW_DIRECTORY`. This also works for finished runs from earlier releases. Existing avatar directories are preserved.
 
+To test a different loss on an existing target, start a separate fit.
+
+```bash
+python emma.py edit --demo clown --run-id clown-my-loss --reuse-from clown
+```
+
+This reads the verified target and editability maps from `clown` and writes new fitting stages and outputs under `clown-my-loss`. Keep the original run available when resuming or exporting. The source avatar, portrait, camera, parser, texture hint and preparation settings must match. If you changed preprocessing or map generation, omit `--reuse-from` and choose another run ID.
+
 ### Change the animation
 
 For subject 306, link the held-out EXP-2 scene as `$AVATAR/animation` in the [avatar guide](input-avatar.md#5-prepare-the-avatar-for-emma). The edit reads the sequence at export time. For other subjects, you can use the same layout or pass `--animation` with the tracked scene directory. Without a separate animation, other avatars use the source motion.
@@ -125,7 +133,7 @@ To export an existing README edit with EXP-2, keep the original run ID and use a
 RUN=clown  # or mr-incredible
 AVATAR="${EMMA_DATA_ROOT:-work}/avatar-306"
 OUT="${EMMA_DATA_ROOT:-work}/avatars/$RUN-exp2"
-python emma.py edit --demo "$RUN" --avatar "$AVATAR" --run-id "$RUN" --output "$OUT"
+python emma.py edit --demo "$RUN" --avatar "$AVATAR" --run-id "$RUN" --reexport --output "$OUT"
 ```
 
 ### Render another MP4

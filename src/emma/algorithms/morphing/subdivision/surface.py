@@ -1,9 +1,4 @@
-"""Surface-tangent Gaussian family construction for paper child birth.
-
-This module owns only topology mutation, lineage construction, and family SH0
-initialization.  Capacity allocation and artifact publication live in
-``emma.algorithms.morphing.subdivision.create_children`` so both pieces can be tested independently.
-"""
+"""Split Gaussians in the FLAME tangent plane and initialize the new SH0 colors."""
 
 from __future__ import annotations
 
@@ -13,11 +8,8 @@ from typing import Any
 import numpy as np
 import torch
 
-from emma.algorithms.morphing.subdivision.select_parents import (
-    _posed_view,
-    metric_quantiles,
-    normalize_layers,
-)
+from emma.rendering.multiview import posed_view
+from emma.algorithms.morphing.subdivision.select_parents import normalize_layers
 
 
 class SurfaceSubdivisionError(RuntimeError):
@@ -30,9 +22,7 @@ def subdivide_parents_surface_tangent(
     selected: torch.Tensor,
     *,
     children: int,
-    moment_preserving: bool = False,
-    mixture_preserving: bool = True,
-) -> tuple[torch.Tensor, torch.Tensor]:
+) -> torch.Tensor:
     """Replace each parent by a square family in its bound-face tangent frame."""
 
     from utils.general_utils import build_rotation, inverse_sigmoid
@@ -47,7 +37,7 @@ def subdivide_parents_surface_tangent(
             "no parents selected for surface-tangent subdivision"
         )
 
-    parent_xyz = gaussians._xyz.detach()[selected].clone()
+    parent_xyz = gaussians._xyz.detach()[selected]
     parent_scale = gaussians._scaling.detach()[selected].exp()
     parent_rotation = build_rotation(gaussians._rotation.detach()[selected])
     covariance = (
@@ -67,8 +57,7 @@ def subdivide_parents_surface_tangent(
         + 0.5
     )
     levels = (levels / grid_size - 0.5) * 2.0
-    if mixture_preserving or moment_preserving:
-        levels = levels * math.sqrt(3.0)
+    levels = levels * math.sqrt(3.0)
     coefficients = torch.cartesian_prod(levels, levels)
     scaled_coefficients = coefficients[None, :, :] * tangent_sigma[:, None, :]
     offsets_2d = torch.einsum("pij,pcj->pci", tangent_axes, scaled_coefficients)
@@ -83,7 +72,7 @@ def subdivide_parents_surface_tangent(
     )
     child_rotation[:, 0] = torch.cos(theta * 0.5)
     child_rotation[:, 2] = -torch.sin(theta * 0.5)
-    tangent_scale = math.sqrt(3.0) if mixture_preserving else 1.0
+    tangent_scale = math.sqrt(3.0)
     child_tangent_sigma = tangent_sigma * tangent_scale / grid_size
     child_normal_sigma = torch.minimum(
         principal_sigma[:, 0], child_tangent_sigma.min(dim=1).values
@@ -101,75 +90,28 @@ def subdivide_parents_surface_tangent(
     parent_alpha = torch.sigmoid(gaussians._opacity.detach()[selected]).clamp(
         1.0e-5, 1.0 - 1.0e-5
     )
-    if mixture_preserving:
-        parent_tau = -torch.log1p(-parent_alpha)
-        child_opacity = inverse_sigmoid(1.0 - torch.exp(-parent_tau / 3.0))
-    else:
-        child_opacity = inverse_sigmoid(parent_alpha)
+    parent_tau = -torch.log1p(-parent_alpha)
+    child_opacity = inverse_sigmoid(1.0 - torch.exp(-parent_tau / 3.0))
 
     gaussians._xyz.data[selected] = positions[:, 0]
     gaussians._scaling.data[selected] = child_log_scale
     gaussians._rotation.data[selected] = child_rotation
     gaussians._opacity.data[selected] = child_opacity
 
-    def repeat_selected(value: torch.Tensor) -> torch.Tensor:
-        source = value.detach()[selected].clone()
-        return source.repeat((children - 1,) + (1,) * (source.ndim - 1))
+    # The original row holds slot zero. Append the other slots in slot-major order.
+    def append_rows(parameter, rows):
+        return torch.nn.Parameter(torch.cat((parameter.detach(), rows), dim=0))
 
-    gaussians._xyz = torch.nn.Parameter(
-        torch.cat(
-            (
-                gaussians._xyz.detach(),
-                positions[:, 1:].transpose(0, 1).reshape(-1, 3),
-            ),
-            dim=0,
-        )
+    gaussians._xyz = append_rows(gaussians._xyz, positions[:, 1:].transpose(0, 1).reshape(-1, 3))
+    gaussians._features_dc = append_rows(
+        gaussians._features_dc, gaussians._features_dc[selected].repeat(children - 1, 1, 1)
     )
-    gaussians._features_dc = torch.nn.Parameter(
-        torch.cat(
-            (
-                gaussians._features_dc.detach(),
-                repeat_selected(gaussians._features_dc),
-            ),
-            dim=0,
-        )
+    gaussians._features_rest = append_rows(
+        gaussians._features_rest, gaussians._features_rest[selected].repeat(children - 1, 1, 1)
     )
-    gaussians._features_rest = torch.nn.Parameter(
-        torch.cat(
-            (
-                gaussians._features_rest.detach(),
-                repeat_selected(gaussians._features_rest),
-            ),
-            dim=0,
-        )
-    )
-    gaussians._scaling = torch.nn.Parameter(
-        torch.cat(
-            (
-                gaussians._scaling.detach(),
-                child_log_scale.repeat(children - 1, 1),
-            ),
-            dim=0,
-        )
-    )
-    gaussians._rotation = torch.nn.Parameter(
-        torch.cat(
-            (
-                gaussians._rotation.detach(),
-                child_rotation.repeat(children - 1, 1),
-            ),
-            dim=0,
-        )
-    )
-    gaussians._opacity = torch.nn.Parameter(
-        torch.cat(
-            (
-                gaussians._opacity.detach(),
-                child_opacity.repeat(children - 1, 1),
-            ),
-            dim=0,
-        )
-    )
+    gaussians._scaling = append_rows(gaussians._scaling, child_log_scale.repeat(children - 1, 1))
+    gaussians._rotation = append_rows(gaussians._rotation, child_rotation.repeat(children - 1, 1))
+    gaussians._opacity = append_rows(gaussians._opacity, child_opacity.repeat(children - 1, 1))
     new_binding = gaussians.binding.detach()[selected].repeat(children - 1)
     gaussians.binding = torch.cat((gaussians.binding.detach(), new_binding), dim=0)
     face_count = int(gaussians.face_center.shape[0])
@@ -201,116 +143,31 @@ def subdivide_parents_surface_tangent(
         ],
         dim=1,
     )
-    return family, parent_alpha.squeeze(-1)
+    return family
 
 
-def build_adaptive_route_sidecars(
-    *,
-    old_count: int,
-    final_count: int,
-    selected: torch.Tensor,
-    child_counts: torch.Tensor,
-    families: list[torch.Tensor],
-) -> tuple[np.ndarray, np.ndarray, dict[str, object]]:
-    """Build and verify exact lineage for ragged replacement families."""
+def family_lineage(old_count, final_count, selected, counts, families, family_flat):
+    """Validate the family partition and map each new row back to its source parent."""
+    if final_count != old_count + int((counts - 1).sum()):
+        raise SurfaceSubdivisionError("Gaussian count does not match subdivision")
+    if not np.array_equal([len(family) for family in families], counts):
+        raise SurfaceSubdivisionError("family sizes do not match the assigned child counts")
 
-    selected_np = selected.detach().cpu().numpy().astype(np.int64)
-    child_counts_np = child_counts.detach().cpu().numpy().astype(np.int64)
-    expected_output = int(old_count + np.sum(child_counts_np - 1, dtype=np.int64))
-    if final_count != expected_output:
-        raise SurfaceSubdivisionError(
-            "adaptive topology equation failed: "
-            f"final={final_count}, old={old_count}, "
-            f"sum(children-1)={int(np.sum(child_counts_np - 1, dtype=np.int64))}"
-        )
-    if len(families) != int(selected_np.size):
-        raise SurfaceSubdivisionError(
-            f"adaptive family count {len(families)} does not match selected "
-            f"parents {selected_np.size}"
-        )
+    # Families are grouped by parent in this vector, but checkpoint rows are
+    # appended by grid slot. Transfer the indices to the CPU only once.
+    ids = family_flat.detach().cpu().numpy()
+    starts = counts.cumsum() - counts
+    expected = np.concatenate((selected, np.arange(old_count, final_count)))
+    if not np.array_equal(np.sort(ids), np.sort(expected)):
+        raise SurfaceSubdivisionError("families must cover each selected parent and appended row once")
+    if not np.array_equal(ids[starts], selected):
+        raise SurfaceSubdivisionError("each family must begin with its original parent")
 
-    route_parent_indices = np.arange(final_count, dtype=np.int64)
-    route_lineage_slot = np.full(final_count, -1, dtype=np.int64)
-    family_id_arrays: list[np.ndarray] = []
-    for selected_position, (parent, expected_children, family) in enumerate(
-        zip(selected_np, child_counts_np, families, strict=True)
-    ):
-        family_ids = family.detach().cpu().numpy().astype(np.int64).reshape(-1)
-        if family_ids.size != int(expected_children):
-            raise SurfaceSubdivisionError(
-                f"adaptive family {selected_position} has {family_ids.size} IDs, "
-                f"expected {expected_children}"
-            )
-        if family_ids.size == 0 or family_ids[0] != parent:
-            raise SurfaceSubdivisionError(
-                f"adaptive family {selected_position} does not begin with parent {parent}"
-            )
-        if family_ids.min() < 0 or family_ids.max() >= final_count:
-            raise SurfaceSubdivisionError(
-                f"adaptive family {selected_position} references IDs outside "
-                f"[0,{final_count})"
-            )
-        family_id_arrays.append(family_ids)
-        route_parent_indices[family_ids] = parent
-        route_lineage_slot[family_ids] = np.arange(family_ids.size, dtype=np.int64)
-
-    family_ids_flat = np.concatenate(family_id_arrays)
-    unique_family_ids = np.unique(family_ids_flat)
-    if unique_family_ids.size != family_ids_flat.size:
-        raise SurfaceSubdivisionError(
-            "adaptive replacement produced duplicate family Gaussian IDs"
-        )
-    expected_family_ids = np.concatenate(
-        (selected_np, np.arange(old_count, final_count, dtype=np.int64))
-    )
-    if not np.array_equal(np.sort(unique_family_ids), np.sort(expected_family_ids)):
-        raise SurfaceSubdivisionError(
-            "adaptive family tensors must contain exactly the selected prefix "
-            "parents and every appended Gaussian"
-        )
-    if not np.array_equal(
-        route_parent_indices[:old_count], np.arange(old_count, dtype=np.int64)
-    ):
-        raise SurfaceSubdivisionError(
-            "adaptive replacement violated warmup-prefix parent identity"
-        )
-    selected_prefix = np.zeros(old_count, dtype=bool)
-    selected_prefix[selected_np] = True
-    if not np.array_equal(
-        route_lineage_slot[:old_count][selected_prefix],
-        np.zeros(int(selected_prefix.sum()), dtype=np.int64),
-    ):
-        raise SurfaceSubdivisionError(
-            "adaptive selected parents must occupy lineage slot zero"
-        )
-    if not np.array_equal(
-        route_lineage_slot[:old_count][~selected_prefix],
-        np.full(int((~selected_prefix).sum()), -1, dtype=np.int64),
-    ):
-        raise SurfaceSubdivisionError(
-            "adaptive replacement changed a nonselected prefix lineage slot"
-        )
-    for family_ids in family_id_arrays:
-        observed_slots = route_lineage_slot[family_ids]
-        expected_slots = np.arange(family_ids.size, dtype=np.int64)
-        if not np.array_equal(observed_slots, expected_slots):
-            raise SurfaceSubdivisionError(
-                "adaptive family slots are not contiguous from zero"
-            )
-
-    appended_count = int(final_count - old_count)
-    equation = (
-        f"{final_count} = {old_count} + sum(child_counts_per_parent - 1) "
-        f"= {expected_output}"
-    )
-    return route_parent_indices, route_lineage_slot, {
-        "prefix_identity_verified": True,
-        "nonselected_prefix_unchanged": True,
-        "slots_contiguous_verified": True,
-        "family_ids_unique_verified": True,
-        "appended_gaussians": appended_count,
-        "topology_equation": equation,
-    }
+    parents = np.arange(final_count, dtype=np.int64)
+    slots = np.full(final_count, -1, dtype=np.int64)
+    parents[ids] = np.repeat(selected, counts)
+    slots[ids] = np.arange(len(ids)) - np.repeat(starts, counts)
+    return parents, slots
 
 
 @torch.no_grad()
@@ -325,7 +182,7 @@ def clamp_family_color(gaussians: Any, family_flat: torch.Tensor) -> None:
 
 
 @torch.no_grad()
-def initialize_child_sh0_from_rendered_target(
+def initialize_family_sh0(
     gaussians: Any,
     child_ids: torch.Tensor,
     records: list[dict[str, Any]],
@@ -333,12 +190,13 @@ def initialize_child_sh0_from_rendered_target(
     pipeline: Any,
     background: torch.Tensor,
     min_layer_weight: float,
-) -> dict[str, object]:
+) -> None:
     """Initialize family DC color from target pixels owned after subdivision."""
 
     from gaussian_renderer import render
     from utils.sh_utils import RGB2SH
 
+    clamp_family_color(gaussians, child_ids)
     count = int(child_ids.numel())
     total_count = int(gaussians._xyz.shape[0])
     lookup = torch.full(
@@ -347,10 +205,9 @@ def initialize_child_sh0_from_rendered_target(
     lookup[child_ids] = torch.arange(count, device=child_ids.device)
     mass = torch.zeros(count, device=child_ids.device)
     target_sum = torch.zeros((count, 3), device=child_ids.device)
-    target_sq_sum = torch.zeros((count, 3), device=child_ids.device)
 
     for record in records:
-        with _posed_view(gaussians, timestep, record["pose"]):
+        with posed_view(gaussians, timestep, record["pose"]):
             package = render(record["view"], gaussians, pipeline, background)
         ids = normalize_layers(package["gs_render_id"]).long()
         weights = normalize_layers(package["gs_render_alphaT"]).float().clamp_min(0)
@@ -371,71 +228,9 @@ def initialize_child_sh0_from_rendered_target(
             target = record["target"][:, valid].T
             mass.scatter_add_(0, index, contribution)
             target_sum.index_add_(0, index, target * contribution[:, None])
-            target_sq_sum.index_add_(
-                0, index, target.square() * contribution[:, None]
-            )
 
     observed = mass > 0
     target_mean = target_sum / mass[:, None].clamp_min(1.0e-8)
-    target_variance = (
-        target_sq_sum / mass[:, None].clamp_min(1.0e-8) - target_mean.square()
-    ).clamp_min(0)
-    target_std = target_variance.sqrt().mean(dim=1)
     gaussians._features_dc.data[child_ids[observed], 0, :] = RGB2SH(
         target_mean[observed].clamp(0, 1)
     )
-    return {
-        "enabled": True,
-        "observed_children": int(observed.sum().item()),
-        "observed_fraction": float(observed.float().mean().item()),
-        "mass": metric_quantiles(mass, observed),
-        "target_rgb_std": metric_quantiles(target_std, observed),
-    }
-
-
-@torch.no_grad()
-def initialize_family_sh0(
-    gaussians: Any,
-    family_ids: torch.Tensor,
-    mode: str,
-    records: list[dict[str, Any]],
-    timestep: int,
-    pipeline: Any,
-    background: torch.Tensor,
-    min_layer_weight: float,
-) -> dict[str, object]:
-    from utils.sh_utils import SH2RGB
-
-    before_rgb = SH2RGB(gaussians._features_dc.detach()[family_ids, 0, :])
-    before_invalid = (before_rgb < 0) | (before_rgb > 1)
-    result: dict[str, object] = {
-        "enabled": mode != "parent",
-        "mode": mode,
-        "family_gaussians": int(family_ids.numel()),
-        "invalid_channels_before": int(before_invalid.sum().item()),
-        "invalid_gaussians_before": int(before_invalid.any(dim=1).sum().item()),
-    }
-    if mode == "parent":
-        return result
-
-    clamp_family_color(gaussians, family_ids)
-    if mode == "rendered-target":
-        result["rendered_target"] = initialize_child_sh0_from_rendered_target(
-            gaussians,
-            family_ids,
-            records,
-            timestep,
-            pipeline,
-            background,
-            min_layer_weight,
-        )
-
-    after_rgb = SH2RGB(gaussians._features_dc.detach()[family_ids, 0, :])
-    after_invalid = (after_rgb < 0) | (after_rgb > 1)
-    result.update(
-        {
-            "invalid_channels_after": int(after_invalid.sum().item()),
-            "invalid_gaussians_after": int(after_invalid.any(dim=1).sum().item()),
-        }
-    )
-    return result

@@ -5,19 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from emma.preprocessing.context import TargetPreprocessContext
-from emma.preprocessing.process import PYTHON
 from emma.runtime.gpu import SCIENTIFIC_RUNTIME
 
 
 TOOLS = SCIENTIFIC_RUNTIME / "ems4d" / "tools"
-
-
-def module(name: str, *args: str | Path) -> list[str | Path]:
-    return [PYTHON, "-m", name, *args]
-
-
-def script(path: Path, *args: str | Path) -> list[str | Path]:
-    return [PYTHON, path, *args]
 
 
 def _source(context: TargetPreprocessContext) -> list[str | Path]:
@@ -32,7 +23,7 @@ def _calibration(context: TargetPreprocessContext, *, side_views: bool = False) 
     recipe = context.recipe
     options = [
         "--front-id", str(recipe.front_id),
-        "--front-camera-json", context.inputs.front_camera,
+        "--front-camera-json", context.inputs.training_camera,
         "--ga-timestep", str(recipe.ga_timestep),
         "--motion-npz", context.paths.source_neutral_motion,
         "--motion-fields", recipe.motion_fields,
@@ -46,274 +37,167 @@ def _calibration(context: TargetPreprocessContext, *, side_views: bool = False) 
 
 
 def depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
-    return module(
-        "emma.preprocessing.tools.prepare_depth_normal",
-        "--image",
-        context.inputs.target_image,
-        "--out-dir",
-        context.paths.depth_normal,
-        "--depth-model",
-        context.assets.depth_model,
-        "--dsine-root",
-        context.assets.dsine_root,
-        "--dsine-ckpt",
-        context.assets.dsine_checkpoint,
-        "--device",
-        "cuda:0",
-    )
+    return [
+        "-m", "emma.preprocessing.tools.prepare_depth_normal",
+        "--image", context.inputs.selected_target,
+        "--out-dir", context.paths.depth_normal,
+        "--depth-model", context.assets.depth_model,
+        "--dsine-root", context.assets.dsine_root,
+        "--dsine-ckpt", context.assets.dsine_checkpoint,
+        "--device", "cuda:0",
+    ]
 
 
 def source_init(context: TargetPreprocessContext) -> list[str | Path]:
-    return script(
+    return [
         TOOLS / "export_vhap_init_from_ga.py",
         *_source(context),
         "--output-npz", context.paths.source_full_motion,
         "--ga-timestep", str(context.recipe.ga_timestep),
         "--copy-source-motion",
-    )
+    ]
 
 
 def vhap(
-    context: TargetPreprocessContext, *, python: Path = PYTHON
+    context: TargetPreprocessContext, *, python: Path
 ) -> list[str | Path]:
     recipe = context.recipe
-    sequence = _vhap_sequence(context)
-    return script(
+    return [
         context.assets.vhap_runtime / "run_vhap_gptimage2.py",
-        "--image",
-        context.inputs.target_image,
-        "--sequence",
-        sequence,
-        "--tmp-root",
-        context.paths.vhap_tmp,
-        "--output-root",
-        context.paths.vhap_track,
-        "--result-root",
-        context.paths.vhap_results,
-        "--vhap-root",
-        context.assets.vhap_runtime,
-        "--python-bin",
-        python,
-        "--init-flame-param",
-        context.paths.source_neutral_motion,
-        "--depth-map",
-        context.paths.depth_normal / "depth.png",
-        "--depth-mask",
-        context.paths.depth_normal / "depth_mask.png",
-        "--normal-map",
-        context.paths.depth_normal / "dsine_normal.npy",
+        "--image", context.inputs.selected_target,
+        "--sequence", context.paths.sequence,
+        "--tmp-root", context.paths.vhap_tmp,
+        "--output-root", context.paths.vhap_track,
+        "--result-root", context.paths.vhap_results,
+        "--vhap-root", context.assets.vhap_runtime,
+        "--python-bin", python,
+        "--init-flame-param", context.paths.source_neutral_motion,
+        "--depth-map", context.paths.depth_normal / "depth.png",
+        "--depth-mask", context.paths.depth_normal / "depth_mask.png",
+        "--normal-map", context.paths.depth_normal / "dsine_normal.npy",
         "--use-depth-map",
         "--use-normal-map",
-        "--w-photo-depth",
-        str(recipe.depth_weight),
-        "--w-photo-normal",
-        str(recipe.normal_weight),
-        "--w-reg-offset-lap",
-        str(recipe.vhap_offset_laplacian_weight),
-        "--w-reg-offset-rigid",
-        str(recipe.vhap_offset_rigid_weight),
+        "--w-photo-depth", str(recipe.depth_weight),
+        "--w-photo-normal", str(recipe.normal_weight),
+        "--w-reg-offset-lap", str(recipe.vhap_offset_laplacian_weight),
+        "--w-reg-offset-rigid", str(recipe.vhap_offset_rigid_weight),
         "--force",
         "--keep-tmp",
-    )
-
-
-def _vhap_param(context: TargetPreprocessContext) -> Path:
-    sequence = _vhap_sequence(context)
-    return context.paths.vhap_results / sequence / "flame" / "tracked_flame_params_30.npz"
-
-
-def _vhap_export_front(context: TargetPreprocessContext) -> Path:
-    sequence = _vhap_sequence(context)
-    return context.paths.vhap_results / sequence / "nerf_export_epoch30" / "images" / "00000_00.png"
-
-
-def _vhap_sequence(context: TargetPreprocessContext) -> str:
-    case = context.plan.case
-    return f"{case.identity}_{case.style}_{case.variant}"
-
-
-def _vhap_saved_landmarks(context: TargetPreprocessContext) -> Path:
-    sequence = _vhap_sequence(context)
-    return context.paths.vhap_tmp / sequence / "landmark2d" / "STAR" / "cam_0.npz"
-
-
-def _vhap_landmark_reference(context: TargetPreprocessContext) -> Path:
-    sequence = _vhap_sequence(context)
-    return context.paths.vhap_tmp / sequence / f"{sequence}_000000.png"
+    ]
 
 
 def render_alignment_front(
     context: TargetPreprocessContext, *, textured_obj: Path
 ) -> list[str | Path]:
-    return module(
-        "emma.preprocessing.tools.render_alignment_front",
+    return [
+        "-m", "emma.preprocessing.tools.render_alignment_front",
         *_source(context),
-        "--vhap-param",
-        _vhap_param(context),
-        "--texture-obj",
-        textured_obj,
-        "--output-dir",
-        context.paths.raw_compare,
-        "--front-camera-json", context.inputs.front_camera,
+        "--vhap-param", context.paths.tracked_parameters,
+        "--texture-obj", textured_obj,
+        "--output-dir", context.paths.raw_compare,
+        "--front-camera-json", context.inputs.training_camera,
         "--ga-timestep", str(context.recipe.ga_timestep),
         "--motion-npz", context.paths.source_neutral_motion,
         "--motion-fields", context.recipe.motion_fields,
-    )
+    ]
 
 
 def silhouette_align(context: TargetPreprocessContext) -> list[str | Path]:
-    return script(
+    return [
         TOOLS / "align_front_to_mesh.py",
         "--source-image",
-        _vhap_export_front(context),
-        "--mesh-alpha",
-        context.paths.raw_compare / "bound_mesh_alpha_00.png",
-        "--output-dir",
-        context.paths.silhouette_align,
-        "--output-name",
-        "front_style_synthfront_shape_static_aligned_headonly.png",
-        "--scale-min",
-        "0.84",
-        "--scale-max",
-        "1.10",
-        "--scale-step",
-        "0.01",
-        "--dx-range",
-        "48",
-        "--dy-range",
-        "48",
-        "--coarse-step",
-        "4",
-        "--search-width",
-        "160",
-    )
+        context.paths.tracked_front,
+        "--mesh-alpha", context.paths.raw_compare / "bound_mesh_alpha_00.png",
+        "--output-dir", context.paths.silhouette_align,
+        "--output-name", context.paths.aligned_silhouette.name,
+        "--scale-min", "0.84",
+        "--scale-max", "1.10",
+        "--scale-step", "0.01",
+        "--dx-range", "48",
+        "--dy-range", "48",
+        "--coarse-step", "4",
+        "--search-width", "160",
+    ]
 
 
 def landmark_align(context: TargetPreprocessContext) -> list[str | Path]:
-    return script(
+    return [
         TOOLS / "align_front_by_landmarks.py",
-        "--source-image",
-        context.paths.silhouette_align
-        / "front_style_synthfront_shape_static_aligned_headonly.png",
-        "--target-image",
-        context.paths.raw_compare / "mesh_texture_render_00.png",
-        "--output-dir",
-        context.paths.landmark_align,
-        "--output-name",
-        "front_lmk_aligned_to_ga_mesh.png",
-        "--backend",
-        "star",
-        "--anchor-mode",
-        "stable",
-    )
+        "--source-image", context.paths.aligned_silhouette,
+        "--target-image", context.paths.raw_compare / "mesh_texture_render_00.png",
+        "--output-dir", context.paths.landmark_align,
+        "--output-name", context.paths.final_front.name,
+        "--backend", "star",
+        "--anchor-mode", "stable",
+    ]
 
 
 def landmark_align_saved_source(
     context: TargetPreprocessContext,
 ) -> list[str | Path]:
-    """Reproduce the EMS4D saved-VHAP-source-landmark recovery."""
+    """Use VHAP landmarks when STAR cannot detect the stylized face."""
+    paths = context.paths
 
-    return script(
+    return [
         TOOLS / "align_front_from_saved_landmarks.py",
-        "--source-image",
-        context.paths.silhouette_align
-        / "front_style_synthfront_shape_static_aligned_headonly.png",
-        "--source-landmarks",
-        _vhap_saved_landmarks(context),
-        "--source-landmark-reference-image",
-        _vhap_landmark_reference(context),
-        "--source-prealign-summary",
-        context.paths.silhouette_align / "summary.json",
-        "--target-image",
-        context.paths.raw_compare / "mesh_texture_render_00.png",
-        "--output-dir",
-        context.paths.landmark_align,
-        "--output-name",
-        "front_lmk_aligned_to_ga_mesh.png",
-        "--max-mean-error",
-        "15.0",
-    )
+        "--source-image", context.paths.aligned_silhouette,
+        "--source-landmarks", paths.landmark_fallback[0],
+        "--source-landmark-reference-image", paths.landmark_fallback[1],
+        "--source-prealign-summary", context.paths.silhouette_align / "summary.json",
+        "--target-image", context.paths.raw_compare / "mesh_texture_render_00.png",
+        "--output-dir", context.paths.landmark_align,
+        "--output-name", context.paths.final_front.name,
+        "--max-mean-error", "15.0",
+    ]
 
 
 def warp_depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
-    return script(
+    return [
         TOOLS / "warp_depth_normal_by_alignment.py",
-        "--alignment-summary",
-        context.paths.landmark_align / "summary.json",
-        "--depth-map",
-        context.paths.depth_normal / "depth.png",
-        "--depth-mask",
-        context.paths.depth_normal / "depth_mask.png",
-        "--normal-map",
-        context.paths.depth_normal / "dsine_normal.npy",
-        "--reference-image",
-        context.paths.final_front,
-        "--output-dir",
-        context.paths.aligned_depth_normal,
-    )
+        "--alignment-summary", context.paths.landmark_align / "summary.json",
+        "--depth-map", context.paths.depth_normal / "depth.png",
+        "--depth-mask", context.paths.depth_normal / "depth_mask.png",
+        "--normal-map", context.paths.depth_normal / "dsine_normal.npy",
+        "--reference-image", context.paths.final_front,
+        "--output-dir", context.paths.aligned_depth_normal,
+    ]
 
 
 def mesh_first(context: TargetPreprocessContext, *, textured_obj: Path) -> list[str | Path]:
     recipe = context.recipe
-    return script(
+    return [
         TOOLS / "ga_front_texture_refit.py",
         *_source(context),
-        "--texture-obj",
-        textured_obj,
-        "--vhap-param",
-        _vhap_param(context),
-        "--front-image",
-        context.paths.final_front,
-        "--output-dir",
-        context.paths.mesh_first,
+        "--texture-obj", textured_obj,
+        "--vhap-param", context.paths.tracked_parameters,
+        "--front-image", context.paths.final_front,
+        "--output-dir", context.paths.mesh_first,
         *_calibration(context),
-        "--texture-size",
-        str(recipe.texture_size),
-        "--iters",
-        str(recipe.mesh_first_iterations),
-        "--lr",
-        str(recipe.mesh_first_lr),
-        "--rgb-weight",
-        str(recipe.mesh_first_rgb_weight),
-        "--prior-weight",
-        str(recipe.texture_prior_weight),
-        "--tv-weight",
-        str(recipe.texture_tv_weight),
+        "--texture-size", str(recipe.texture_size),
+        "--iters", str(recipe.mesh_first_iterations),
+        "--lr", str(recipe.mesh_first_lr),
+        "--rgb-weight", str(recipe.mesh_first_rgb_weight),
+        "--prior-weight", str(recipe.texture_prior_weight),
+        "--tv-weight", str(recipe.texture_tv_weight),
         "--optimize-mesh",
         "--freeze-texture",
-        "--shape-lr",
-        str(recipe.shape_lr),
-        "--static-lr",
-        str(recipe.static_lr),
-        "--shape-reg-weight",
-        str(recipe.shape_regularization_weight),
-        "--static-reg-weight",
-        str(recipe.static_regularization_weight),
-        "--static-smooth-weight",
-        str(recipe.static_smooth_weight),
-        "--static-rigid-weight",
-        str(recipe.static_rigid_weight),
-        "--max-static-norm",
-        str(recipe.max_static_norm),
-        "--target-alpha-weight",
-        str(recipe.mesh_first_alpha_weight),
-        "--target-alpha-thr",
-        "0.04",
-        "--depth-map",
-        context.paths.aligned_depth_normal / "depth.png",
-        "--depth-mask",
-        context.paths.aligned_depth_normal / "depth_mask.png",
-        "--normal-map",
-        context.paths.aligned_depth_normal / "dsine_normal.npy",
-        "--depth-weight",
-        str(recipe.depth_weight),
-        "--normal-weight",
-        str(recipe.normal_weight),
-        "--depth-loss-mode",
-        "l1",
-        "--save-every",
-        "50",
-    )
+        "--shape-lr", str(recipe.shape_lr),
+        "--static-lr", str(recipe.static_lr),
+        "--shape-reg-weight", str(recipe.shape_regularization_weight),
+        "--static-reg-weight", str(recipe.static_regularization_weight),
+        "--static-smooth-weight", str(recipe.static_smooth_weight),
+        "--static-rigid-weight", str(recipe.static_rigid_weight),
+        "--max-static-norm", str(recipe.max_static_norm),
+        "--target-alpha-weight", str(recipe.mesh_first_alpha_weight),
+        "--target-alpha-thr", "0.04",
+        "--depth-map", context.paths.aligned_depth_normal / "depth.png",
+        "--depth-mask", context.paths.aligned_depth_normal / "depth_mask.png",
+        "--normal-map", context.paths.aligned_depth_normal / "dsine_normal.npy",
+        "--depth-weight", str(recipe.depth_weight),
+        "--normal-weight", str(recipe.normal_weight),
+        "--depth-loss-mode", "l1",
+        "--save-every", "50",
+    ]
 
 
 def render_mesh(
@@ -327,328 +211,118 @@ def render_mesh(
 ) -> list[str | Path]:
     recipe = context.recipe
     flag = "--use-front-reference" if use_front_reference else "--no-use-front-reference"
-    return script(
+    return [
         TOOLS / "render_mesh_views.py",
         *_source(context),
-        "--aligned-obj",
-        aligned_obj,
-        "--vhap-param",
-        target_param,
-        "--texture-obj",
-        texture_obj,
-        "--front-image",
-        context.paths.final_front,
-        "--output-dir",
-        output_dir,
-        "--camera-ids",
-        recipe.side_camera_ids,
+        "--aligned-obj", aligned_obj,
+        "--vhap-param", target_param,
+        "--texture-obj", texture_obj,
+        "--front-image", context.paths.final_front,
+        "--output-dir", output_dir,
+        "--camera-ids", recipe.side_camera_ids,
         *_calibration(context, side_views=True),
         flag,
-        "--spp",
-        "1",
-        "--expected-view-count",
-        "17",
-    )
+        "--spp", "1",
+        "--expected-view-count", "17",
+    ]
 
 
 def dense_front_projection(context: TargetPreprocessContext) -> list[str | Path]:
     paths = context.paths
     recipe = context.recipe
-    return script(
+    return [
         TOOLS / "build_uv_consensus_texture.py",
         *_source(context),
-        "--aligned-obj",
-        context.paths.mesh_first / "ga_front_refit_mesh.obj",
-        "--vhap-param",
-        context.paths.mesh_first / "ga_front_refit_shape_static.npz",
-        "--target-dir",
-        paths.frontal_target,
-        "--output-dir",
-        paths.front_projection,
-        "--camera-ids",
-        "",
+        "--aligned-obj", paths.initial_mesh,
+        "--vhap-param", paths.initial_flame,
+        "--target-dir", paths.frontal_target,
+        "--output-dir", paths.front_projection,
+        "--camera-ids", "",
         *_calibration(context),
-        "--texture-size",
-        str(recipe.texture_size),
-        "--min-alpha",
-        str(recipe.consensus_min_alpha),
-        "--uv-splat-radius",
-        str(recipe.consensus_uv_splat_radius),
-        "--min-count",
-        "1.0",
-        "--consensus-reduction",
-        "mean",
+        "--texture-size", str(recipe.texture_size),
+        "--min-alpha", str(recipe.consensus_min_alpha),
+        "--uv-splat-radius", str(recipe.consensus_uv_splat_radius),
+        "--min-count", "1.0",
+        "--consensus-reduction", "mean",
         "--force-observed-replace",
-    )
-
-
-def prepare_dense_front(context: TargetPreprocessContext) -> list[str | Path]:
-    return module(
-        "emma.preprocessing.tools.prepare_dense_front_texture",
-        "--source-obj",
-        context.paths.mesh_first / "ga_front_refit_mesh.obj",
-        "--projection-dir",
-        context.paths.front_projection,
-        "--feather-sigma",
-        str(context.recipe.dense_front_feather_sigma),
-    )
+    ]
 
 
 def dense_front_refit(context: TargetPreprocessContext) -> list[str | Path]:
     recipe = context.recipe
     paths = context.paths
-    return script(
+    return [
         TOOLS / "ga_front_texture_refit.py",
         *_source(context),
-        "--texture-obj",
-        paths.front_projection / "dense_front_projection_mesh.obj",
-        "--vhap-param",
-        context.paths.mesh_first / "ga_front_refit_shape_static.npz",
-        "--front-image",
-        context.paths.final_front,
-        "--output-dir",
-        paths.front_refit,
+        "--texture-obj", paths.dense_front_mesh,
+        "--vhap-param", paths.initial_flame,
+        "--front-image", context.paths.final_front,
+        "--output-dir", paths.front_refit,
         *_calibration(context),
-        "--texture-size",
-        str(recipe.texture_size),
-        "--texture-update-mask",
-        paths.front_projection_coverage,
-        "--iters",
-        str(recipe.dense_front_refit_iterations),
-        "--lr",
-        str(recipe.dense_front_refit_lr),
-        "--rgb-weight",
-        str(recipe.dense_front_refit_rgb_weight),
-        "--prior-weight",
-        str(recipe.dense_front_refit_prior_weight),
-        "--tv-weight",
-        str(recipe.dense_front_refit_tv_weight),
-        "--save-every",
-        "25",
-    )
-
-
-def clean_front_mask(context: TargetPreprocessContext) -> list[str | Path]:
-    recipe = context.recipe
-    paths = context.paths
-    return module(
-        "emma.preprocessing.tools.build_clean_front_region_mask",
-        "--raw-coverage",
-        paths.front_projection_coverage,
-        "--base-texture",
-        paths.front_refit_texture,
-        "--uv-masks",
-        context.assets.uv_masks,
-        "--output-dir",
-        paths.front_masks,
-        "--min-component-pixels",
-        str(recipe.clean_min_component_pixels),
-        "--closing-iterations",
-        str(recipe.clean_closing_iterations),
-        "--opening-iterations",
-        str(recipe.clean_opening_iterations),
-        "--smooth-sigma",
-        str(recipe.clean_smooth_sigma),
-        "--smooth-threshold",
-        str(recipe.clean_smooth_threshold),
-    )
-
-
-def inward_release_masks(context: TargetPreprocessContext) -> list[str | Path]:
-    recipe = context.recipe
-    paths = context.paths
-    return module(
-        "emma.preprocessing.tools.build_inward_release_masks_noeareye",
-        "--clean-mask",
-        paths.front_masks / "clean_front_region_mask.png",
-        "--outside-update-mask",
-        paths.front_masks / "outside_clean_front_update_mask.png",
-        "--base-texture",
-        paths.front_refit_texture,
-        "--width",
-        str(recipe.inward_release_width),
-        "--uv-masks",
-        context.assets.uv_masks,
-        "--exclude-release-keys",
-        recipe.inward_release_exclusions,
-        "--output-dir",
-        paths.protected_uv,
-    )
-
-
-def checker_prepare(context: TargetPreprocessContext) -> list[str | Path]:
-    paths = context.paths
-    return module(
-        "emma.preprocessing.tools.checker_views",
-        "prepare-mask",
-        "--base-obj",
-        paths.front_refit_mesh,
-        "--base-texture",
-        paths.front_refit_texture,
-        "--update-mask",
-        paths.protected_uv / "expanded_checker_update_mask.png",
-        "--output-dir",
-        paths.checker,
-    )
-
-
-def checker_compose(context: TargetPreprocessContext) -> list[str | Path]:
-    recipe = context.recipe
-    paths = context.paths
-    return module(
-        "emma.preprocessing.tools.checker_views",
-        "compose-views",
-        "--base-dir",
-        paths.reference_views,
-        "--mask-render-dir",
-        paths.checker_mask_views,
-        "--output-dir",
-        paths.checker_views,
-        "--style-tone-image",
-        context.paths.final_front,
-        "--front-id",
-        str(recipe.front_id),
-        "--checker-size",
-        str(recipe.checker_size),
-        "--checker-alpha",
-        str(recipe.checker_alpha),
-        "--checker-dark",
-        recipe.checker_dark,
-        "--checker-light",
-        recipe.checker_light,
-        "--underpaint-alpha",
-        str(recipe.checker_underpaint_alpha),
-    )
+        "--texture-size", str(recipe.texture_size),
+        "--texture-update-mask", paths.front_projection_coverage,
+        "--iters", str(recipe.dense_front_refit_iterations),
+        "--lr", str(recipe.dense_front_refit_lr),
+        "--rgb-weight", str(recipe.dense_front_refit_rgb_weight),
+        "--prior-weight", str(recipe.dense_front_refit_prior_weight),
+        "--tv-weight", str(recipe.dense_front_refit_tv_weight),
+        "--save-every", "25",
+    ]
 
 
 def flux2(
-    context: TargetPreprocessContext, *, python: Path = PYTHON, sequential_offload: bool = False
+    context: TargetPreprocessContext, *, offload: str = "model"
 ) -> list[str | Path]:
     recipe = context.recipe
     paths = context.paths
     return [
-        python,
-        "-m",
-        "emma.preprocessing.texture_completion",
-        "--offload",
-        "sequential" if sequential_offload else "model",
-        "--input-dir",
-        paths.checker_views,
-        "--output-dir",
-        paths.completion,
-        "--front-id",
-        str(recipe.front_id),
-        "--model-id",
-        context.assets.flux2_model,
-        "--seed",
-        str(recipe.flux2_default_seed),
-        "--steps",
-        str(recipe.flux2_steps),
-        "--guidance-scale",
-        str(recipe.flux2_guidance_scale),
-        "--max-area",
-        str(recipe.flux2_max_area),
-        "--tile-width",
-        str(recipe.flux2_tile_width),
-        "--tile-height",
-        str(recipe.flux2_tile_height),
-        "--padding",
-        str(recipe.flux2_padding),
-        "--prompt",
-        recipe.prompt(context.plan.case),
+        "-m", "emma.preprocessing.texture_completion",
+        "--offload", offload,
+        "--input-dir", paths.checker_views,
+        "--output-dir", paths.completion,
+        "--front-id", str(recipe.front_id),
+        "--model-id", context.assets.flux2_model,
+        "--seed", str(recipe.flux2_default_seed),
+        "--steps", str(recipe.flux2_steps),
+        "--guidance-scale", str(recipe.flux2_guidance_scale),
+        "--max-area", str(recipe.flux2_max_area),
+        "--tile-width", str(recipe.flux2_tile_width),
+        "--tile-height", str(recipe.flux2_tile_height),
+        "--padding", str(recipe.flux2_padding),
+        "--prompt", recipe.prompt(context.plan.case),
         "--no-disable-mmap",
-        "--load-lock",
-        context.paths.root / "_locks" / "flux2_model_warmup_global.lock",
+        "--load-lock", context.paths.root / "_locks" / "flux2_model_warmup_global.lock",
     ]
 
 
 def final_consensus(context: TargetPreprocessContext) -> list[str | Path]:
     recipe = context.recipe
     paths = context.paths
-    return script(
+    return [
         TOOLS / "build_uv_consensus_texture.py",
         *_source(context),
-        "--aligned-obj",
-        paths.front_refit_mesh,
-        "--vhap-param",
-        paths.final_param,
-        "--target-dir",
-        paths.completed_views,
-        "--output-dir",
-        paths.consensus,
-        "--camera-ids",
-        recipe.side_camera_ids,
+        "--aligned-obj", paths.front_refit_mesh,
+        "--vhap-param", paths.final_param,
+        "--target-dir", paths.completed_views,
+        "--output-dir", paths.consensus,
+        "--camera-ids", recipe.side_camera_ids,
         *_calibration(context, side_views=True),
-        "--texture-size",
-        str(recipe.texture_size),
-        "--texture-update-mask",
-        paths.protected_uv / "inward_release_consensus_update_w32.png",
-        "--texture-update-mask-blur",
-        "0.0",
-        "--texture-update-mask-min",
-        "0.0",
-        "--texture-protect-mask",
-        paths.protect_mask,
-        "--target-blur",
-        str(recipe.consensus_target_blur),
-        "--front-target-blur",
-        "0.0",
-        "--robust-scale",
-        str(recipe.consensus_robust_scale),
-        "--robust-weight-floor",
-        str(recipe.consensus_robust_weight_floor),
-        "--variance-scale",
-        str(recipe.consensus_variance_scale),
-        "--count-confidence-scale",
-        "1.0",
-        "--min-alpha",
-        str(recipe.consensus_min_alpha),
-        "--uv-splat-radius",
-        str(recipe.consensus_uv_splat_radius),
-        "--min-count",
-        "1.0",
-        "--blend-power",
-        str(recipe.consensus_blend_power),
-        "--confidence-gain",
-        "1.0",
-        "--confidence-bias",
-        "0.0",
-        "--consensus-smooth-sigma",
-        "0.0",
-        "--consensus-smooth-weight",
-        "0.0",
-        "--fill-mode",
-        "replace",
-        "--base-residual-weight",
-        "0.0",
-        "--consensus-reduction",
-        "max_score",
+        "--texture-size", str(recipe.texture_size),
+        "--texture-update-mask", paths.consensus_update_mask,
+        "--texture-protect-mask", paths.protect_mask,
+        "--target-blur", str(recipe.consensus_target_blur),
+        "--robust-scale", str(recipe.consensus_robust_scale),
+        "--robust-weight-floor", str(recipe.consensus_robust_weight_floor),
+        "--variance-scale", str(recipe.consensus_variance_scale),
+        "--count-confidence-scale", "1.0",
+        "--min-alpha", str(recipe.consensus_min_alpha),
+        "--uv-splat-radius", str(recipe.consensus_uv_splat_radius),
+        "--min-count", "1.0",
+        "--blend-power", str(recipe.consensus_blend_power),
+        "--confidence-gain", "1.0",
+        "--confidence-bias", "0.0",
+        "--fill-mode", "replace",
+        "--consensus-reduction", "max_score",
         "--force-observed-replace",
         "--propagate-unobserved-update",
-        "--boundary-nearest-width",
-        "0",
-        "--boundary-nearest-strength",
-        "0.0",
-    )
-
-
-__all__ = [
-    "checker_compose",
-    "checker_prepare",
-    "clean_front_mask",
-    "dense_front_projection",
-    "dense_front_refit",
-    "depth_normal",
-    "final_consensus",
-    "flux2",
-    "inward_release_masks",
-    "landmark_align",
-    "mesh_first",
-    "prepare_dense_front",
-    "render_alignment_front",
-    "render_mesh",
-    "silhouette_align",
-    "source_init",
-    "vhap",
-    "warp_depth_normal",
-]
+    ]

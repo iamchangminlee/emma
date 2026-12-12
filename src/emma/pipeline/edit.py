@@ -5,10 +5,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from emma.pipeline.inputs import (
-    plan_edit,
-    prepared_record_paths,
-)
+from emma.pipeline.inputs import EditPlan, load_supervision
+from emma.runtime.release import implementation_fingerprint
 from emma.preprocessing.workflow import run_target_preprocess
 from emma.pipeline.editability import build_editability_maps
 from emma.pipeline.morphing import morph_avatar
@@ -18,10 +16,12 @@ class FullWorkflowError(RuntimeError):
     """Raised when an existing run cannot be resumed without ambiguity."""
 
 
-def edit_avatar(*, case_key: str, run_id: str, gpu: int) -> Path:
+def edit_avatar(plan: EditPlan, *, gpu: int) -> Path:
     """Fit the target, compute editability maps, then optimize the avatar."""
-    plan = plan_edit(case_key=case_key, run_id=run_id)
-    if os.path.lexists(plan.preprocess_manifest):
+    implementation = implementation_fingerprint()
+    if plan.supervision_id != plan.run_id:
+        print(f"[EMMA] Reading supervision from {plan.supervision_id}", flush=True)
+    elif os.path.lexists(plan.preprocess_manifest):
         if plan.preprocess_manifest.is_symlink() or not plan.preprocess_manifest.is_file():
             raise FullWorkflowError(f"unsafe preprocess manifest: {plan.preprocess_manifest}")
         print(f"[EMMA-RUN] stage=prepare status=resume path={plan.preprocess_manifest}", flush=True)
@@ -29,19 +29,8 @@ def edit_avatar(*, case_key: str, run_id: str, gpu: int) -> Path:
         manifest = run_target_preprocess(plan, gpu=gpu)
         print(f"[EMMA-RUN] stage=prepare status=ok manifest={manifest}", flush=True)
 
-    records = prepared_record_paths(plan)
-    if os.path.lexists(plan.map_root):
-        if plan.map_root.is_symlink() or not plan.map_root.is_dir():
-            raise FullWorkflowError(f"unsafe map directory: {plan.map_root}")
-        manifest = plan.map_root / "map_manifest.json"
-        if not manifest.is_file() or manifest.is_symlink():
-            raise FullWorkflowError(
-                "map output is incomplete and cannot be overwritten safely; "
-                f"use a new run id or inspect {plan.map_root}"
-            )
-        print(f"[EMMA-RUN] stage=map status=resume path={manifest}", flush=True)
-    else:
-        manifest = build_editability_maps(plan, records, gpu=gpu)
-        print(f"[EMMA-RUN] stage=map status=ok manifest={manifest}", flush=True)
-
-    return morph_avatar(plan, records, gpu=gpu)
+    target = load_supervision(plan)
+    build_editability_maps(plan, target, gpu=gpu)
+    if implementation_fingerprint() != implementation:
+        raise FullWorkflowError("EMMA code changed while preparing this edit. Restart the command before fitting.")
+    return morph_avatar(plan, target, gpu=gpu)

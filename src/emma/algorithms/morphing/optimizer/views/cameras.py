@@ -1,72 +1,11 @@
-"""Select and load cameras for neutral and per-view supervision."""
+"""Load the saved frontal calibration and locate the avatar center."""
 
 from __future__ import annotations
 
-import glob
 import json
-import os
-import re
 from pathlib import Path
 
 import torch
-
-
-def find_ga_scene_external_gt_path(gt_root_dir, cam_id):
-    root = str(gt_root_dir or "")
-    if not root or not os.path.isdir(root):
-        return ""
-    candidates = [
-        f"00000_{int(cam_id):02d}.png",
-        f"00000_{int(cam_id):02d}.jpg",
-        f"cam_{int(cam_id):02d}.png",
-        f"cam_{int(cam_id):02d}.jpg",
-        f"ga_cam_{int(cam_id):02d}.png",
-        f"ga_cam_{int(cam_id):02d}.jpg",
-        f"{int(cam_id):02d}.png",
-        f"{int(cam_id):02d}.jpg",
-        f"{int(cam_id)}.png",
-        f"{int(cam_id)}.jpg",
-    ]
-    for name in candidates:
-        path = os.path.join(root, name)
-        if os.path.exists(path):
-            return path
-    matches = sorted(glob.glob(os.path.join(root, f"*_{int(cam_id):02d}.png")))
-    if not matches:
-        matches = sorted(glob.glob(os.path.join(root, f"*_{int(cam_id):02d}.jpg")))
-    return matches[0] if matches else ""
-
-
-def parse_ga_scene_camera_id(cam):
-    name = str(getattr(cam, "image_name", "") or "")
-    try:
-        return int(name.rsplit("_", 1)[-1])
-    except Exception:
-        return None
-
-
-def parse_ga_scene_timestep(cam):
-    timestep = getattr(cam, "timestep", None)
-    if timestep is not None:
-        return int(timestep)
-    name = str(getattr(cam, "image_name", "") or "")
-    try:
-        return int(name.split("_", 1)[0])
-    except Exception:
-        return None
-
-
-def iter_ga_scene_cameras_all_splits(scene):
-    out = []
-    for split_name, table_name in (
-        ("train", "train_cameras"),
-        ("val", "val_cameras"),
-        ("test", "test_cameras"),
-    ):
-        table = getattr(scene, table_name, {}) or {}
-        for cam in table.get(1.0, []):
-            out.append((split_name, cam))
-    return out
 
 
 def pick_reference_scene_camera(scene, timestep=0):
@@ -112,73 +51,3 @@ def get_target_center(gaussians):
         v = gaussians.verts[0] if gaussians.verts.dim() == 3 else gaussians.verts
         return v.mean(dim=0).detach()
     return gaussians.get_xyz.mean(dim=0).detach()
-
-
-def canonical_mvc_vhap_fit_key(text):
-    base = os.path.basename(str(text or ""))
-    stem = os.path.splitext(base)[0]
-    m = re.match(r"^mv_\d{4}_(.+)$", stem)
-    if m:
-        stem = os.path.splitext(m.group(1))[0]
-    m = re.search(r"(\d{5}_\d{2})", stem)
-    if m:
-        return m.group(1)
-    m = re.search(r"front_(\d+)", stem)
-    if m:
-        return f"front_{m.group(1)}"
-    return stem
-
-
-def canonical_mvc_find_vhap_fit_mesh(run_dir):
-    mesh_dir = os.path.join(run_dir, "train", "mesh")
-    preferred = [
-        os.path.join(mesh_dir, "frame_00000_2499_rgb_init_offset_refined_v1.obj"),
-        os.path.join(mesh_dir, "frame_00000_2499_rgb_init_offset.obj"),
-    ]
-    for path in preferred:
-        if os.path.exists(path):
-            return path
-    candidates = sorted(glob.glob(os.path.join(mesh_dir, "frame_00000_*rgb_init_offset*.obj")))
-    if not candidates:
-        candidates = sorted(glob.glob(os.path.join(mesh_dir, "*.obj")))
-    if not candidates:
-        return ""
-    refined = [p for p in candidates if "refined" in os.path.basename(p)]
-    return refined[-1] if refined else candidates[-1]
-
-
-def canonical_mvc_collect_per_view_vhap_fits(root):
-    root = str(root or "")
-    if not root or not os.path.isdir(root):
-        return {}
-    mapping = {}
-    for seq_dir in sorted(glob.glob(os.path.join(root, "*"))):
-        if not os.path.isdir(seq_dir):
-            continue
-        key = canonical_mvc_vhap_fit_key(os.path.basename(seq_dir))
-        run_dirs = [d for d in sorted(glob.glob(os.path.join(seq_dir, "*")), reverse=True) if os.path.isdir(d)]
-        for run_dir in run_dirs:
-            npz_path = os.path.join(run_dir, "tracked_flame_params_30.npz")
-            obj_path = canonical_mvc_find_vhap_fit_mesh(run_dir)
-            if os.path.exists(npz_path) and obj_path and os.path.exists(obj_path):
-                mapping[key] = {
-                    "npz": npz_path,
-                    "obj": obj_path,
-                    "run": run_dir,
-                }
-                break
-    return mapping
-
-
-def canonical_mvc_lookup_per_view_vhap_fit(mapping, name):
-    if not mapping:
-        return None
-    key = canonical_mvc_vhap_fit_key(name)
-    if key in mapping:
-        return mapping[key]
-    base = os.path.basename(str(name or ""))
-    stem = os.path.splitext(base)[0]
-    for candidate in (base, stem):
-        if candidate in mapping:
-            return mapping[candidate]
-    return None

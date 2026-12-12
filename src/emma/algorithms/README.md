@@ -1,37 +1,49 @@
 # EMMA implementation
 
-[The edit workflow](../pipeline/edit.py) runs the stages below. It verifies the saved stage outputs before resuming and checks the fitting code and settings before reusing an optimized avatar.
+Start at [`edit_avatar`](../pipeline/edit.py#L19). It prepares supervision, builds the [editability maps](../pipeline/editability.py#L194) and runs [`morph_avatar`](../pipeline/morphing.py#L28). GPU workers release their memory between passes. Parent selection and subdivision share one worker and one set of warmup renders.
 
-| Paper stage | Implementation |
+## From a frontal image to supervision
+
+1. [Fit and align the target](../preprocessing/workflow.py#L156) with VHAP and FLAME. [Project the aligned portrait](../preprocessing/workflow.py#L216) onto the mesh, [fill the frontal texture](../preprocessing/tools/prepare_dense_front_texture.py#L53), then [build the hard protect mask, feathered weights and checker texture](../preprocessing/tools/uv_protection.py#L78).
+2. The [checker compositor](../preprocessing/tools/checker_views.py#L43) uses the checker texture renders to mark incomplete regions in the side views. [`complete_texture`](../preprocessing/texture_completion.py#L185) puts the frontal reference first in the FLUX.2 grid, followed by the masked side renders in camera order. It saves the completed sides. [Restore the original front and project the views](../preprocessing/workflow.py#L256) into one texture atlas.
+3. [`calibrated_views`](../rendering/multiview.py#L25) puts the portrait at index 0 and the 16 side cameras at indices 1–16. [`build_side_targets`](morphing/optimizer/views/canonical_targets.py#L82) renders the textured mesh for the side cameras. [`side_target`](morphing/optimizer/views/canonical_targets.py#L59) caches the mesh silhouette, edges and source coverage. [`side_view_loss`](morphing/objectives/multiview/loss.py#L11) compares them with the current render. The [image losses](morphing/optimizer/loop.py#L48) compare the avatar to the portrait in front and to mesh color and silhouette on the sides.
+
+[Worker setup](../preprocessing/process.py#L38) selects the verified Python and CUDA libraries for GaussianAvatar-Editor, VHAP and FLUX. [`fit_and_texture`](../preprocessing/workflow.py#L156) uses GaussianAvatar-Editor by default. The CPU steps run locally. On restart, [each step](../preprocessing/workflow.py#L88) checks its inputs, settings, previous receipt and output hashes. [`load_supervision`](../pipeline/inputs.py#L255) verifies the files used for map construction and fitting.
+
+## Follow one Gaussian
+
+1. [`compute_editability_maps`](../pipeline/editability.py#L157) shares one avatar and parser between the two hair estimates. [`source_hair`](editability/hair.py#L84) uses the training pose at frame zero. [`neutral_meshes`](editability/routes/build.py#L84) then compares the source and fitted identities in the same neutral pose. [`initial_maps`](editability/routes/build.py#L102) assigns each Gaussian a geometry score from its bound FLAME face. [`refine_maps`](editability/routes/refine.py#L15) adjusts the scores using source and [target hair](editability/hair.py#L140). Parent selection uses the refined appearance and preservation scores. Child allocation uses the initial geometry score. Keep new map modules under `algorithms/editability/` so edits to them invalidate saved maps.
+2. [`build_route_controls`](morphing/routes/controls.py#L19) combines the refined maps with uncertainty and hair-to-skin evidence. The geometry control is `geo_edit`. Appearance uses `app_edit`, and `src_pres` protects source details.
+3. **Initialization.** [`build_preblend`](morphing/preblend.py#L51) moves a Gaussian halfway toward its [face-local target](morphing/preblend.py#L39) when `geo_edit >= 0.5` and `src_pres <= 0.25`. The motion is in the coordinates of its bound triangle.
+4. **Subdivision.** [Parent selection](morphing/subdivision/select_parents.py#L129) measures persistent errors across views. [Subdivision](morphing/subdivision/create_children.py#L124) uses deformation, projected radius and opacity on the face to allocate children, then uses the same visible target pixels to initialize their color. [`extend_routes`](morphing/routes/materialize.py#L100) preserves the original row and sets appended children to geometry and appearance weights of 1 and preservation of 0.
+5. **Training.** [`build_route_gradient_gates`](morphing/objectives/route_gradients.py#L29) computes weights once per pass. [`apply_route_gradient_gates`](morphing/objectives/route_gradients.py#L47) scales position and rotation gradients with the geometry gate and color gradients with the appearance gate before Adam updates the avatar.
+
+## Fitting passes
+
+| Pass | Trainable attributes and supervision |
 | --- | --- |
-| Target Supervision Construction | [Fit target geometry and construct the target texture](../preprocessing/workflow.py) from a stylized frontal image, then [complete the side views with FLUX.2](../preprocessing/texture_completion.py). |
-| Per-Gaussian Editability Maps | [Build source priors](editability/source/materials.py) and find hair on the [source avatar](editability/source/hair.py) and [target frontal view](editability/target/hair.py). [Compute the initial weights](editability/routes/build.py) and [refine them with those cues](editability/routes/refine.py). |
-| Editability Map-Guided Morphing | [Follow the optimization stages](../pipeline/morphing.py), [GPU stage inputs](../optimization/stages.py) and [per-pass settings](morphing/optimizer/schedule.py). |
-
-## Follow a Gaussian's geometry weight
-
-1. Compare the neutral source and target FLAME meshes. Assign each Gaussian the displacement score of its bound face. [Initial editability](editability/routes/build.py#L156)
-2. Adjust geometry editability using the source and target hair evidence. Keep the initial geometry score separately for subdivision. [`refine_maps`](editability/routes/refine.py#L14)
-3. Convert geometry, appearance and preservation into optimizer controls. Keep those controls in source Gaussian order and append editable defaults for new children. [`build_route_controls`](editability/routes/controls.py#L92) · [`materialize_routes`](editability/routes/materialize.py#L105)
-4. Apply the geometry gate to gradients after backpropagation and before the optimizer step. Appearance and preservation are read alongside it. [`apply_per_gaussian_route_gradients`](morphing/objectives/route_gradients.py#L218)
+| Warmup | Fit geometry and color on the original topology. [Anchor positions and rotations](morphing/objectives/source_anchor.py) to the start of the pass and match the [source distribution](morphing/objectives/human_distribution.py). Side RGB updates only SH0. |
+| Joint | Repeat after subdivision. Source priors apply to the original rows. Side RGB gradients update only the zeroth-order spherical harmonic coefficients (SH0). |
+| Color refinement | [Refine SH0](morphing/surface/sh0_finish.py) with geometry and opacity fixed. |
+| Hair appearance and surface | Where source hair recedes, fit color and opacity, then also scale and rotation. Before the surface pass, [project the selected Gaussians onto their bound faces](morphing/optimizer/parameters.py#L32). Both passes use the same mask. |
+| Final surface | [Refine visible color, then color and opacity](morphing/surface/refine.py#L32) with fixed geometry and FLAME binding. Here the 16 side views precede the portrait (ID 16). |
 
 ## Add a loss
 
-Implement the loss under [`morphing/objectives/`](morphing/objectives), then import it in the optimizer. For a Gaussian-level term, add its weighted value in [`regularize()`](morphing/optimizer/loop.py#L325) before the iteration calls [`update_gaussians()`](morphing/optimizer/loop.py#L348). For an image-space term, use [`multiview_loss()`](morphing/optimizer/loop.py#L250) and the calibrated view targets it receives. Add the weight to the relevant pass. [Pass settings](morphing/optimizer/schedule.py#L298)
+1. Add the function under [`morphing/objectives/`](morphing/objectives) and import it in [the training loop](morphing/optimizer/loop.py#L107). Add a Gaussian penalty in [`regularize`](morphing/optimizer/loop.py#L75) or a view-dependent term in [`multiview_loss`](morphing/optimizer/loop.py#L48). [`update_gaussians`](morphing/optimizer/loop.py#L88) handles backpropagation and gradient modulation. During warmup and joint fitting, the second return value of [`side_view_loss`](morphing/objectives/multiview/loss.py#L11) sends side color gradients only to SH0.
+2. Set a weight in [`fitting_settings`](morphing/optimizer/schedule.py#L6) for all passes, [`morphing_settings`](morphing/optimizer/schedule.py#L51) for warmup and joint, or [`hair_settings`](morphing/optimizer/schedule.py#L105) for the hair passes. For a joint-only term, for example, set `my_weight` in `morphing_settings` and add these lines before `regularize` returns.
 
-Start a separate run with `python emma.py edit --demo clown --run-id clown-my-loss`. `python emma.py doctor` reports local changes to the Python source. To export an existing run, use `--reexport` and a new `--output`.
+   ```python
+   if args.stage == "joint":
+       total = total + args.my_weight * my_loss(gaussians)
+   ```
 
-## Optimization passes
+3. After the first Clown run, fit the modified loss on the same inputs.
 
-| Neutral-state pass | What it fits |
-| --- | --- |
-| Warmup | Geometry and appearance on the source Gaussian topology. The local anchor and distribution priors guide the fit. |
-| Joint | Geometry and appearance after adaptive subdivision. The same priors guide the fit on the expanded topology. |
-| Hair appearance | Color and opacity where source hair recedes. Spatial parameters are frozen. |
-| Hair surface | Color, opacity, scale and rotation in those regions. Gaussian centers stay fixed. |
+   ```bash
+   python emma.py edit --demo clown --run-id clown-my-loss --reuse-from clown
+   ```
 
-[Morphing initializes Gaussian geometry](morphing/preblend.py) from the fitted mesh. The [optimizer](morphing/optimizer/loop.py) computes the neutral-state losses and applies [per-Gaussian gradient weights](morphing/objectives/route_gradients.py) before updating the model. [Adaptive subdivision](morphing/subdivision/select_parents.py) adds capacity where the target requires detail. [Surface refinement](morphing/surface/optimization.py) uses [visible Gaussian contributions](morphing/surface/visibility.py) to improve appearance and coverage.
+   Check the stage and weight in the new pass’s `settings.json`. The progress bar reports `main_loss` and `side_rgb_sh0` separately when side color updates only SH0. Otherwise `loss` includes both. `python emma.py doctor` reports local source changes. No release lock update is required.
 
-[Export](../commands/export.py) saves the Gaussian point cloud, FLAME parameters and front camera, then verifies the saved rig by rendering it. [Video rendering](../commands/render.py) uses the saved rig with a held-out motion sequence.
-
-FLUX.2 consumes the checkerboard views built from the front-refitted mesh, its reference renders, and the UV mask for incomplete material. The aligned frontal image is restored before the completed side views are projected into the final texture. [FLUX input paths](../preprocessing/commands.py#L524) · [Texture completion order](../preprocessing/workflow.py#L451)
+[`--reuse-from`](../../../docs/install.md#outputs-and-repeated-runs) reads verified supervision and maps from the original run. Keep that run available. If you changed the portrait, preprocessing or map generation, use a new `--run-id` without `--reuse-from`. To [export an existing checkpoint](../commands/export.py) with its [held-out animation](../commands/render.py), use `--reexport` and a new `--output`.
