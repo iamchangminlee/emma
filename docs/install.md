@@ -81,36 +81,36 @@ Use one trusted GaussianAvatars checkpoint and its matching tracked scene. The l
 python emma.py render-front
 ```
 
-EMMA uses the frame-zero camera and renders the trained Gaussians on white with zero translation, global and neck rotation, jaw and eye pose, expression and dynamic offsets. This matches the neutral optimization portrait. Keep the identity shape and static offsets unchanged when creating your own reference. A pre-existing `front_camera.json` in the output folder takes precedence. For the paper's subject 306 framing, copy the [synthetic camera](../examples/306/front_camera.json) there before rendering.
+EMMA renders the trained Gaussians on white in the neutral fitting state. Identity shape and static offsets are preserved. Translation, global and neck rotation, jaw and eye pose, expression and dynamic offsets are zero.
 
-Without a camera file, EMMA chooses the calibrated camera whose local +Z axis aligns most closely with world +Z in the GaussianAvatars coordinate system. It looks in `scene/transforms.json` and falls back to the split transforms if that file is absent. Check `front.png` for an unobstructed frontal view. For another rig orientation or a different view, choose the correct camera index explicitly. Save a second pair in a new folder to keep the first pair intact.
+Both demos use the [subject 306 camera](../examples/306/front_camera.json). EMMA reads `front_camera.json` from the output directory if present. Without that file, it uses `--camera-index` or selects the frame-zero camera whose local +Z axis is closest to world +Z. Calibration comes from `scene/transforms.json` or the split transforms.
 
 ```bash
 python emma.py render-front --avatar work/avatar --camera-index 8 --output-dir work/view-8
 ```
 
-Use the [image selection guide](../README.md#3-choose-a-frontal-image) for a first edit. For the alternate camera above, run the optional API command on the folder containing the new image and camera. The command uses the installed EMMA environment. It sends one paid request with the style inserted into the [prompt template](../examples/306/prompt.txt). Only upload images you have permission to share with OpenAI.
+The optional GPT Image 2 command sends the rendered portrait and [prompt](../examples/306/prompt.txt) to OpenAI in one paid request. Only upload images you have permission to share.
 
 ```bash
 python emma.py stylize-front --avatar work/view-8 --style "painted clown" --output work/portrait-01.png
 ```
 
-[GPT Image 2](https://developers.openai.com/api/docs/guides/image-generation#earlier-gpt-image-models) requires output dimensions in multiples of 16. EMMA requests the nearest aspect ratio with a 1,536-pixel long edge and resizes the result to the exact camera dimensions. Check the pose and framing before editing. Choose a fresh `--output` for a new generation. Existing files are preserved.
+[GPT Image 2](https://developers.openai.com/api/docs/guides/image-generation#earlier-gpt-image-models) requires output dimensions in multiples of 16. EMMA requests the nearest aspect ratio with a 1,536-pixel long edge and resizes the result to the exact camera dimensions. Existing files are preserved.
 
-You can also supply a PNG edited locally. Use the matching calibration when supplying files separately. This form also selects a specific checkpoint from several.
+A locally edited or generated PNG requires the camera calibration of its source portrait. Explicit paths also select a single checkpoint when several are available.
 
 ```bash
 python emma.py edit --checkpoint work/avatar/chkpnt600000.pth --scene work/avatar/scene \
     --front-camera work/view-8/front_camera.json --target work/portrait-01.png --run-id portrait-01
 ```
 
-If you already have a stylized PNG and its matching camera, skip rendering. For a PNG made from a calibrated frame, the [camera-only tool](../tools/front_camera.py) can export its calibration without rendering the avatar.
+For a PNG made from a calibrated frame, the [camera-only tool](../tools/front_camera.py) exports the calibration without rendering the avatar.
 
 ## Outputs and repeated runs
 
 By default, `python emma.py edit` reads `work/avatar/` and `work/target.png`. Pass `--avatar` and `--target` to use other paths. With `--demo`, EMMA reads the included portrait and defaults to `work/avatar-306/`. All `work/` paths follow `EMMA_DATA_ROOT` if set.
 
-FLUX.2 uses the portrait to complete missing texture. To guide this optional step, use `edit --texture-hint` with a short name made of lowercase letters, digits, hyphens or underscores, starting with a letter or digit. The aligned front image is restored after completion. The separate `stylize-front --style` option accepts a free-form prompt to generate the PNG.
+FLUX.2 completes missing texture from the portrait. The optional `edit --texture-hint` accepts a name of up to 48 lowercase letters, digits, hyphens or underscores, beginning with a letter or digit. The aligned front image is restored after completion. The separate `stylize-front --style` option accepts a free-form prompt for generating the portrait.
 
 | Edit options | Default output for `work/avatar/` |
 | --- | --- |
@@ -118,17 +118,15 @@ FLUX.2 uses the portrait to complete missing texture. To guide this optional ste
 | `--texture-hint watercolor` | `work/avatars/avatar-watercolor/` |
 | `--run-id portrait-01` | `work/avatars/portrait-01/` |
 
-Repeat an interrupted edit with the same code, settings and inputs to reuse verified stages. Choose a new `--run-id` for changes to preprocessing, map construction, fitting or inputs, or for incomplete stage outputs. To export a previously finished edit, keep its inputs and run ID and pass `--reexport --output NEW_DIRECTORY`. This also works for finished runs from earlier releases. Existing avatar directories are preserved.
+Repeating an interrupted command with the same inputs, code and settings resumes verified stages. A new `--run-id` is required if inputs, code or settings change or if a stage leaves incomplete outputs. EMMA preserves existing avatar directories.
 
-Choose how much of a completed edit to keep. These commands assume the original demo was run as `clown`.
-
-| What changed | Command | What runs again |
+| Option | Reused data | Remaining stages |
 | --- | --- | --- |
-| Map formula | `python emma.py edit --demo clown --run-id clown-maps --reuse-target clown` | Maps, fitting and export |
-| Fitting loss | `python emma.py edit --demo clown --run-id clown-loss --reuse-from clown` | Fitting and export |
-| Portrait or preprocessing | `python emma.py edit --demo clown --run-id clown-new` | All stages, using the selected portrait |
+| `--reuse-target RUN` | Target supervision | Maps, fitting and export |
+| `--reuse-from RUN` | Target supervision and editability maps | Fitting and export |
+| `--reexport --output NEW_DIRECTORY` | Completed avatar from the original run ID, including earlier releases | Export only |
 
-Both reuse options verify the original input bundle and target files, including camera, parser, texture hint, settings and preprocessing code. `--reuse-from` also verifies the map generator and its outputs. To test a loss on your new maps, use `--reuse-from clown-maps`. Keep both earlier runs available. To resume, repeat the command with the same run ID.
+Both reuse options require a different `--run-id` and access to the original run. They verify the inputs, camera, parser, texture hint, preprocessing code, settings and target files. `--reuse-from` also verifies the map generator and its outputs.
 
 ### Change the animation
 
@@ -136,7 +134,7 @@ For subject 306, link the held-out EXP-2 scene as `$AVATAR/animation` in the [av
 
 Each animation frame in `flame_param/00000.npz`, `00001.npz`, … must have finite values in `translation`, `rotation`, `neck_pose`, `jaw_pose` (3 each), `eyes_pose` (6) and `expr` (the source avatar’s expression size). Both `(D,)` and `(1, D)` are supported.
 
-To export an existing README edit with EXP-2, keep the original run ID and use a new output folder. The example uses the default image-only style and the original checkout.
+Re-exporting a completed demo uses the original run ID and a new output folder.
 
 ```bash
 RUN=clown  # or mr-incredible
@@ -147,9 +145,7 @@ python emma.py edit --demo "$RUN" --avatar "$AVATAR" --run-id "$RUN" --reexport 
 
 ### Render another MP4
 
-Each edit saves `animation.mp4` at 25 fps. The three panels show the head at −30°, straight on and at +30°. You can play the H.264 file in a video player or copy it from a server.
-
-To change the frame rate or retry a failed video export, render from the saved avatar on the GPU. This skips stylization. The first command creates `animation.mp4` if it is missing. Use the second for a new file at a different frame rate.
+Each edit saves a 25 fps H.264 video with views at −30°, 0° and +30°. `render-video` renders a missing MP4 or a new output file from the saved avatar on the GPU.
 
 ```bash
 python emma.py render-video --avatar work/avatars/result
@@ -179,10 +175,6 @@ Step 2 prepares the FLAME implementations. Step 3 checks and extracts STAR. Both
 
 ## Software in the native archive
 
-Read and modify the [EMMA preprocessing workers](../src/emma/preprocessing/tools) directly in the checkout. The Linux archive contains [GaussianAvatar-Editor helpers](../environment/linux/editor-helpers.json), third-party packages, native extensions and notices. Keep the checkout, installer and archive from the same release. [Component inventory and terms](../LICENSES/README.md)
+The [preprocessing workers](../src/emma/preprocessing/tools) run from the checkout. The [Linux archive](../environment/linux/software) contains [GaussianAvatar-Editor helpers](../environment/linux/editor-helpers.json), third-party packages, native extensions and [notices](../LICENSES/README.md).
 
-For an offline installation, prepare both the model directory and the package cache on a connected machine.
-
-The platform package lists and archive parts live in [environment/linux](../environment/linux). The installer joins the parts and verifies the archive checksum. To inspect the archive, run `cat environment/linux/software/*.part | tar -tzf -`.
-
-Maintainers can regenerate `emma-linux-x86_64.tar.gz` from the pinned third-party dependencies in a reference installation using [build_runtime_software.py](../tools/build_runtime_software.py). Write the release parts to an empty `environment/linux/software/` directory with `split -b 8388606 -d --additional-suffix=.part emma-linux-x86_64.tar.gz environment/linux/software/part-`. The installer also accepts the complete archive via `--software`.
+The [archive builder](../tools/build_runtime_software.py) packages pinned dependencies. The installer joins the parts from the same release and checks the archive digest. `--software` accepts a complete archive. Offline installation also requires a populated package cache and model directory.

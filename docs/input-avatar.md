@@ -1,6 +1,6 @@
 # Build the input avatar
 
-Train subject 306 once to use both [demo portraits](../README.md#a-demo-image). You need access to the tracked NeRSemble sequences and a CUDA GPU. The two PNGs provide the style only. If you already have a trained 306 checkpoint and both tracked scenes (EMO-1 and EXP-2), set the paths in [step 1](#1-get-the-tracked-sequences), then go to [step 5](#5-prepare-the-avatar-for-emma).
+Both [demo portraits](../README.md#a-demo-image) use the same subject 306 checkpoint. Training requires the tracked NeRSemble sequences and a CUDA GPU. With an existing checkpoint and the EMO-1 and EXP-2 scenes, only the [input paths](#1-get-the-tracked-sequences) and [avatar setup](#5-prepare-the-avatar-for-emma) are needed.
 
 Run the commands in one Bash session from the EMMA repository root after [installation](../README.md#1-install). Keep the licensed data, models and checkpoints local. See [third-party terms](../LICENSES/README.md).
 
@@ -58,7 +58,7 @@ MASKED_SEQUENCES="$EMMA_DATA_ROOT/masked-306"
     --weights "$GRAPHONOMY/inference.pth" --resume
 ```
 
-[The masking script](../tools/mask_clothing_graphonomy.py) verifies the weights and writes masked RGB images, binary foreground masks and the corresponding FLAME motion separately. Inspect the hair and neck boundaries before training. To resume, repeat the command with the same inputs. Completed sequences are reused and the interrupted sequence restarts. We [reconstructed the masking settings](#mask-reconstruction), so boundaries can differ slightly from the paper.
+[The masking script](../tools/mask_clothing_graphonomy.py) verifies the weights and writes masked RGB images, binary foreground masks and the corresponding FLAME motion separately. `--resume` reuses completed sequences and restarts the interrupted sequence with the same inputs. We [reconstructed the masking settings](#mask-reconstruction), so boundaries can differ slightly from the paper.
 
 ## 4. Train GaussianAvatars
 
@@ -81,7 +81,7 @@ python emma.py train-source --ga "$GA_REPO" --python "$GA_PYTHON" \
 
 ## 5. Prepare the avatar for EMMA
 
-Use the final checkpoint, **EMO-1 for fitting** and **EXP-2 for animation**. Keep EXP-2 separate from the source scene so its expressions stay unseen during fitting. Before fitting either demo, EMMA checks all six FLAME motion fields against the original 116 EXP-2 frames. Keep the motion values unchanged. The combined scene from step 4 is for training only. If you skipped training, set the paths in step 1 and point `CHECKPOINT` below to your trusted 306 checkpoint.
+The demos use the final checkpoint, **EMO-1 for fitting** and **EXP-2 for animation**. The combined training scene is separate. Before fitting, EMMA verifies all six FLAME motion fields against the 116 original EXP-2 frames. `CHECKPOINT` can also point to an existing trusted subject 306 checkpoint.
 
 ```bash
 CHECKPOINT="$EMMA_DATA_ROOT/source-306/chkpnt600000.pth"
@@ -94,9 +94,7 @@ cp -n examples/306/front_camera.json "$AVATAR/front_camera.json"
 python emma.py render-front --avatar "$AVATAR"
 ```
 
-This links only the final `.pth` because EMMA expects one checkpoint per avatar folder. Keep all three link targets in place. If you prepared the avatar with an earlier version, add only the `animation` link. You can [export the new motion](install.md#change-the-animation) without repeating the optimization. Check that `front.png` shows a centered face on white at 550 × 802 pixels. The supplied camera matches both portraits.
-
-Choose Clown or Mr. Incredible in [step 3A](../README.md#a-demo-image), then [run the edit](../README.md#4-stylize-the-avatar).
+EMMA expects one checkpoint per avatar folder. All three symlink targets must remain available. The supplied camera renders a centered 550 × 802 portrait on white and matches both [demo images](../README.md#a-demo-image). The `animation` link also supports [re-exporting a completed run with EXP-2](install.md#change-the-animation).
 
 ## Other subjects
 
@@ -112,7 +110,7 @@ For another UNION10 identity, use fresh directories and pass the same three-digi
 | EXP-5 | 175, 210 |
 | EXP-9 | 218, 264 |
 
-Choose `--test-sequence` explicitly for an unlisted subject or to override a paper split. Before training, check the split if you have an existing UNION directory. In particular, a model trained with EXP-2 held out may already have seen EMO-4.
+`--test-sequence` is required for unlisted subjects and overrides the default split for listed subjects. An existing UNION directory may use a different split.
 
 Put the checkpoint in `work/avatar/`. Link a **training** sequence as `scene/` (e.g. EMO-1 for 074 or EMO-2 for 140) and the test sequence as `animation/`. Render the neutral portrait and prepare your stylized PNG in [step 3B](../README.md#b-your-own-image).
 

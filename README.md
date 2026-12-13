@@ -51,7 +51,7 @@ Run the remaining commands from the repository root. `python emma.py` selects th
 
 ### A. Demo image
 
-For subject 306, choose [Clown](examples/306/clown.png) or [Mr. Incredible](examples/306/mr-incredible.png). Both portraits are included. Continue to [step 4](#4-stylize-the-avatar).
+The included [Clown](examples/306/clown.png) and [Mr. Incredible](examples/306/mr-incredible.png) portraits match the camera for subject 306.
 
 ### B. Your own image
 
@@ -72,13 +72,13 @@ This paid step sends `front.png` and the [prompt](examples/306/prompt.txt) to Op
 python emma.py stylize-front --style "painted clown"
 ```
 
-Review the generated `work/target.png` before step 4.
+The command saves the portrait to `work/target.png`.
 
 </details>
 
 ## 4. Stylize the avatar
 
-Run `edit` with the image you chose above. On our 24 GB RTX A5000, we used `export EMMA_FLUX_OFFLOAD=sequential` to reduce GPU memory use.
+On our 24 GB RTX A5000, we used `export EMMA_FLUX_OFFLOAD=sequential` to reduce GPU memory use.
 
 ```bash
 python emma.py edit --demo clown  # or --demo mr-incredible
@@ -90,7 +90,9 @@ Find `point_cloud.ply`, `flame_param.npz`, `front_camera.json`, `preview.png`, a
 
 ## Implementation
 
-The [implementation guide](src/emma/algorithms/README.md) follows the portrait into target supervision, traces one Gaussian from its editability maps to its gradient, and shows [where to add a loss](src/emma/algorithms/README.md#add-a-loss).
+1. [Target Supervision Construction](src/emma/algorithms/README.md#1-target-supervision-construction)
+2. [Per-Gaussian Editability Maps](src/emma/algorithms/README.md#2-per-gaussian-editability-maps)
+3. [Editability Map-Guided Morphing](src/emma/algorithms/README.md#3-editability-map-guided-morphing)
 
 ## Citation
 
