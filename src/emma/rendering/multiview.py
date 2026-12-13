@@ -1,24 +1,61 @@
 """Load a FLAME-bound Gaussian checkpoint with its calibrated neutral views."""
 
+import json
 from argparse import Namespace
 from contextlib import contextmanager
+from pathlib import Path
 
 
-def scene_cameras(scene, timestep, camera_ids):
-    """Find each requested camera in train, validation, then test order."""
-    from optimization_full_gs_confidence_canonical_mvc import (
-        iter_ga_scene_cameras_all_splits, parse_ga_scene_camera_id,
-        parse_ga_scene_timestep, parse_index_set,
-    )
+def scene_images(root, timestep, *, check_files=False):
+    """Index cameras by split metadata. GaussianAvatar-Editor keeps the image path but drops camera_index."""
+    root = Path(root).resolve()
 
-    cameras = {}
-    for split, camera in iter_ga_scene_cameras_all_splits(scene):
-        if parse_ga_scene_timestep(camera) == timestep:
-            cameras.setdefault(parse_ga_scene_camera_id(camera), (split, camera))
+    def scene_file(name):
+        relative = Path(name)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError(f"expected a relative path inside the tracked scene, got {name!r}")
+        path = root / relative
+        if check_files and (not path.is_file() or not path.resolve().is_relative_to(root)):
+            raise ValueError(f"missing or external scene file: {path}")
+        return path
+
+    images = {}
+    for split in ("train", "val", "test"):
+        path = scene_file(f"transforms_{split}.json")
+        try:
+            for frame in json.loads(path.read_text())["frames"]:
+                if check_files:
+                    scene_file(frame["flame_param_path"])
+                elif frame["timestep_index"] != timestep:
+                    continue
+                name = frame["file_path"]
+                # Match readCamerasFromTransforms when a split omits the extension.
+                image = scene_file(name if ".png" in name else name + ".png")
+                if frame["timestep_index"] != timestep:
+                    continue
+                index = frame["camera_index"]
+                if type(index) is not int or index < 0 or index in images or image in images.values():
+                    raise ValueError(f"invalid or duplicate camera {index} or image {image} at timestep {timestep}")
+                images[index] = image
+        except (ValueError, TypeError, KeyError) as error:
+            raise ValueError(f"invalid scene split {path}: {error}") from error
+    return images
+
+
+def scene_cameras(scene, source_path, timestep, camera_ids):
+    """Match calibrated views by image path even when the loader shuffles or combines splits."""
+    from optimization_full_gs_confidence_canonical_mvc import iter_ga_scene_cameras_all_splits, parse_index_set
+
+    images = scene_images(source_path, timestep)
+    cameras = {
+        Path(cam.image_path): (split, cam)
+        for split, cam in iter_ga_scene_cameras_all_splits(scene)
+        if cam.timestep == timestep
+    }
     for camera_id in sorted(parse_index_set(camera_ids)):
-        if camera_id not in cameras:
+        if images.get(camera_id) not in cameras:
             raise ValueError(f"missing camera {camera_id} at timestep {timestep}")
-        split, camera = cameras[camera_id]
+        split, camera = cameras[images[camera_id]]
         yield camera_id, split, camera
 
 
@@ -37,7 +74,7 @@ def calibrated_views(scene, args):
 
     # GaussianAvatar-Editor expects (name, camera, image, pose, confidence).
     views = [(f"extra_front_{name}.png", front, None, front_pose, None)]
-    for camera_id, split, camera in scene_cameras(scene, timestep, args.camera_ids):
+    for camera_id, split, camera in scene_cameras(scene, args.source_path, timestep, args.camera_ids):
         name = f"ga_cam_{camera_id:02d}_t{timestep:05d}_{split}_{camera.image_name}.png"
         views.append((name, camera, None, side_pose, None))
     if len(views) != args.expected_view_count:

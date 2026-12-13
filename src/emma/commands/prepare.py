@@ -9,6 +9,7 @@ import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from emma.inputs.face_parser import PARSER_DIR, PARSER_FILES, verify_parser
 from emma.inputs.files import describe_detached_artifact, verify_inputs
 from emma.paths import EMMS_DATA_ROOT
 from emma.pipeline.inputs import (
@@ -26,7 +27,8 @@ def encode(document):
 
 
 def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: Path, *,
-            scene: Path, front_camera: Path, reuse_from: str | None = None) -> Path:
+            scene: Path, front_camera: Path, reuse_from: str | None = None,
+            reuse_target: str | None = None) -> Path:
     from PIL import Image
 
     if not _RUN_ID.fullmatch(run_id):
@@ -43,6 +45,19 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
     sources = {"selected_target": target, "source_checkpoint": checkpoint, "source_scene": scene,
                "training_camera": front_camera}
     inputs = EMMS_DATA_ROOT / "inputs"
+    binding = RUN_INPUT_BINDINGS / f"{run_id}.json"
+    parent = reuse_target if reuse_target is not None else reuse_from
+    saved = read_binding(run_id, case_key) if os.path.lexists(binding) else None
+    previous = read_binding(parent, case_key) if parent is not None else None
+    existing = saved or previous
+
+    verify_parser(assets.resolve() / PARSER_DIR)
+    if existing:
+        # Old bundles included downloader metadata. Preserve their exact inventory for re-export.
+        parser = existing.bundle.payload_root / PARSER_DIR
+        verify_parser(parser)
+        sources["face_parser_model"] = parser
+
     records = []
     paths = {}
     for role, key in case_input_paths(case).items():
@@ -53,22 +68,25 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
         if inputs.resolve().is_relative_to(path):
             raise ValueError(f"input contains the destination: {path}")
         kind = "regular_file" if is_file else "directory_tree"
-        record = describe_detached_artifact(path, kind, borrowed=True)
+        files = PARSER_FILES if role == "face_parser_model" and not existing else None
+        record = describe_detached_artifact(path, kind, borrowed=True, files=files)
         records.append(dict(record, logical_path=key, logical_role=role))
         paths[key] = path
 
     records.sort(key=lambda record: record["logical_path"])
     digest = fingerprint(records)
-    binding = RUN_INPUT_BINDINGS / f"{run_id}.json"
-    owner = run_id
-    if reuse_from is not None:
-        previous, owner = read_binding(reuse_from, case_key)
-        if previous.payload_identity_sha256 != digest or owner == run_id:
-            raise ValueError(f"--reuse-from requires matching inputs and a separate run: {reuse_from}")
-    if os.path.lexists(binding):
-        descriptor, saved_owner = read_binding(run_id, case_key)
-        if digest != descriptor.payload_identity_sha256 or (reuse_from is not None and owner != saved_owner):
-            raise ValueError(f"run ID already binds different inputs or supervision: {run_id}")
+    target_id = map_id = run_id
+    if previous:
+        if previous.bundle.payload_identity_sha256 != digest or run_id in (parent, previous.target_id, previous.map_id):
+            raise ValueError(f"reuse requires matching inputs and a separate run: {parent}")
+        target_id = previous.target_id
+        if reuse_from is not None:
+            map_id = previous.map_id
+    if saved:
+        if digest != saved.bundle.payload_identity_sha256 or (
+            parent is not None and (target_id, map_id) != (saved.target_id, saved.map_id)
+        ):
+            raise ValueError(f"run ID already binds different inputs, target or maps: {run_id}")
         return binding
 
     # Identical inputs share one immutable bundle. plan_edit verifies its contents before use.
@@ -89,7 +107,12 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
             for key, path in paths.items():
                 dest = payload / key
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                if path.is_file():
+                if key == PARSER_DIR:
+                    for filename in PARSER_FILES:
+                        (dest / filename).parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(path / filename, dest / filename)
+                    verify_parser(dest)
+                elif path.is_file():
                     shutil.copyfile(path, dest)
                 else:
                     shutil.copytree(path, dest, symlinks=True)
@@ -106,7 +129,7 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
         raise ValueError(f"conflicting input bundle at {root}")
     document = {
         "schema_version": 1, "kind": "emms.run-input-bundle-binding",
-        "case_key": case_key, "run_id": run_id, "supervision_id": owner,
+        "case_key": case_key, "run_id": run_id, "supervision_id": target_id, "map_id": map_id,
         "input_bundle": {"root": str(root), "manifest_sha256": sha256_bytes(manifest),
                          "payload_identity_sha256": digest},
     }

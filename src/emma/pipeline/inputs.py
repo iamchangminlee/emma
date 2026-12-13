@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from emma.case import Case
+from emma.inputs.face_parser import PARSER_DIR
 from emma.inputs.files import load_manifest, verify_inputs
 from emma.paths import EMMS_DATA_ROOT
 from emma.runtime.integrity import IntegrityError, fingerprint, verified_document
@@ -65,6 +66,7 @@ class EditPlan:
     case: Case
     run_id: str
     supervision_id: str
+    map_id: str
     recipe_id: str
     case_root: Path
     preprocess_manifest: Path
@@ -86,7 +88,7 @@ class EditPlan:
             "paths": {
                 "case_root": str(self.case_root),
                 "preprocess_manifest": str(self.preprocess_manifest),
-                "map_root": str(self.map_root),
+                "map_root": str(self.case_root / "map"),
                 "optimization_root": str(self.case_root / "optimization"),
             },
             "input_records": self.records,
@@ -115,12 +117,18 @@ def case_input_paths(case: Case) -> dict[str, str]:
         "source_checkpoint": f"sources/{case.identity}/chkpnt600000.pth",
         "source_scene": f"sources/{case.identity}/scene",
         "training_camera": f"cameras/training/{case.identity}.json",
-        "face_parser_model": "models/parser/jonathandinu_face_parsing",
+        "face_parser_model": PARSER_DIR,
     }
 
 
-def read_binding(run_id: str, case_key: str) -> tuple[InputBundle, str]:
-    """Return the input bundle and the run that owns the supervision."""
+class RunBinding(NamedTuple):
+    bundle: InputBundle
+    target_id: str
+    map_id: str
+
+
+def read_binding(run_id: str, case_key: str) -> RunBinding:
+    """Resolve immutable inputs and the independent owners of the target and maps."""
     if not _RUN_ID.fullmatch(run_id):
         raise InputError(f"invalid run_id: {run_id!r}")
     path = RUN_INPUT_BINDINGS / f"{run_id}.json"
@@ -144,9 +152,11 @@ def read_binding(run_id: str, case_key: str) -> tuple[InputBundle, str]:
             if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None:
                 raise ValueError("invalid bundle SHA-256")
         owner = document.get("supervision_id", run_id)
-        if not _RUN_ID.fullmatch(owner):
+        map_id = document.get("map_id", owner)
+        if not _RUN_ID.fullmatch(owner) or not _RUN_ID.fullmatch(map_id):
             raise ValueError("invalid supervision run ID")
-        return InputBundle(root, raw["manifest_sha256"], raw["payload_identity_sha256"]), owner
+        bundle = InputBundle(root, raw["manifest_sha256"], raw["payload_identity_sha256"])
+        return RunBinding(bundle, owner, map_id)
     except (IntegrityError, OSError, KeyError, TypeError, ValueError) as error:
         raise InputError(f"invalid run input binding: {path}: {error}") from error
 
@@ -154,7 +164,7 @@ def read_binding(run_id: str, case_key: str) -> tuple[InputBundle, str]:
 def plan_edit(*, case_key: str, run_id: str) -> EditPlan:
     case = load_case(case_key)
     recipe_id = RECIPE_ID
-    descriptor, owner = read_binding(run_id, case_key)
+    descriptor, owner, map_id = read_binding(run_id, case_key)
     try:
         bundle = load_manifest(descriptor.manifest, descriptor.manifest_sha256)
         if (bundle["payload_identity_sha256"] != descriptor.payload_identity_sha256
@@ -172,16 +182,17 @@ def plan_edit(*, case_key: str, run_id: str) -> EditPlan:
             raise InputError(f"unsafe run directory: {root}")
         return root
 
-    # A reused target and its maps stay in their original run. Only fitting writes to the new run.
+    # Paths in the target handoff always describe its original run, even if we build fresh maps.
     case_root = run_root(owner)
     return EditPlan(
         case=case,
         run_id=run_id,
         supervision_id=owner,
+        map_id=map_id,
         recipe_id=recipe_id,
         case_root=case_root,
         preprocess_manifest=case_root / "preprocess" / "case_inputs.json",
-        map_root=case_root / "map",
+        map_root=run_root(map_id) / "map",
         optimization_root=run_root(run_id) / "optimization",
         inputs=EditInputs(**{r["logical_role"]: Path(r["path"]) for r in records}),
         records=records,
@@ -199,6 +210,10 @@ def verify_prepared_inputs(plan: EditPlan) -> dict[str, Any]:
         raise InputError(str(error)) from error
 
     expected = plan.handoff_fields()
+    # Older releases always wrote EMO-1, regardless of the actual scene.
+    legacy_case = dict(expected["case"], source_binding={"sequence": "EMO-1"})
+    if document.get("case") == legacy_case:
+        expected["case"] = legacy_case
     if document.get("preprocess_stage_layout", 1) in (1, 2, 3, 4):
         expected.update(network_fallback=False, legacy_paths_opened=0)
         expected["input_integrity"] = dict(plan.input_integrity, provenance_source_uris_opened=0)

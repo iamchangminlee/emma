@@ -71,7 +71,7 @@ def export(case_key: str, run_id: str, output: Path, animation: Path | None = No
     target = plan.inputs.selected_target
     demo = is_demo_portrait(target)
     if animation is not None:
-        motion, frame_count = validate_animation(animation, require_exp2_306=demo)
+        motion, frame_count = validate_animation(animation, plan.inputs.source_scene, require_exp2_306=demo)
     elif demo:
         raise ValueError("the demo portraits require the held-out 306 EXP-2 scene")
     else:

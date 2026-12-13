@@ -20,21 +20,17 @@ class TargetPreprocessRecipe:
     """Settings for fitting and texturing the target head from a portrait."""
 
     recipe_id: str = "emms_target_preprocess_v1"
-    ga_iteration: int = 600_000
     ga_timestep: int = 0
     front_id: int = 0
     side_camera_ids: str = "0-15"
     motion_fields: str = "translation,rotation,neck_pose,jaw_pose,eyes_pose,expr"
 
-    depth_model_revision: str = "5426e4f0f36572d16453bbda7a8389317b1bef99"
-    depth_model_name: str = "depth-anything/Depth-Anything-V2-Small-hf"
     depth_weight: float = 0.035
     normal_weight: float = 0.005
     vhap_offset_laplacian_weight: float = 1_000_000.0
     vhap_offset_rigid_weight: float = 300.0
 
     mesh_first_iterations: int = 300
-    mesh_first_lr: float = 0.035
     mesh_first_rgb_weight: float = 5.0
     mesh_first_alpha_weight: float = 8.0
     shape_lr: float = 0.005
@@ -45,11 +41,6 @@ class TargetPreprocessRecipe:
     static_rigid_weight: float = 300.0
     max_static_norm: float = 0.05
 
-    texture_iterations: int = 300
-    texture_lr: float = 0.035
-    texture_rgb_weight: float = 30.0
-    texture_prior_weight: float = 0.025
-    texture_tv_weight: float = 0.0015
     texture_size: int = 2048
 
     dense_front_refit_iterations: int = 100
@@ -64,7 +55,6 @@ class TargetPreprocessRecipe:
     clean_opening_iterations: int = 2
     clean_smooth_sigma: float = 4.0
     clean_smooth_threshold: float = 0.5
-    clean_feather_width: float = 4.0  # Preserve the fingerprint of existing runs.
     inward_release_width: int = 32
     inward_release_exclusions: str = "ears,eyeballs"
 
@@ -72,7 +62,6 @@ class TargetPreprocessRecipe:
     checker_alpha: float = 0.28
     checker_dark: str = "105,105,105"
     checker_light: str = "235,235,235"
-    checker_outline_width: int = 0  # Included in the fingerprint of existing runs.
     checker_underpaint_alpha: float = 0.92
 
     flux2_default_seed: int = 3337
@@ -101,6 +90,7 @@ class TargetPreprocessRecipe:
         sources.extend((
             "algorithms/morphing/optimizer/views/cameras.py",
             "rendering/camera_geometry.py",
+            "rendering/multiview.py",
             "runtime/seeded_python.py",
             "runtime/gpu.py",
             "runtime/environments.py",

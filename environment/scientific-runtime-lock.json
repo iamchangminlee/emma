@@ -10,19 +10,7 @@
     "third_party/GaussianAvatar-Editor/utils/loss_utils.py": "53e4824dd41f847bd9c1ce146162886d1d63460acafbfed9db1f3d84dfe63f5f",
     "third_party/GaussianAvatar-Editor/utils/graphics_utils.py": "e508506c5ef0e3eb996fb4b75bfe9a4dac06ae7597dc2e9958534609db0e23d1",
     "third_party/GaussianAvatar-Editor/utils/general_utils.py": "97553507caa4f3e6849919d9658b0b0da064e6c8f19142045da79072171ffa51",
-    "third_party/GaussianAvatar-Editor/optimization_full_gs_confidence_canonical_mvc.py": "57a7a4b44cd94875c35dad260c8e6357c9938b65586ae2b49ead341e9d6af7ad",
-    "ems4d/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "ems4d/paths.py": "2d1ceda29fb74260b3eb2ebea109d8e476034e4503f8e48acab5e29fd856b0f5",
-    "ems4d/tools/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "ems4d/tools/align_front_by_landmarks.py": "e4379366b9b9958000333e33069602911ee057b61c34d51cd4f75af765a27a1a",
-    "ems4d/tools/align_front_from_saved_landmarks.py": "063ea098069187fd918fb6f7123d4db67f27104031913d62a35bc62a39534bf9",
-    "ems4d/tools/align_front_to_mesh.py": "e7d1bca73337576521ff42a773002a00a7feec51bbf4c436cc5644d2b224ea1d",
-    "ems4d/tools/build_uv_consensus_texture.py": "ac45fc440d8e2a522e91796fd49ff6ac84a6c76dd480f7b09b4f01a4b9cb4d05",
-    "ems4d/tools/export_vhap_init_from_ga.py": "9dde3806f91426a5be7bf24ba39db00849a085b760d7c0693deccabfd7c6a052",
-    "ems4d/tools/ga_front_texture_refit.py": "edc9ae118e9a1ea7afbbf7289e5d0ea5035737ad8b2ce3c7709677330a1bc00d",
-    "ems4d/tools/render_mesh_views.py": "5ce888455f90a8f3300655e8b56ab71679297d0a2573cfe0d6c85c230aa2d56a",
-    "ems4d/tools/texture.py": "19bbf3018d1ec27eb62dfc5911100c79ccb1bf53c44338db778c171249bd3adf",
-    "ems4d/tools/warp_depth_normal_by_alignment.py": "51b676c6bd84968f1d6b298a2ed99058f669bf2f6823ce50f3034704fb50a76a"
+    "third_party/GaussianAvatar-Editor/optimization_full_gs_confidence_canonical_mvc.py": "f65d44e7b7501c7c38b17276ffd2978288e1b5b7a7ada660031f3a75d41316e3"
   },
-  "lock_sha256": "b0bcc65a99a420474ed77e6583e201ccc01f832a30f37feebd652271f887cff7"
+  "lock_sha256": "48c73fc51a72bf930278361aca201b5fbd9f0456fce9c2188708db4a4c15bd1d"
 }

@@ -223,7 +223,6 @@ def fit_and_texture(context: TargetPreprocessContext, workers: dict[str, Worker]
     ), timeout=14_400)
     command("16-base-render-reference", commands.render_mesh(
         context,
-        aligned_obj=paths.front_refit_mesh,
         target_param=paths.final_param,
         texture_obj=paths.front_refit_mesh,
         output_dir=paths.reference_views,
@@ -236,7 +235,6 @@ def fit_and_texture(context: TargetPreprocessContext, workers: dict[str, Worker]
     ), lambda: prepare_uv_protection(context))
     command("22-checker-mask-render", commands.render_mesh(
         context,
-        aligned_obj=paths.front_refit_mesh,
         target_param=paths.final_param,
         texture_obj=paths.checker_mesh,
         output_dir=paths.checker_mask_views,

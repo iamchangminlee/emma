@@ -58,7 +58,7 @@ def build_preblend(
     transport_floor: float,
     source_preservation_max: float,
 ) -> None:
-    """Move editable Gaussian centers toward their corresponding target locations."""
+    """Threshold geometry editability, then move selected centers by a fixed blend in face-local space."""
     if not 0 <= blend <= 1:
         raise PreblendError("blend must be between zero and one")
     model, _ = _load_model(source_checkpoint)
@@ -67,9 +67,9 @@ def build_preblend(
 
     if not bool(torch.isfinite(xyz).all()):
         raise PreblendError("checkpoint positions must be finite")
-    geometry, source_preservation = build_route_controls(route_dir, count, controls_dir)
+    geometry_edit, source_preservation = build_route_controls(route_dir, count, controls_dir)
     target_tensor = torch.from_numpy(face_local_destination(xyz.numpy()))
-    selected = (geometry >= float(transport_floor)) & (
+    selected = (geometry_edit >= float(transport_floor)) & (
         source_preservation <= float(source_preservation_max)
     )
     selected_tensor = torch.from_numpy(selected)

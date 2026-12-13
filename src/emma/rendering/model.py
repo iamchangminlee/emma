@@ -45,9 +45,7 @@ def load_gaussian_model(
     if vhap_param:
         replace_flame_shape_static_from_npz(gaussians, vhap_param)
     if motion_dir:
-        from emma.inputs.animation import EXACT_MOTION_FIELDS
-
-        apply_external_flame_motion_fields(gaussians, motion_dir, ",".join(EXACT_MOTION_FIELDS))
+        apply_external_flame_motion_fields(gaussians, motion_dir)
     return gaussians, scene
 
 

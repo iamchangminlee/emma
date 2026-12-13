@@ -358,7 +358,7 @@ def main():
             if not media_dest.exists() or digest(media_dest) != media["sha256"]:
                 shutil.copyfile(wheel, media_dest)
             subprocess.run([str(alias), "-c", "from emma.runtime.media_runtime import materialize_media_runtime; materialize_media_runtime()"], env=env, check=True)
-            subprocess.run([str(alias), "-m", "emma.commands.doctor"], env=env, check=True)
+            subprocess.run([str(alias), "-m", "emma.commands.doctor", "--runtime-only"], env=env, check=True)
             (state / "ready").write_text(assets["software_sha256"] + "\n")
     except subprocess.CalledProcessError as error:
         parser.exit(2, f"install_runtime: {error.cmd[0]} exited with status {error.returncode}. See its output above.\n")

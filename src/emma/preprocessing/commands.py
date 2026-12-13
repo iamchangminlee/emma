@@ -5,10 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from emma.preprocessing.context import TargetPreprocessContext
-from emma.runtime.gpu import SCIENTIFIC_RUNTIME
-
-
-TOOLS = SCIENTIFIC_RUNTIME / "ems4d" / "tools"
 
 
 def _source(context: TargetPreprocessContext) -> list[str | Path]:
@@ -22,17 +18,13 @@ def _calibration(context: TargetPreprocessContext, *, side_views: bool = False) 
     """The fitted front camera and side views use different motion files."""
     recipe = context.recipe
     options = [
-        "--front-id", str(recipe.front_id),
         "--front-camera-json", context.inputs.training_camera,
         "--ga-timestep", str(recipe.ga_timestep),
         "--motion-npz", context.paths.source_neutral_motion,
         "--motion-fields", recipe.motion_fields,
     ]
     if side_views:
-        options.extend([
-            "--side-motion-npz", context.paths.source_side_motion,
-            "--side-motion-fields", recipe.motion_fields,
-        ])
+        options.extend(["--side-motion-npz", context.paths.source_side_motion])
     return options
 
 
@@ -50,11 +42,10 @@ def depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
 
 def source_init(context: TargetPreprocessContext) -> list[str | Path]:
     return [
-        TOOLS / "export_vhap_init_from_ga.py",
+        "-m", "emma.preprocessing.tools.source_motion",
         *_source(context),
         "--output-npz", context.paths.source_full_motion,
         "--ga-timestep", str(context.recipe.ga_timestep),
-        "--copy-source-motion",
     ]
 
 
@@ -104,7 +95,7 @@ def render_alignment_front(
 
 def silhouette_align(context: TargetPreprocessContext) -> list[str | Path]:
     return [
-        TOOLS / "align_front_to_mesh.py",
+        "-m", "emma.preprocessing.tools.align_silhouette",
         "--source-image",
         context.paths.tracked_front,
         "--mesh-alpha", context.paths.raw_compare / "bound_mesh_alpha_00.png",
@@ -122,13 +113,11 @@ def silhouette_align(context: TargetPreprocessContext) -> list[str | Path]:
 
 def landmark_align(context: TargetPreprocessContext) -> list[str | Path]:
     return [
-        TOOLS / "align_front_by_landmarks.py",
+        "-m", "emma.preprocessing.tools.align_landmarks",
         "--source-image", context.paths.aligned_silhouette,
         "--target-image", context.paths.raw_compare / "mesh_texture_render_00.png",
         "--output-dir", context.paths.landmark_align,
         "--output-name", context.paths.final_front.name,
-        "--backend", "star",
-        "--anchor-mode", "stable",
     ]
 
 
@@ -139,7 +128,7 @@ def landmark_align_saved_source(
     paths = context.paths
 
     return [
-        TOOLS / "align_front_from_saved_landmarks.py",
+        "-m", "emma.preprocessing.tools.align_saved_landmarks",
         "--source-image", context.paths.aligned_silhouette,
         "--source-landmarks", paths.landmark_fallback[0],
         "--source-landmark-reference-image", paths.landmark_fallback[1],
@@ -153,7 +142,7 @@ def landmark_align_saved_source(
 
 def warp_depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
     return [
-        TOOLS / "warp_depth_normal_by_alignment.py",
+        "-m", "emma.preprocessing.tools.warp_depth_normal",
         "--alignment-summary", context.paths.landmark_align / "summary.json",
         "--depth-map", context.paths.depth_normal / "depth.png",
         "--depth-mask", context.paths.depth_normal / "depth_mask.png",
@@ -166,7 +155,7 @@ def warp_depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
 def mesh_first(context: TargetPreprocessContext, *, textured_obj: Path) -> list[str | Path]:
     recipe = context.recipe
     return [
-        TOOLS / "ga_front_texture_refit.py",
+        "-m", "emma.preprocessing.tools.refit_front",
         *_source(context),
         "--texture-obj", textured_obj,
         "--vhap-param", context.paths.tracked_parameters,
@@ -175,12 +164,8 @@ def mesh_first(context: TargetPreprocessContext, *, textured_obj: Path) -> list[
         *_calibration(context),
         "--texture-size", str(recipe.texture_size),
         "--iters", str(recipe.mesh_first_iterations),
-        "--lr", str(recipe.mesh_first_lr),
         "--rgb-weight", str(recipe.mesh_first_rgb_weight),
-        "--prior-weight", str(recipe.texture_prior_weight),
-        "--tv-weight", str(recipe.texture_tv_weight),
         "--optimize-mesh",
-        "--freeze-texture",
         "--shape-lr", str(recipe.shape_lr),
         "--static-lr", str(recipe.static_lr),
         "--shape-reg-weight", str(recipe.shape_regularization_weight),
@@ -195,14 +180,12 @@ def mesh_first(context: TargetPreprocessContext, *, textured_obj: Path) -> list[
         "--normal-map", context.paths.aligned_depth_normal / "dsine_normal.npy",
         "--depth-weight", str(recipe.depth_weight),
         "--normal-weight", str(recipe.normal_weight),
-        "--depth-loss-mode", "l1",
     ]
 
 
 def render_mesh(
     context: TargetPreprocessContext,
     *,
-    aligned_obj: Path,
     target_param: Path,
     texture_obj: Path,
     output_dir: Path,
@@ -211,9 +194,9 @@ def render_mesh(
     recipe = context.recipe
     flag = "--use-front-reference" if use_front_reference else "--no-use-front-reference"
     return [
-        TOOLS / "render_mesh_views.py",
+        "-m", "emma.preprocessing.tools.render_mesh_views",
+        "--front-id", str(recipe.front_id),
         *_source(context),
-        "--aligned-obj", aligned_obj,
         "--vhap-param", target_param,
         "--texture-obj", texture_obj,
         "--front-image", context.paths.final_front,
@@ -221,7 +204,6 @@ def render_mesh(
         "--camera-ids", recipe.side_camera_ids,
         *_calibration(context, side_views=True),
         flag,
-        "--spp", "1",
         "--expected-view-count", "17",
     ]
 
@@ -230,7 +212,8 @@ def dense_front_projection(context: TargetPreprocessContext) -> list[str | Path]
     paths = context.paths
     recipe = context.recipe
     return [
-        TOOLS / "build_uv_consensus_texture.py",
+        "-m", "emma.preprocessing.tools.fuse_texture",
+        "--front-id", str(recipe.front_id),
         *_source(context),
         "--aligned-obj", paths.initial_mesh,
         "--vhap-param", paths.initial_flame,
@@ -241,9 +224,6 @@ def dense_front_projection(context: TargetPreprocessContext) -> list[str | Path]
         "--texture-size", str(recipe.texture_size),
         "--min-alpha", str(recipe.consensus_min_alpha),
         "--uv-splat-radius", str(recipe.consensus_uv_splat_radius),
-        "--min-count", "1.0",
-        "--consensus-reduction", "mean",
-        "--force-observed-replace",
     ]
 
 
@@ -251,7 +231,7 @@ def dense_front_refit(context: TargetPreprocessContext) -> list[str | Path]:
     recipe = context.recipe
     paths = context.paths
     return [
-        TOOLS / "ga_front_texture_refit.py",
+        "-m", "emma.preprocessing.tools.refit_front",
         *_source(context),
         "--texture-obj", paths.dense_front_mesh,
         "--vhap-param", paths.initial_flame,
@@ -297,14 +277,15 @@ def final_consensus(context: TargetPreprocessContext) -> list[str | Path]:
     recipe = context.recipe
     paths = context.paths
     return [
-        TOOLS / "build_uv_consensus_texture.py",
+        "-m", "emma.preprocessing.tools.fuse_texture",
+        "--front-id", str(recipe.front_id),
         *_source(context),
         "--aligned-obj", paths.front_refit_mesh,
         "--vhap-param", paths.final_param,
         "--target-dir", paths.completed_views,
         "--output-dir", paths.consensus,
         "--camera-ids", recipe.side_camera_ids,
-        *_calibration(context, side_views=True),
+        *_calibration(context),
         "--texture-size", str(recipe.texture_size),
         "--texture-update-mask", paths.consensus_update_mask,
         "--texture-protect-mask", paths.protect_mask,
@@ -312,15 +293,7 @@ def final_consensus(context: TargetPreprocessContext) -> list[str | Path]:
         "--robust-scale", str(recipe.consensus_robust_scale),
         "--robust-weight-floor", str(recipe.consensus_robust_weight_floor),
         "--variance-scale", str(recipe.consensus_variance_scale),
-        "--count-confidence-scale", "1.0",
         "--min-alpha", str(recipe.consensus_min_alpha),
         "--uv-splat-radius", str(recipe.consensus_uv_splat_radius),
-        "--min-count", "1.0",
         "--blend-power", str(recipe.consensus_blend_power),
-        "--confidence-gain", "1.0",
-        "--confidence-bias", "0.0",
-        "--fill-mode", "replace",
-        "--consensus-reduction", "max_score",
-        "--force-observed-replace",
-        "--propagate-unobserved-update",
     ]

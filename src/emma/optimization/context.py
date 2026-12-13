@@ -131,7 +131,7 @@ def optimization_context(plan: EditPlan, target: Supervision) -> OptimizationCon
 
         map_manifest = verify_map_manifest(
             map_manifest_path,
-            run_id=plan.supervision_id,
+            run_id=plan.map_id,
             recipe_id=recipe.recipe_id,
         )
     except MapError as error:

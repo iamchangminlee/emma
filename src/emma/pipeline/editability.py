@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 import os
-import re
 from pathlib import Path
 from typing import Any
 
+from emma.inputs.face_parser import verify_parser
 from emma.optimization.settings import PAPER_SETTINGS, SOURCE_PRIORS
 from emma.paths import (
     EMMS_CACHE_ROOT,
@@ -63,7 +63,7 @@ def verify_map_manifest(path: Path, *, run_id: str, recipe_id: str = RECIPE_ID) 
         or document.get("status") != "completed"
         or document.get("run_id") != run_id
         or expected_recipe != recipe_id
-        or version not in (1, 2, 3, 4)
+        or version not in (1, 2, 3, 4, 5)
     ):
         raise MapError(f"native map manifest contract mismatch: {path}")
     if version == 1 and (
@@ -81,6 +81,8 @@ def verify_map_manifest(path: Path, *, run_id: str, recipe_id: str = RECIPE_ID) 
             *(str(path.parent / "route" / f"gaussian_{name}.npy") for name in FINAL_MAPS),
             *(str(path.parent / "source-distribution" / name) for name in SOURCE_PRIORS.values()),
         }
+        if version < 5:
+            expected.add(str(path.parent / "source-distribution" / "source_opacity.npy"))
         if version < 4:
             expected.add(str(path.parent / "route" / "gaussian_hair.npy"))
         if version == 2:
@@ -106,17 +108,6 @@ def verify_map_manifest(path: Path, *, run_id: str, recipe_id: str = RECIPE_ID) 
         ):
             raise MapError(f"native map output identity mismatch: {output}")
     return document
-
-
-def _parser_snapshot(parser_root: Path) -> Path:
-    revision = (parser_root / "refs" / "main").read_text(encoding="utf-8").strip()
-    if re.fullmatch(r"[a-f0-9]{40}", revision) is None:
-        raise MapError(f"invalid parser revision under {parser_root}")
-    snapshot = parser_root / "snapshots" / revision
-    for filename in ("config.json", "preprocessor_config.json", "model.safetensors"):
-        if not (snapshot / filename).is_file():
-            raise MapError(f"parser snapshot is incomplete: {snapshot / filename}")
-    return snapshot
 
 
 def _environment(*, run_id: str, gpu: int) -> dict[str, str]:
@@ -161,6 +152,7 @@ def compute_editability_maps(paths: dict[str, Path]) -> None:
     from emma.algorithms.editability.routes.build import initial_maps, neutral_meshes
     from emma.algorithms.editability.routes.refine import refine_maps
     from emma.rendering.model import load_gaussian_model
+    from emma.rendering.multiview import scene_cameras
 
     avatar, scene = load_gaussian_model(
         checkpoint=paths["checkpoint"], source_path=paths["scene"],
@@ -169,7 +161,9 @@ def compute_editability_maps(paths: dict[str, Path]) -> None:
     avatar.select_mesh_by_timestep(0)
     parser = load_hair_parser(paths["parser"])
     materials = source_materials(avatar, paths["distribution_dir"])
-    source = source_hair(avatar, scene, materials, parser, PAPER_SETTINGS.camera.camera_ids)
+    rig = PAPER_SETTINGS.camera
+    cameras = scene_cameras(scene, paths["scene"], rig.ga_timestep, rig.camera_ids)
+    source = source_hair(avatar, cameras, materials, parser)
 
     source_vertices, target_vertices, faces = neutral_meshes(avatar, paths["target_param"])
     initial = initial_maps(source_vertices, target_vertices, faces, materials)
@@ -197,7 +191,7 @@ def build_editability_maps(plan: EditPlan, target: Supervision, *, gpu: int) -> 
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
         raise MapError("gpu must be a non-negative integer")
 
-    run_id = plan.supervision_id
+    run_id = plan.map_id
     root = plan.map_root
     manifest = root / "map_manifest.json"
     producer = _map_producer(plan)
@@ -208,7 +202,7 @@ def build_editability_maps(plan: EditPlan, target: Supervision, *, gpu: int) -> 
         if existing.get("producer") != producer:
             raise MapError(
                 "editability maps were generated with different or unrecorded code, settings, or inputs. "
-                "Use a fresh --run-id to fit again, or --reexport to export a completed avatar."
+                "Use --reuse-target with a new --run-id to rebuild maps, or --reexport for a completed avatar."
             )
         print(f"[EMMA-RUN] stage=map status=resume path={manifest}", flush=True)
         return manifest
@@ -221,7 +215,7 @@ def build_editability_maps(plan: EditPlan, target: Supervision, *, gpu: int) -> 
         "target_front": target.front,
         "target_param": target.flame,
         "target_obj": target.mesh,
-        "parser": _parser_snapshot(plan.inputs.face_parser_model),
+        "parser": verify_parser(plan.inputs.face_parser_model),
         "distribution_dir": root / "source-distribution",
         "route": root / "route",
     }
@@ -244,7 +238,7 @@ def build_editability_maps(plan: EditPlan, target: Supervision, *, gpu: int) -> 
     if _map_producer(plan) != producer:
         raise MapError("editability map code, settings, or inputs changed during generation. Use a fresh --run-id.")
     _write_manifest(manifest, {
-        "schema_version": 4,
+        "schema_version": 5,
         "kind": "emms.native-headonly-map",
         "status": "completed",
         "case": case.to_dict(),

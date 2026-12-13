@@ -34,7 +34,6 @@ class Case:
             "style": self.style,
             "variant": self.variant,
             "selected_target": {"group": "canonical", "seed": None},
-            "source_binding": {"sequence": "EMO-1"},
             "protocol_binding": {
                 "camera": "legacy_headonly_camera_set_v1",
                 "motion": "legacy_headonly_motion_set_v1",

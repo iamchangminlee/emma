@@ -25,6 +25,57 @@ class MorphingError(RuntimeError):
     """A morphing stage failed or its saved outputs cannot be verified."""
 
 
+def run_schedule(context, step):
+    """Follow the paper from source topology through subdivision to surface refinement."""
+    import numpy as np
+
+    paths = context.paths
+
+    def fit(name, initial, checkpoint, iterations, routes):
+        directory = checkpoint.parent.parent
+        if name in ("warmup", "joint"):
+            routes = {key: path for key, path in routes.items() if key != "hair2skin"}
+        settings = schedule.fitting_settings(
+            name, context.inputs, initial, directory, iterations, routes
+        )
+        step(name, checkpoint=checkpoint, settings=settings, routes=routes)
+
+    # Mesh-guided initialization and initial optimization on the source topology.
+    if paths.controls_dir.exists() and not (paths.stage_receipts / "initialize.json").exists():
+        raise MorphingError(f"unverified controls at {paths.controls_dir}. Choose a fresh --run-id.")
+    step("initialize", [paths.preblend_checkpoint, *(paths.controls_dir / name for name in controls.CONTROL_FILENAMES.values())])
+    step("coverage", [paths.scale_dir / "gaussian_scale_expand.npy",
+                      paths.scale_dir / "gaussian_scale_shrink.npy"])
+    original = materialize.source_routes(context)
+    initial_count = materialize.validate_routes(paths.preblend_checkpoint, original)
+    if initial_count != materialize.checkpoint_count(context.inputs.checkpoint):
+        raise MorphingError("initialization changed the number of Gaussians")
+    fit("warmup", paths.preblend_checkpoint, paths.warmup_checkpoint,
+        context.recipe.warmup_iterations, original)
+
+    # Adaptive subdivision and joint geometry/appearance optimization.
+    step("subdivide", [paths.birth_checkpoint, paths.birth_child_counts,
+                       paths.birth_parent_lineage, paths.birth_lineage_slot],
+         selection=(paths.selector_parents, paths.mean_radius, paths.stage_receipts / "select.json"))
+    expanded = materialize.subdivided_routes(paths.joint_routes)
+    step("child-maps", list(expanded.values()),
+         action=lambda: materialize.extend_routes(context, original, expanded))
+    fit("joint", paths.birth_checkpoint, paths.joint_checkpoint, context.recipe.joint_iterations, expanded)
+    step("appearance", checkpoint=paths.sh0_checkpoint, routes=expanded)
+
+    # The two hair passes share one mask, with different trainable attributes.
+    hair = context.recipe.hair_to_skin
+    mask = expanded["hair2skin"]
+    apply_hair = np.count_nonzero(np.load(mask, allow_pickle=False) >= 0.5) >= hair.minimum_family_count
+    if apply_hair:
+        hair_routes = {"hair2skin": mask}
+        fit("hair-appearance", paths.sh0_checkpoint, paths.hair_appearance_checkpoint,
+            hair.appearance_iterations, hair_routes)
+        fit("hair-surface", paths.hair_appearance_checkpoint, paths.hair_surface_checkpoint,
+            hair.surface_iterations, hair_routes)
+    step("refine-hair" if apply_hair else "refine", checkpoint=paths.final_checkpoint, routes=expanded)
+
+
 def morph_avatar(plan: EditPlan, target: Supervision, *, gpu: int) -> Path:
     """Run the paper schedule. Each verified receipt depends on its predecessor."""
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
@@ -56,8 +107,14 @@ def morph_avatar(plan: EditPlan, target: Supervision, *, gpu: int) -> Path:
     # retain independent CUDA processes and RNG state.
     environment["EMMA_OPTIMIZATION_INPUTS"] = json.dumps([vars(context.inputs), vars(paths)], default=str)
 
-    def step(name, outputs, *, action=None, settings=None, routes=None, selection=()):
+    def step(name, outputs=(), *, checkpoint=None, action=None, settings=None, routes=None, selection=()):
+        """Authenticate each stage before allowing the next GPU worker to read it."""
         nonlocal previous
+        if checkpoint is not None:
+            outputs = [checkpoint]
+        if settings is not None:
+            settings_file = checkpoint.parent.parent / "settings.json"
+            outputs.append(settings_file)
         receipt = paths.stage_receipts / f"{name}.json"
         inventory = [*outputs, *selection]
         signature = fingerprint({
@@ -81,63 +138,19 @@ def morph_avatar(plan: EditPlan, target: Supervision, *, gpu: int) -> Path:
                     if selection:
                         argv.append(signature)
                 else:
-                    artifacts.publish_settings(outputs[1], settings, context.inputs, routes)
-                    argv = [PYTHON, "-m", "emma.algorithms.morphing.optimizer.backend", outputs[1]]
+                    artifacts.publish_settings(settings_file, settings, context.inputs, routes)
+                    argv = [PYTHON, "-m", "emma.algorithms.morphing.optimizer.backend", settings_file]
                 records.append(run_worker(
                     "OPT", name, argv, python=PYTHON, cwd=GA_ROOT,
                     environment=environment, log_root=paths.logs, timeout=10800,
                 ))
             if routes is not None:
-                materialize.validate_routes(outputs[0], routes)
+                materialize.validate_routes(checkpoint, routes)
             publish_stage_receipt(receipt=receipt, stage_id=name, recipe_fingerprint=signature,
                                   outputs=inventory, processes=records)
         previous = sha256(receipt)
 
-    def fit(name, initial, checkpoint, iterations, routes):
-        directory = checkpoint.parent.parent
-        if name in ("warmup", "joint"):
-            routes = {key: path for key, path in routes.items() if key != "hair2skin"}
-        settings = schedule.fitting_settings(
-            name, context.inputs, initial, directory, iterations, routes
-        )
-        step(name, [checkpoint, directory / "settings.json"], settings=settings, routes=routes)
-
-    # Mesh-guided initialization and initial optimization on the source topology.
-    if paths.controls_dir.exists() and not (paths.stage_receipts / "initialize.json").exists():
-        raise MorphingError(f"unverified controls at {paths.controls_dir}. Choose a fresh --run-id.")
-    step("initialize", [paths.preblend_checkpoint, *(paths.controls_dir / name for name in controls.CONTROL_FILENAMES.values())])
-    step("coverage", [paths.scale_dir / "gaussian_scale_expand.npy",
-                      paths.scale_dir / "gaussian_scale_shrink.npy"])
-    original = materialize.source_routes(context)
-    initial_count = materialize.validate_routes(paths.preblend_checkpoint, original)
-    if initial_count != materialize.checkpoint_count(context.inputs.checkpoint):
-        raise MorphingError("initialization changed the number of Gaussians")
-    fit("warmup", paths.preblend_checkpoint, paths.warmup_checkpoint,
-        context.recipe.warmup_iterations, original)
-
-    # Adaptive subdivision and joint geometry/appearance optimization.
-    step("subdivide", [paths.birth_checkpoint, paths.birth_child_counts,
-                       paths.birth_parent_lineage, paths.birth_lineage_slot],
-         selection=(paths.selector_parents, paths.mean_radius, paths.stage_receipts / "select.json"))
-    expanded = materialize.subdivided_routes(paths.joint_routes)
-    step("child-maps", list(expanded.values()),
-         action=lambda: materialize.extend_routes(context, original, expanded))
-    fit("joint", paths.birth_checkpoint, paths.joint_checkpoint, context.recipe.joint_iterations, expanded)
-    step("appearance", [paths.sh0_checkpoint], routes=expanded)
-
-    # The two hair passes share one mask, with different trainable attributes.
-    import numpy as np
-
-    hair = context.recipe.hair_to_skin
-    mask = expanded["hair2skin"]
-    apply_hair = np.count_nonzero(np.load(mask, allow_pickle=False) >= 0.5) >= hair.minimum_family_count
-    if apply_hair:
-        hair_routes = {"hair2skin": mask}
-        fit("hair-appearance", paths.sh0_checkpoint, paths.hair_appearance_checkpoint,
-            hair.appearance_iterations, hair_routes)
-        fit("hair-surface", paths.hair_appearance_checkpoint, paths.hair_surface_checkpoint,
-            hair.surface_iterations, hair_routes)
-    step("refine-hair" if apply_hair else "refine", [paths.final_checkpoint], routes=expanded)
+    run_schedule(context, step)
 
     if implementation_fingerprint(fitting_only=True) != implementation:
         raise MorphingError("EMMA source changed during optimization. Choose a fresh --run-id.")

@@ -1,4 +1,4 @@
-"""Source statistics that constrain color, local position, scale and opacity."""
+"""Source statistics that constrain color, local position and scale."""
 
 import math
 from pathlib import Path
@@ -32,7 +32,7 @@ def _distance(residual):
 
 
 def load_source_priors(directory, gaussians):
-    """Pad original priors to the current topology. Children get zero weight."""
+    """Pad original priors to the current topology. Children have no direct weight but contribute to face means."""
     count = len(gaussians._xyz)
     priors = {}
     source_count = None
@@ -76,17 +76,9 @@ class DistributionPrior:
         self.color_moments = _moments(color, self.weights)
         self.xyz_residual = torch.nan_to_num(priors["xyz_face_residual"], nan=0.0, posinf=0.0, neginf=0.0)
 
-        opacity = torch.nan_to_num(priors["opacity"], nan=0.0)
         opacity_edit = torch.nan_to_num(routes["opacity_edit"], nan=0.0)
         geometry = torch.nan_to_num(routes["geo_edit"], nan=0.0)
-        opacity_weight = self.weights * (1.0 - args.human_distribution_opacity_edit_suppress * opacity_edit).clamp(0, 1)
-        self.floor_weight = opacity_weight * (opacity >= args.human_distribution_opacity_source_threshold)
-        self.opacity_floor = (
-            opacity * args.human_distribution_opacity_floor_ratio - args.human_distribution_opacity_floor_margin
-        ).clamp(0, 1)
         suppress = args.human_distribution_moment_edit_suppress
-        self.opacity_weight = opacity_weight * (1.0 - suppress * opacity_edit).clamp(0, 1)
-        self.opacity_moments = _moments(opacity, self.opacity_weight)
 
         scale = torch.nan_to_num(priors["log_scale"], nan=-12.0, posinf=2.0, neginf=-20.0)
         self.scale_cap = (scale + math.log(max(args.human_distribution_scale_cap_ratio, 1e-6))
@@ -112,13 +104,11 @@ class DistributionPrior:
         rgb = torch.nan_to_num(SH2RGB(gaussians._features_dc[:, 0]), nan=0.0, posinf=1.0, neginf=0.0).clamp(0, 1)
         color = torch.nan_to_num(_distance(self.face_residual(rgb)), nan=0.0, posinf=1.0, neginf=0.0)
         offset = _distance(self.face_residual(gaussians._xyz) - self.xyz_residual)
-        opacity = torch.nan_to_num(gaussians._opacity.sigmoid().flatten(), nan=0.0)
         axes = torch.nan_to_num(gaussians._scaling, nan=-12.0, posinf=2.0, neginf=-20.0)
         scale = axes.mean(dim=1)
 
         color_excess = (color - self.color_cap).clamp_min(0)
         offset_excess = (offset - args.human_distribution_xyz_residual_margin).clamp_min(0)
-        opacity_gap = (self.opacity_floor - opacity).clamp_min(0)
         scale_excess = (scale - self.scale_cap).clamp_min(0)
         axis_excess = (axes - self.axes - self.axis_margin).clamp_min(0)
         axis_loss = (self.weights[:, None] * axis_excess.square()).sum() / (3.0 * self.weights.sum().clamp_min(1e-6))
@@ -126,8 +116,6 @@ class DistributionPrior:
             args.human_distribution_color_dev_weight * _weighted_mean(color_excess.square(), self.weights),
             args.human_distribution_residual_moment_weight * _moment_loss(color, self.weights, self.color_moments),
             args.human_distribution_xyz_residual_weight * _weighted_mean(offset_excess.square(), self.weights),
-            args.human_distribution_opacity_floor_weight * _weighted_mean(opacity_gap.square(), self.floor_weight),
-            args.human_distribution_opacity_moment_weight * _moment_loss(opacity, self.opacity_weight, self.opacity_moments),
             args.human_distribution_scale_cap_weight * _weighted_mean(scale_excess.square(), self.weights),
             args.human_distribution_scale_axis_cap_weight * axis_loss,
             args.human_distribution_scale_moment_weight * _moment_loss(scale, self.scale_weight, self.scale_moments),

@@ -69,8 +69,10 @@ def _symlink_record(path: Path, relative: str, before: os.stat_result) -> dict[s
     }
 
 
-def _tree_records(root: Path, *, borrowed: bool = False) -> list[dict[str, Any]]:
+def _tree_records(root: Path, *, borrowed: bool, files: tuple[Path, ...] | None) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
+    if files is not None:
+        selected = {p.as_posix() for f in files for p in (f, *f.parents)}
 
     def visit(directory: Path, prefix: str) -> None:
         opened = directory.lstat()
@@ -87,6 +89,8 @@ def _tree_records(root: Path, *, borrowed: bool = False) -> list[dict[str, Any]]
             except UnicodeDecodeError as error:
                 raise InputContractError(f"non-UTF-8 detached filename: {entry.path!r}") from error
             relative = f"{prefix}/{name}" if prefix else name
+            if files is not None and relative not in selected:
+                continue
             path = Path(entry.path)
             before = entry.stat(follow_symlinks=False)
             if stat.S_ISLNK(before.st_mode):
@@ -124,7 +128,8 @@ def _tree_records(root: Path, *, borrowed: bool = False) -> list[dict[str, Any]]
     return records
 
 
-def describe_detached_artifact(path: Path, artifact_type: str, *, borrowed: bool = False) -> dict[str, Any]:
+def describe_detached_artifact(path: Path, artifact_type: str, *, borrowed: bool = False,
+                               files: tuple[Path, ...] | None = None) -> dict[str, Any]:
     """Allow hard links only in the user's original files, never in the saved copy."""
     try:
         status = path.lstat()
@@ -138,7 +143,7 @@ def describe_detached_artifact(path: Path, artifact_type: str, *, borrowed: bool
             "size_bytes": status.st_size,
         }
     if artifact_type == "directory_tree" and stat.S_ISDIR(status.st_mode):
-        members = _tree_records(path, borrowed=borrowed)
+        members = _tree_records(path, borrowed=borrowed, files=files)
         return {
             "artifact_type": "directory_tree",
             "member_count": len(members),

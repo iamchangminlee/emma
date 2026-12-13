@@ -11,7 +11,6 @@ from emma.runtime.integrity import fingerprint
 SOURCE_PRIORS = {
     "weight": "source_distribution_weight.npy",
     "color_dev": "source_color_dev.npy",
-    "opacity": "source_opacity.npy",
     "log_scale": "source_log_scale.npy",
     "log_scale_axes": "source_log_scale_axes.npy",
     "xyz_face_residual": "source_xyz_face_residual.npy",

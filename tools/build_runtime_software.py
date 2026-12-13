@@ -20,7 +20,6 @@ EDITOR_INPUTS = {
     "mesh_renderer/__init__.py", "scene/flame_gaussian_model.py", "scene/gaussian_model.py", "utils/viewer_utils.py",
     "utils/graphics_utils.py", "utils/vector_ops.py", "utils/thmodel.py", "utils/loss_utils.py",
 }
-EMMA_SOURCES = LOCKS / "ems4d-sources.txt"
 EDITOR_HELPERS = json.loads((LOCKS / "editor-helpers.json").read_text())
 EDITOR_MODULES = {"local_renderer.py", *EDITOR_HELPERS}
 
@@ -92,6 +91,8 @@ def build(root, output, ga_rasterizer):
             rel = relative.as_posix()
             if path == ga and not include_editor_file(relative):
                 continue
+            if rel == "run_vhap_gptimage2.py" and path != vhap:
+                continue  # Only the preprocessing environment launches VHAP.
             if rel == "vhap/img_preprocess_video.py":
                 continue  # Unused lab video utility with private background paths.
             if path == ga and rel in EDITOR_INPUTS:
@@ -103,9 +104,6 @@ def build(root, output, ga_rasterizer):
             elif file.suffix in {".py", ".cpp", ".cu", ".cuh", ".h", ".inl", ".hpp"} or file.name.startswith(("LICENSE", "COPYING")):
                 add(file)
 
-    emma_sources = EMMA_SOURCES.read_text().splitlines()
-    for relative in emma_sources:
-        add(science / relative)
     sources(ga)
     sources(science / "third_party/VHAP")
     for project in ("diff-gaussian-rasterization", "nvdiffrast"):
@@ -182,9 +180,6 @@ def build(root, output, ga_rasterizer):
             for key, path in sorted(software.items()):
                 info = tarfile.TarInfo(key)
                 info.mode = 0o755 if path.stat().st_mode & 0o111 else 0o644
-                if path.is_relative_to(science / "ems4d"):
-                    relative = path.relative_to(science).as_posix()
-                    helper_digests[relative] = digest(path)
                 if path.parent == ga and path.name in EDITOR_HELPERS:
                     data = trim_editor_module(path.read_bytes(), EDITOR_HELPERS[path.name])
                     helper_digests[path.relative_to(science).as_posix()] = hashlib.sha256(data).hexdigest()
@@ -205,7 +200,7 @@ def build(root, output, ga_rasterizer):
     document.pop("lock_sha256")
     document["required_entrypoints"] = {
         name: digest for name, digest in document["required_entrypoints"].items()
-        if not name.startswith("ems4d/") and name != "third_party/GaussianAvatar-Editor/optimizer_args.py"
+        if name != "third_party/GaussianAvatar-Editor/optimizer_args.py"
     } | helper_digests
     payload = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     document["lock_sha256"] = hashlib.sha256(payload.encode()).hexdigest()

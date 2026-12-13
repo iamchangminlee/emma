@@ -100,7 +100,21 @@ Choose Clown or Mr. Incredible in [step 3A](../README.md#a-demo-image), then [ru
 
 ## Other subjects
 
-For another identity with the same ten calibrated sequences, use separate data and output directories and pass the same three-digit ID (for example, `--subject 074`) to both the masking and split scripts. Train as above. Put the final checkpoint in `work/avatar/` and link that subject’s original EMO-1 scene as `work/avatar/scene/`. Link the held-out motion scene as `work/avatar/animation/`. Follow [step 3B](../README.md#b-your-own-image) to render a matching view and create your own stylized PNG.
+For another UNION10 identity, use fresh directories and pass the same three-digit ID (e.g. `--subject 074`) to both the masking and split scripts. The [split builder](../tools/prepare_306_union.py) uses [Supplementary Table 2](supplementary.pdf#page=3) and holds out **all** cameras in the test sequence. Camera 8 of each remaining sequence goes to validation.
+
+| Test sequence | Subjects |
+| --- | --- |
+| EMO-1 | 140 |
+| EMO-2 | 302 |
+| EMO-3 | 460 |
+| EMO-4 | 074, 165, 238, 253 |
+| EXP-2 | 104, 304, 306 |
+| EXP-5 | 175, 210 |
+| EXP-9 | 218, 264 |
+
+Choose `--test-sequence` explicitly for an unlisted subject or to override a paper split. Before training, check the split if you have an existing UNION directory. In particular, a model trained with EXP-2 held out may already have seen EMO-4.
+
+Put the checkpoint in `work/avatar/`. Link a **training** sequence as `scene/` (e.g. EMO-1 for 074 or EMO-2 for 140) and the test sequence as `animation/`. Render the neutral portrait and prepare your stylized PNG in [step 3B](../README.md#b-your-own-image).
 
 ## Mask reconstruction
 

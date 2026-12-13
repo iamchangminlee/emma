@@ -53,22 +53,32 @@ def is_demo_portrait(target: Path) -> bool:
     )
 
 
-def _validate_motion_file(path: Path, digest) -> None:
+def read_motion_frame(path: Path, expression_size: int) -> dict[str, np.ndarray]:
+    """Use the same FLAME vectors for preflight, EXP-2 identification and export."""
     if not path.is_file() or path.is_symlink():
         raise AnimationError(f"missing or unsafe motion: {path}")
+    frame = {}
     with np.load(path, allow_pickle=False) as values:
         for field in EXACT_MOTION_FIELDS:
             if field not in values:
                 raise AnimationError(f"motion omits {field}: {path}")
-            value = np.asarray(values[field])
-            if not np.isfinite(value).all():
-                raise AnimationError(f"motion contains non-finite {field}: {path}")
-            if digest is not None:
-                digest.update(value.size.to_bytes(4, "little"))
-                digest.update(value.astype("<f4", copy=False).tobytes())
+            value = values[field]
+            size = {"expr": expression_size, "eyes_pose": 6}.get(field, 3)
+            if value.shape not in ((size,), (1, size)):
+                raise AnimationError(f"{path}: {field} has shape {value.shape}, expected ({size},) or (1, {size})")
+            if value.dtype.kind not in "fiu" or not np.isfinite(value).all():
+                raise AnimationError(f"invalid or non-finite {field}: {path}")
+            frame[field] = value.reshape(size)
+    return frame
 
 
-def validate_animation(scene: Path, *, require_exp2_306: bool = False) -> tuple[Path, int]:
+def validate_animation(scene: Path, source_scene: Path, *, require_exp2_306: bool = False) -> tuple[Path, int]:
+    source = source_scene / "flame_param/00000.npz"
+    with np.load(source, allow_pickle=False) as avatar:
+        expr = avatar.get("expr")
+        if expr is None or expr.ndim != 2 or expr.shape[0] != 1 or not expr.size:
+            raise AnimationError(f"expected a GA expression with shape (1, D) in {source}")
+        expression_size = expr.shape[1]
     motion_dir = scene / "flame_param"
     files = sorted(motion_dir.glob("*.npz"))
     if not files:
@@ -78,11 +88,18 @@ def validate_animation(scene: Path, *, require_exp2_306: bool = False) -> tuple[
         raise AnimationError(f"animation motion is not contiguous: {motion_dir}")
     digest = hashlib.sha256() if require_exp2_306 else None
     for path in files:
-        _validate_motion_file(path, digest)
+        frame = read_motion_frame(path, expression_size)
+        if digest is not None:
+            for value in frame.values():
+                digest.update(value.size.to_bytes(4, "little"))
+                digest.update(value.astype("<f4", copy=False).tobytes())
     if digest is not None and (len(files) != EXP2_FRAMES_306 or digest.hexdigest() != EXP2_306_SHA256):
         raise AnimationError("expected the 116 original frames of subject 306 EXP-2. See docs/input-avatar.md")
     transforms = _load_json(scene / "transforms.json")
-    timesteps = sorted({int(frame["timestep_index"]) for frame in transforms["frames"]})
+    try:
+        timesteps = sorted({int(frame["timestep_index"]) for frame in transforms["frames"]})
+    except (KeyError, TypeError, ValueError) as error:
+        raise AnimationError(f"invalid animation timesteps in {scene / 'transforms.json'}") from error
     if timesteps != list(range(len(files))):
         raise AnimationError("animation transforms and motion timesteps disagree")
     return motion_dir, len(files)

@@ -140,7 +140,6 @@ def build_distribution_prior(binding, xyz, rgb, opacity, log_scale_axes, distrib
     priors = {
         "weight": finite,
         "color_dev": color_dev,
-        "opacity": opacity,
         "log_scale": log_scale,
         "log_scale_axes": log_scale_axes,
         "xyz_face_residual": xyz_face_residual,

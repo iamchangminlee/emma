@@ -1,4 +1,4 @@
-"""Render the source portrait at frame zero and save its exact camera."""
+"""Render the neutral source portrait and save its exact camera."""
 
 import argparse
 import json
@@ -17,14 +17,18 @@ def render_source(checkpoint, scene, camera, output):
     import torch
     from torchvision.utils import save_image
 
-    from emma.rendering.model import load_gaussian_model, zero_dynamic_offsets
+    from emma.inputs.animation import EXACT_MOTION_FIELDS
+    from emma.rendering.model import load_gaussian_model
 
     with torch.no_grad():
         model, _ = load_gaussian_model(
             source_path=str(scene), checkpoint=str(checkpoint), out_dir=str(output.parent),
-            motion_dir=str(scene / "flame_param"),
         )
-        zero_dynamic_offsets(model, 1)
+        # Match the optimization portrait. Frame zero supplies the identity and camera only.
+        for field in EXACT_MOTION_FIELDS:
+            model.flame_param[field][0].zero_()
+        if "dynamic_offset" in model.flame_param:
+            model.flame_param["dynamic_offset"][0].zero_()
         model.select_mesh_by_timestep(0)
         image = render_frame(model, front_view(read_camera(camera)))
         save_image(image, output)
@@ -33,7 +37,7 @@ def render_source(checkpoint, scene, camera, output):
 def render_front(argv=None):
     from emma.commands.edit import source_checkpoint, validate_scene
 
-    p = argparse.ArgumentParser(prog="emma render-front", description="Render the source portrait at frame zero and save its exact camera.")
+    p = argparse.ArgumentParser(prog="emma render-front", description="Render the neutral source portrait and save its exact camera.")
     p.add_argument("--avatar", type=Path, default=EMMS_DATA_ROOT / "avatar", help="input folder (default: work/avatar)")
     p.add_argument("--camera-index", type=int, help="override automatic selection from the calibrated rig")
     p.add_argument("--output-dir", type=Path, help="write the image and camera here instead of the avatar folder")

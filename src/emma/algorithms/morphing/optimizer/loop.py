@@ -86,14 +86,11 @@ def regularize(args, gaussians, total, anchor, distribution):
 
 
 def update_gaussians(ga, args, gaussians, gates, disconnected_mass, total, side_rgb):
-    feature_gradient = None
+    # A new side-view loss may share the render graph with the SH0-only color objective.
+    # Restrict the latter's backward pass to SH0 and accumulate both before gating.
     if side_rgb is not None:
-        feature_gradient = torch.autograd.grad(
-            side_rgb, gaussians._features_dc, allow_unused=True
-        )[0]
+        torch.autograd.backward(side_rgb, inputs=(gaussians._features_dc,), retain_graph=True)
     total.backward()
-    if feature_gradient is not None and gaussians._features_dc.grad is not None:
-        gaussians._features_dc.grad.add_(feature_gradient.detach())
     apply_route_gradient_gates(gaussians, gates)
     ga.sanitize_gaussian_grads_and_params(gaussians, args, phase="pre_step")
     with torch.no_grad():
@@ -136,11 +133,12 @@ def main_opt(ga, args, dataset, opt, pipe):
             total = regularize(args, gaussians, total, anchor, distribution)
             update_gaussians(ga, args, gaussians, gates, mass, total, side_rgb)
             if iteration % 10 == 0:
-                metrics = {"loss": total}
+                metrics = {"loss": total.detach()}
                 if side_rgb is not None:
-                    metrics = {"main_loss": total, "side_rgb_sh0": side_rgb}
-                values = torch.stack([value.detach().reshape(()) for value in metrics.values()]).tolist()
+                    metrics = {"main_loss": total.detach(), "side_rgb_sh0": side_rgb.detach()}
+                values = torch.stack([value.reshape(()) for value in metrics.values()]).tolist()
                 progress.set_postfix({key: f"{value:.6f}" for key, value in zip(metrics, values)})
+            del total, side_rgb
 
     directory = Path(dataset.model_path) / "checkpoints"
     directory.mkdir(parents=True, exist_ok=True)

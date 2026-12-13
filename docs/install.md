@@ -60,6 +60,8 @@ If VHAP reports a socket path error, set `TMPDIR` to a short, writable directory
    python emma.py doctor --gpu 0
    ```
 
+   The installer and `doctor` verify the face parser revision and the SHA-256 of both configuration files and the model weights. EMMA excludes download caches and locks when it saves new inputs.
+
    Pass `--conda /path/to/conda` if conda is outside your shell path. `--cache DIRECTORY` places verified package downloads on another disk. `--offline` uses a populated cache. `--plan` shows the requirements before installation. When GPU memory is limited, set `export EMMA_FLUX_OFFLOAD=sequential` before editing. This setting was used for the 24 GB GPU demo.
 
 4. [Build the input avatar](../README.md#2-build-the-input-avatar).
@@ -68,7 +70,10 @@ If VHAP reports a socket path error, set `TMPDIR` to a short, writable directory
 
 The quick start uses `runtime-install/` for the installation and `work/` for the workspace. If you set `EMMA_RESOURCE_ROOT` or `EMMA_DATA_ROOT` to custom locations, keep them set for both installation and editing. Select a different GPU with `EMMA_GPU=1 bash install.sh` and `python emma.py edit --gpu 1 ...`.
 
-Use one trusted GaussianAvatars checkpoint and its matching tracked scene. The loader reads `transforms_train.json`, `transforms_val.json`, `transforms_test.json`, `canonical_flame_param.npz`, consecutive `flame_param/00000.npz` files and the images referenced by the splits. The source checkpoint and camera must use the same coordinate system.
+Use one trusted GaussianAvatars checkpoint and its matching tracked scene. The loader reads `transforms_train.json`, `transforms_val.json`, `transforms_test.json`, `canonical_flame_param.npz`, consecutive `flame_param/00000.npz` files and the images referenced by the splits. The source checkpoint and camera must use the same coordinate system. Editing requires camera indices 0–15 at timestep 0 across the three splits, plus the calibrated portrait camera. The portrait is an extra view even if it was chosen from the rig. EMMA checks the following before starting VHAP.
+
+- In each split, use relative `file_path` and `flame_param_path` values inside the tracked scene. The `scene/` directory itself can be a symlink. Use the original tracked sequence for fitting and keep the combined training scene for avatar training.
+- At timestep 0, each camera needs a unique integer `camera_index` and a distinct image path. Filenames such as `00000_01.png` and `cam01_00000.png` both work. EMMA reads camera IDs from the split metadata.
 
 ### Render the source portrait
 
@@ -76,7 +81,7 @@ Use one trusted GaussianAvatars checkpoint and its matching tracked scene. The l
 python emma.py render-front
 ```
 
-EMMA renders frame zero from the trained Gaussians on white. A pre-existing `front_camera.json` in the output folder takes precedence. For the paper's subject 306 framing, copy the [synthetic camera](../examples/306/front_camera.json) there before rendering.
+EMMA uses the frame-zero camera and renders the trained Gaussians on white with zero translation, global and neck rotation, jaw and eye pose, expression and dynamic offsets. This matches the neutral optimization portrait. Keep the identity shape and static offsets unchanged when creating your own reference. A pre-existing `front_camera.json` in the output folder takes precedence. For the paper's subject 306 framing, copy the [synthetic camera](../examples/306/front_camera.json) there before rendering.
 
 Without a camera file, EMMA chooses the calibrated camera whose local +Z axis aligns most closely with world +Z in the GaussianAvatars coordinate system. It looks in `scene/transforms.json` and falls back to the split transforms if that file is absent. Check `front.png` for an unobstructed frontal view. For another rig orientation or a different view, choose the correct camera index explicitly. Save a second pair in a new folder to keep the first pair intact.
 
@@ -115,17 +120,21 @@ FLUX.2 uses the portrait to complete missing texture. To guide this optional ste
 
 Repeat an interrupted edit with the same code, settings and inputs to reuse verified stages. Choose a new `--run-id` for changes to preprocessing, map construction, fitting or inputs, or for incomplete stage outputs. To export a previously finished edit, keep its inputs and run ID and pass `--reexport --output NEW_DIRECTORY`. This also works for finished runs from earlier releases. Existing avatar directories are preserved.
 
-To test a different loss on an existing target, start a separate fit.
+Choose how much of a completed edit to keep. These commands assume the original demo was run as `clown`.
 
-```bash
-python emma.py edit --demo clown --run-id clown-my-loss --reuse-from clown
-```
+| What changed | Command | What runs again |
+| --- | --- | --- |
+| Map formula | `python emma.py edit --demo clown --run-id clown-maps --reuse-target clown` | Maps, fitting and export |
+| Fitting loss | `python emma.py edit --demo clown --run-id clown-loss --reuse-from clown` | Fitting and export |
+| Portrait or preprocessing | `python emma.py edit --demo clown --run-id clown-new` | All stages, using the selected portrait |
 
-This reads the verified target and editability maps from `clown` and writes new fitting stages and outputs under `clown-my-loss`. Keep the original run available when resuming or exporting. The source avatar, portrait, camera, parser, texture hint and preparation settings must match. If you changed preprocessing or map generation, omit `--reuse-from` and choose another run ID.
+Both reuse options verify the original input bundle and target files, including camera, parser, texture hint, settings and preprocessing code. `--reuse-from` also verifies the map generator and its outputs. To test a loss on your new maps, use `--reuse-from clown-maps`. Keep both earlier runs available. To resume, repeat the command with the same run ID.
 
 ### Change the animation
 
-For subject 306, link the held-out EXP-2 scene as `$AVATAR/animation` in the [avatar guide](input-avatar.md#5-prepare-the-avatar-for-emma). The edit reads the sequence at export time. For other subjects, you can use the same layout or pass `--animation` with the tracked scene directory. Without a separate animation, other avatars use the source motion.
+For subject 306, link the held-out EXP-2 scene as `$AVATAR/animation` in the [avatar guide](input-avatar.md#5-prepare-the-avatar-for-emma). EMMA validates the sequence before fitting and applies it only at export. For other subjects, you can use the same layout or pass `--animation` with the tracked scene directory. Without a separate animation, other avatars use the source motion.
+
+Each animation frame in `flame_param/00000.npz`, `00001.npz`, … must have finite values in `translation`, `rotation`, `neck_pose`, `jaw_pose` (3 each), `eyes_pose` (6) and `expr` (the source avatar’s expression size). Both `(D,)` and `(1, D)` are supported.
 
 To export an existing README edit with EXP-2, keep the original run ID and use a new output folder. The example uses the default image-only style and the original checkout.
 
@@ -170,10 +179,10 @@ Step 2 prepares the FLAME implementations. Step 3 checks and extracts STAR. Both
 
 ## Software in the native archive
 
-The Linux archive contains the pinned preprocessing and rendering helpers, third-party packages, native extensions, and notices. The package keeps the [preprocessing tools](../environment/linux/ems4d-sources.txt) and the [GaussianAvatar-Editor helpers](../environment/linux/editor-helpers.json) used by the public workflow. The build selects these helper definitions before packaging. The EMMA application runs from [`src/emma`](../src/emma) in the checkout. Keep the checkout, installer and archive from the same release. [Component inventory and terms](../LICENSES/README.md)
+Read and modify the [EMMA preprocessing workers](../src/emma/preprocessing/tools) directly in the checkout. The Linux archive contains [GaussianAvatar-Editor helpers](../environment/linux/editor-helpers.json), third-party packages, native extensions and notices. Keep the checkout, installer and archive from the same release. [Component inventory and terms](../LICENSES/README.md)
 
 For an offline installation, prepare both the model directory and the package cache on a connected machine.
 
 The platform package lists and archive parts live in [environment/linux](../environment/linux). The installer joins the parts and verifies the archive checksum. To inspect the archive, run `cat environment/linux/software/*.part | tar -tzf -`.
 
-Maintainers can regenerate `emma-linux-x86_64.tar.gz` from a reference installation containing the reviewed preprocessing sources with [build_runtime_software.py](../tools/build_runtime_software.py). Write the release parts to an empty `environment/linux/software/` directory with `split -b 8388606 -d --additional-suffix=.part emma-linux-x86_64.tar.gz environment/linux/software/part-`. The installer also accepts the complete archive via `--software`.
+Maintainers can regenerate `emma-linux-x86_64.tar.gz` from the pinned third-party dependencies in a reference installation using [build_runtime_software.py](../tools/build_runtime_software.py). Write the release parts to an empty `environment/linux/software/` directory with `split -b 8388606 -d --additional-suffix=.part emma-linux-x86_64.tar.gz environment/linux/software/part-`. The installer also accepts the complete archive via `--software`.

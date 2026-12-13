@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import glob
 import os
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -53,63 +53,33 @@ def replace_flame_shape_static_from_npz(gaussians, npz_path):
 
 
 @torch.no_grad()
-def apply_external_flame_motion_fields(gaussians, motion_dir, fields):
-    if gaussians.binding is None or gaussians.flame_param is None:
-        return
-    if not motion_dir:
-        return
-    if not os.path.isdir(motion_dir):
-        raise FileNotFoundError(f"External FLAME motion dir not found: {motion_dir}")
+def apply_external_flame_motion_fields(gaussians, motion_dir):
+    """Replace the six tracked fields while keeping the fitted identity and binding."""
+    from emma.inputs.animation import EXACT_MOTION_FIELDS, read_motion_frame
 
-    selected = [f.strip() for f in fields.split(",") if f.strip()]
-    valid = {"translation", "rotation", "neck_pose", "jaw_pose", "eyes_pose", "expr"}
-    unknown = sorted(set(selected) - valid)
-    if unknown:
-        raise ValueError(f"Unknown --flame_motion_fields entries: {unknown}; valid={sorted(valid)}")
-    if not selected:
-        raise ValueError("--flame_motion_source_dir requires non-empty --flame_motion_fields")
+    files = sorted(Path(motion_dir).glob("*.npz"))
+    if not files:
+        raise ValueError(f"no FLAME motion in {motion_dir}")
+    params = gaussians.flame_param
+    count = len(files)
+    current = len(params["expr"])
+    if count > current:
+        for key in (*EXACT_MOTION_FIELDS, "dynamic_offset"):
+            if key in params:
+                value = params[key]
+                pad = value[-1:].expand(count - current, *value.shape[1:])
+                params[key] = torch.cat([value, pad], dim=0)
+        gaussians.num_timesteps = count
 
-    npz_paths = sorted(glob.glob(os.path.join(motion_dir, "*.npz")))
-    if not npz_paths:
-        raise RuntimeError(f"No external FLAME motion npz files found in {motion_dir}")
-
-    T = len(npz_paths)
-    old_T = int(gaussians.flame_param[selected[0]].shape[0])
-    if T > old_T:
-        time_fields = {"translation", "rotation", "neck_pose", "jaw_pose", "eyes_pose", "expr", "dynamic_offset"}
-        for key in time_fields:
-            if key not in gaussians.flame_param:
-                continue
-            value = gaussians.flame_param[key]
-            if value.shape[0] != old_T:
-                continue
-            pad = value[-1:].expand(T - old_T, *value.shape[1:]).clone()
-            gaussians.flame_param[key] = torch.cat([value, pad], dim=0)
-        gaussians.num_timesteps = T
-
-    T = min(T, int(gaussians.flame_param[selected[0]].shape[0]))
-    copied = {field: 0 for field in selected}
-    for t, npz_path in enumerate(npz_paths[:T]):
-        data = np.load(npz_path)
-        for field in selected:
-            if field not in data or field not in gaussians.flame_param:
-                continue
-            target = gaussians.flame_param[field][t]
-            value = torch.from_numpy(data[field]).to(device=target.device, dtype=target.dtype)
-            if value.dim() == target.dim() + 1 and value.shape[0] == 1:
-                value = value[0]
+    for t, path in enumerate(files):
+        frame = read_motion_frame(path, params["expr"].shape[1])
+        for name, value in frame.items():
+            target = params[name][t]
             if value.shape != target.shape:
-                raise RuntimeError(
-                    f"External {field} mismatch at t={t}: {tuple(value.shape)} vs {tuple(target.shape)} from {npz_path}"
-                )
-            gaussians.flame_param[field][t] = value
-            copied[field] += 1
+                raise ValueError(f"{path}: {name} has shape {value.shape}, expected {tuple(target.shape)}")
+            target.copy_(torch.from_numpy(value))
 
     if gaussians.flame_param_orig is not None:
-        gaussians.flame_param_orig = {k: v.detach().clone() for k, v in gaussians.flame_param.items()}
-
+        gaussians.flame_param_orig = {key: value.detach().clone() for key, value in params.items()}
     gaussians.select_mesh_by_timestep(0)
-    print(
-        "[INFO] Applied external FLAME motion fields: "
-        f"dir={motion_dir}, fields={selected}, frames={T}, copied={copied}"
-    )
+    print(f"[INFO] Applied external FLAME motion fields: dir={motion_dir}, frames={count}")

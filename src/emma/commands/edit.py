@@ -13,6 +13,7 @@ from emma.commands import export, render
 from emma.commands.prepare import prepare
 from emma.paths import EMMA_RESOURCE_ROOT, EMMS_DATA_ROOT, EMMS_SOURCE_ROOT
 from emma.pipeline.inputs import _RUN_ID, plan_edit
+from emma.rendering.multiview import scene_images
 
 
 def source_checkpoint(avatar):
@@ -22,19 +23,26 @@ def source_checkpoint(avatar):
     return checkpoints[0]
 
 
-def validate_scene(scene):
-    for name in ("transforms_train.json", "transforms_val.json", "transforms_test.json", "canonical_flame_param.npz"):
-        if not (scene / name).is_file():
-            raise ValueError(f"tracked GA scene is missing {name}: {scene}")
+def validate_scene(scene, timestep=0):
+    if not (scene / "canonical_flame_param.npz").is_file():
+        raise ValueError(f"tracked GA scene is missing canonical_flame_param.npz: {scene}")
     motion = sorted((scene / "flame_param").glob("*.npz"))
     if not motion or any(p.name != f"{i:05d}.npz" for i, p in enumerate(motion)):
         raise ValueError(f"expected consecutive source FLAME files starting at 00000.npz: {scene}")
+    return scene_images(scene, timestep, check_files=True)
 
 
 def validate_view(scene, target, front_camera):
     from PIL import Image
 
-    validate_scene(scene)
+    from emma.optimization.settings import PAPER_SETTINGS
+
+    rig = PAPER_SETTINGS.camera
+    available = validate_scene(scene, rig.ga_timestep)
+    missing = sorted(set(range(rig.view_count - 1)) - available.keys())
+    if missing:
+        raise ValueError(f"missing scene camera IDs {missing} at timestep {rig.ga_timestep}. "
+                         "Export all 16 calibrated cameras before editing.")
     camera = export.read_camera(front_camera)
     with Image.open(target) as image:
         if image.format != "PNG" or image.size != (camera["width"], camera["height"]):
@@ -54,7 +62,7 @@ def animation_scene(avatar, scene, target, animation):
     animation = animation.resolve(strict=True)
     if animation == scene.resolve():
         raise ValueError("the animation must be separate from the fitting scene")
-    validate_animation(animation, require_exp2_306=demo)
+    validate_animation(animation, scene, require_exp2_306=demo)
     return animation
 
 
@@ -73,6 +81,7 @@ def main(argv=None):
     p.add_argument("--run-id", help="name to create or resume (default: result, demo name, or avatar folder and texture hint)")
     p.add_argument("--output", type=Path, help="new avatar and MP4 directory (default: work/avatars/<run-id>)")
     mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--reuse-target", metavar="RUN", help="reuse verified target preprocessing and build new maps for --run-id")
     mode.add_argument("--reuse-from", metavar="RUN", help="fit a new --run-id with verified supervision and maps from RUN")
     mode.add_argument("--reexport", action="store_true", help="export an existing completed run without fitting")
     p.add_argument("--gpu", default=0, type=int)
@@ -81,8 +90,9 @@ def main(argv=None):
     paths.add_argument("--front-camera", type=Path, help="calibration JSON for the target view")
     paths.add_argument("--assets", type=Path, default=EMMA_RESOURCE_ROOT, help="root containing models/parser/")
     args = p.parse_args(argv)
-    if args.reuse_from is not None and (not args.run_id or args.run_id == args.reuse_from):
-        p.error("--reuse-from requires a different --run-id")
+    for option, source_id in (("--reuse-target", args.reuse_target), ("--reuse-from", args.reuse_from)):
+        if source_id is not None and (not args.run_id or args.run_id == source_id):
+            p.error(f"{option} requires a different --run-id")
     if args.texture_hint is not None and not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,47}", args.texture_hint):
         p.error("--texture-hint takes one name of up to 48 characters, e.g. painted-clown. "
                 "Use lowercase letters, digits, - or _ and start with a letter or digit.")
@@ -126,7 +136,8 @@ def main(argv=None):
         validate_view(args.scene, args.target, args.front_camera)
         animation = animation_scene(args.avatar, args.scene, args.target, args.animation)
         prepare(case, args.run_id, args.assets, args.checkpoint, args.target,
-                scene=args.scene, front_camera=args.front_camera, reuse_from=args.reuse_from)
+                scene=args.scene, front_camera=args.front_camera,
+                reuse_from=args.reuse_from, reuse_target=args.reuse_target)
         plan = plan_edit(case_key=case, run_id=args.run_id)
         if not args.reexport:
             manifest = edit_avatar(plan, gpu=args.gpu)

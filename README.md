@@ -55,7 +55,7 @@ For subject 306, choose [Clown](examples/306/clown.png) or [Mr. Incredible](exam
 
 ### B. Your own image
 
-Save your stylized portrait as `work/target.png` and keep its matching `front_camera.json` in the avatar folder. To create a portrait from scratch, render the frontal view with its camera.
+Save your stylized portrait as `work/target.png` and keep its matching `front_camera.json` in the avatar folder. To create a portrait from scratch, render a neutral frontal view with its camera. The [scene requirements](docs/install.md#avatar-inputs) include 16 calibrated views at timestep 0.
 
 ```bash
 python emma.py render-front
@@ -90,7 +90,7 @@ Find `point_cloud.ply`, `flame_param.npz`, `front_camera.json`, `preview.png`, a
 
 ## Implementation
 
-Follow the code for target supervision construction, per-Gaussian editability maps, and editability map-guided morphing. [Implementation guide](src/emma/algorithms/README.md)
+The [implementation guide](src/emma/algorithms/README.md) follows the portrait into target supervision, traces one Gaussian from its editability maps to its gradient, and shows [where to add a loss](src/emma/algorithms/README.md#add-a-loss).
 
 ## Citation
 

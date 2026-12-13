@@ -6,7 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
-from emma.paths import EMMS_FINAL_PREFIX
+from emma.inputs.face_parser import PARSER_DIR, verify_parser
+from emma.paths import EMMA_RESOURCE_ROOT, EMMS_FINAL_PREFIX
 
 
 def _verify_python():
@@ -27,6 +28,8 @@ def main(argv=None):
 
     parser = argparse.ArgumentParser(prog="emma doctor", description=__doc__)
     parser.add_argument("--gpu", type=int, help="also run the CUDA import and nearest-neighbor check")
+    # install_runtime runs before the separate parser download.
+    parser.add_argument("--runtime-only", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     try:
         for name, check in (("core Python", _verify_python),
@@ -34,6 +37,9 @@ def main(argv=None):
                             ("preprocessing models", verify_preprocess_assets)):
             check()
             print(f"OK  {name}", flush=True)
+        if not args.runtime_only:
+            verify_parser(EMMA_RESOURCE_ROOT / PARSER_DIR)
+            print("OK  face parser", flush=True)
         print("OK  EMMA source release" if matches_release() else "INFO  EMMA source has local changes", flush=True)
         profiles = {name: verify_environment(name) for name in ("ga", "vhap", "flux")}
         for name in profiles:

@@ -42,7 +42,7 @@ SOURCE_ALPHA_WEIGHT = 0.92
 class InitialEditability(NamedTuple):
     target_geometry: np.ndarray
     target_appearance: np.ndarray
-    source_volume: np.ndarray
+    preservation_coverage: np.ndarray
     uncertainty: np.ndarray
     preserve_material: np.ndarray
 
@@ -105,18 +105,18 @@ def initial_maps(human_v, target_v, faces, source: SourceMaterials) -> InitialEd
     n = binding.size
     face_edit = editable_faces(len(human_v), faces)
     face_delta = np.linalg.norm((target_v - human_v)[faces].mean(axis=1), axis=1).astype(np.float32)
-    face_disp = robust01(face_delta, 0.10, 0.985)
+    displacement = robust01(face_delta, 0.10, 0.985)
 
-    tgt_app_min = 0.55
-    face_tgt_geo = np.clip(face_disp * face_edit.astype(np.float32), 0, 1)
-    face_tgt_app_seed = np.clip((tgt_app_min + (1.0 - tgt_app_min) * face_disp) * face_edit.astype(np.float32), 0, 1)
+    appearance_floor = 0.55
+    face_geometry = np.clip(displacement * face_edit.astype(np.float32), 0, 1)
+    face_appearance = np.clip((appearance_floor + (1.0 - appearance_floor) * displacement) * face_edit.astype(np.float32), 0, 1)
     # Project face actions to Gaussians through the mesh binding.
-    face_idx = np.clip(binding, 0, face_tgt_geo.size - 1)
-    tgt_geo = face_tgt_geo[face_idx]
-    tgt_app_seed = face_tgt_app_seed[face_idx]
+    face_idx = np.clip(binding, 0, face_geometry.size - 1)
+    geometry = face_geometry[face_idx]
+    appearance_seed = face_appearance[face_idx]
 
     true_hair = (material == HAIR_LIKE) & dark_hair(source.luminance, source.saturation)
-    hair_preserve = true_hair & (tgt_geo <= 0.30)
+    hair_preserve = true_hair & (geometry <= 0.30)
     hair_edit = true_hair & ~hair_preserve
     # Preserve only source regions that are reliable across character edits.
     # The broad eye/eyebrow material label is intentionally not preserved,
@@ -124,47 +124,42 @@ def initial_maps(human_v, target_v, faces, source: SourceMaterials) -> InitialEd
     lip_inner = fine == INNER_LIP_FINE_ID
     teeth = material == TEETH_PRESERVE
     eye_or_brow = material == EYE_PRESERVE
-    src_pres_region = hair_preserve | lip_inner | teeth
+    preserved = hair_preserve | lip_inner | teeth
 
-    # Target appearance is not simply "not source preserve". It means the
-    # Gaussian has enough material/mesh evidence to receive target appearance
-    # supervision. Everything else becomes uncertain/cleanup territory.
+    # Material support allows edits even when local deformation is small.
     target_appearance_region = (
         np.isin(material, [SKIN_FACE, SKIN_NECK, SKIN_EAR])
         | eye_or_brow
         | hair_edit
-        | ((fine >= 0) & ~src_pres_region & (tgt_app_seed > 0.05))
+        | ((fine >= 0) & ~preserved & (appearance_seed > 0.05))
     )
 
-    source_color_keep = np.zeros(n, np.float32)
-    source_color_keep[hair_preserve] = SOURCE_HAIR_RGB_WEIGHT
-    source_color_keep[lip_inner] = INNER_LIP_RGB_WEIGHT
-    source_color_keep[teeth] = TEETH_RGB_WEIGHT
+    preservation_rgb = np.zeros(n, np.float32)
+    preservation_rgb[hair_preserve] = SOURCE_HAIR_RGB_WEIGHT
+    preservation_rgb[lip_inner] = INNER_LIP_RGB_WEIGHT
+    preservation_rgb[teeth] = TEETH_RGB_WEIGHT
 
-    source_volume_keep = np.zeros(n, np.float32)
-    source_volume_keep[src_pres_region] = SOURCE_ALPHA_WEIGHT
+    preservation_coverage = np.zeros(n, np.float32)
+    preservation_coverage[preserved] = SOURCE_ALPHA_WEIGHT
 
-    tgt_app = np.zeros(n, np.float32)
-    tgt_app[target_appearance_region] = np.maximum(tgt_app_seed[target_appearance_region], 0.86)
-    tgt_app[src_pres_region] = 0.0
+    appearance = np.zeros(n, np.float32)
+    appearance[target_appearance_region] = np.maximum(appearance_seed[target_appearance_region], 0.86)
+    appearance[preserved] = 0.0
 
-    # Source-preserved regions should not receive target geometry, target
-    # appearance, or new support insertion. Cloth is handled only by the
-    # upstream source checkpoint pruning step, so no cloth-specific route is
-    # assigned here.
-    tgt_geo[src_pres_region] = np.minimum(tgt_geo[src_pres_region], 0.03)
+    # RGB confidence only affects uncertainty. Hair refinement uses coverage for preservation.
+    geometry[preserved] = np.minimum(geometry[preserved], 0.03)
 
     active_region = np.maximum.reduce([
-        source_color_keep,
-        source_volume_keep,
-        tgt_app,
-        tgt_geo,
+        preservation_rgb,
+        preservation_coverage,
+        appearance,
+        geometry,
     ])
     uncertain_region = np.clip(1.0 - active_region, 0, 1)
     return InitialEditability(
-        target_geometry=tgt_geo,
-        target_appearance=tgt_app,
-        source_volume=source_volume_keep,
+        target_geometry=geometry,
+        target_appearance=appearance,
+        preservation_coverage=preservation_coverage,
         uncertainty=uncertain_region,
         preserve_material=lip_inner | teeth,
     )

@@ -20,7 +20,6 @@ from emma.algorithms.morphing.optimizer.views.cameras import (
     build_minicam_from_saved_json, pick_reference_scene_camera,
 )
 from emma.rendering.model import render
-from emma.rendering.multiview import scene_cameras
 
 
 class SourceHair(NamedTuple):
@@ -81,7 +80,7 @@ def parse_hair(rgb: np.ndarray, processor, model) -> np.ndarray:
 
 
 @torch.no_grad()
-def source_hair(gaussians, scene, source: SourceMaterials, parser, camera_ids) -> SourceHair:
+def source_hair(gaussians, cameras, source: SourceMaterials, parser) -> SourceHair:
     """Measure hair evidence on frame zero, before neutralizing the source pose."""
     binding = source.binding
     n = binding.size
@@ -97,7 +96,7 @@ def source_hair(gaussians, scene, source: SourceMaterials, parser, camera_ids) -
     face_total = np.zeros((num_faces,), np.float64)
     face_hit = np.zeros((num_faces,), np.float64)
 
-    for _, _, cam in scene_cameras(scene, 0, camera_ids):
+    for _, _, cam in cameras:
         pkg = render(cam, gaussians, pipe, bg)
         rgb_t = pkg['render'].detach().float().cpu().clamp(0, 1)
         rgb = rgb_t.permute(1, 2, 0).numpy()
