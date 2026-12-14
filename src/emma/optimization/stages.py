@@ -1,7 +1,6 @@
 """Run each GPU-intensive pass in a fresh process to release CUDA memory."""
 
 from argparse import Namespace
-from types import SimpleNamespace
 import json
 import os
 from pathlib import Path
@@ -33,7 +32,6 @@ def subdivide_warmup(inputs, paths, views, signature):
         raise RuntimeError(f"unverified subdivision at {paths.birth_dir}. Choose a fresh --run-id.")
 
     gaussians, cameras, timestep = load_views(views)
-    pipeline = SimpleNamespace(debug=False, compute_cov3D_python=False, convert_SHs_python=False)
     background = torch.ones(3, device=gaussians._xyz.device)
     policy = PAPER_SETTINGS.variable_children
     if resume:
@@ -42,10 +40,10 @@ def subdivide_warmup(inputs, paths, views, signature):
         from optimize_character import precompute_mv_pose_mesh_states
 
         states, base = precompute_mv_pose_mesh_states(gaussians, cameras, timestep)
-        targets = color_targets(gaussians, cameras, states, base, pipeline, inputs.target_obj, policy)
+        targets = color_targets(gaussians, cameras, states, base, inputs.target_obj, policy)
     else:
         selected, radius, targets = select_parents(
-            gaussians, cameras, timestep, pipeline, background,
+            gaussians, cameras, timestep, background,
             inputs.target_obj, inputs.route_dir, PAPER_SETTINGS.selector, policy,
         )
         paths.selector_dir.mkdir(parents=True, exist_ok=False)
@@ -53,10 +51,10 @@ def subdivide_warmup(inputs, paths, views, signature):
             np.save(path, values, allow_pickle=False)
         publish_stage_receipt(
             receipt=receipt, stage_id="select", recipe_fingerprint=signature,
-            outputs=paths_to_check, processes=[],
+            outputs=paths_to_check,
         )
     subdivide_avatar(
-        gaussians, targets, timestep, pipeline, background,
+        gaussians, targets, timestep, background,
         selected_np=selected, mean_radius=radius,
         deformation_path=inputs.subdivision_geometry, policy=policy,
         output_dir=paths.birth_dir, checkpoint_path=paths.birth_checkpoint,
@@ -101,11 +99,10 @@ def run_stage(stage: str, inputs: OptimizationInputs, paths: OptimizationPaths, 
     elif stage == "subdivide":
         subdivide_warmup(inputs, paths, Namespace(
             **views, checkpoint=str(paths.warmup_checkpoint),
-            output_dir=str(paths.root / "subdivision-scene"),
         ), selection_signature)
     elif stage == "appearance":
         finish_sh0(Namespace(
-            **views, checkpoint=str(paths.joint_checkpoint), output_dir=str(paths.sh0_dir),
+            **views, checkpoint=str(paths.joint_checkpoint),
             route_dir=str(paths.joint_routes), save_checkpoint=str(paths.sh0_checkpoint),
             epochs=settings.sh0_epochs, feature_lr=settings.sh0_feature_lr,
             checkpoint_iteration=settings.sh0_checkpoint_iteration,
@@ -119,7 +116,6 @@ def run_stage(stage: str, inputs: OptimizationInputs, paths: OptimizationPaths, 
             checkpoint=str(paths.hair_surface_checkpoint if with_hair else paths.sh0_checkpoint),
             expected_source_iteration=hair.surface_iterations if with_hair else settings.sh0_checkpoint_iteration,
             front_reliable_protect_mask=str(inputs.front_reliable_protect_mask),
-            output_dir=str(paths.first_surface_dir),
             joint_checkpoint=str(paths.final_checkpoint),
         ), settings.first_surface)
     else:

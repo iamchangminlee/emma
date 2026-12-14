@@ -102,8 +102,7 @@ def extend_routes(context, original, expanded) -> None:
     original_count = checkpoint_count(paths.warmup_checkpoint)
     count = checkpoint_count(paths.birth_checkpoint)
     parents = _load_index_vector(paths.birth_parent_lineage, "Gaussian parents")
-    slots = _load_index_vector(paths.birth_lineage_slot, "Child slots")
-    if (parents.size != count or slots.size != count or count < original_count
+    if (parents.size != count or count < original_count
             or not np.array_equal(parents[:original_count], np.arange(original_count))
             or np.any(parents < 0) or np.any(parents >= original_count)):
         raise RouteMaterializerError("subdivision lineage does not match the checkpoint")

@@ -9,6 +9,7 @@ import stat
 from pathlib import Path
 from typing import Any
 
+from emma.inputs.face_parser import PARSER_FILES, verify_parser
 from emma.runtime.integrity import sha256_bytes, sha256_json
 
 DETACHED_MANIFEST_NAME = "detached_bundle_manifest.json"
@@ -17,7 +18,7 @@ _CHUNK_BYTES = 8 * 1024 * 1024
 
 
 class InputContractError(RuntimeError):
-    """Raised when a detached scientific input is missing or has changed."""
+    """A saved input is missing, unsafe or has changed."""
 
 
 def _sha256_file(path: Path, *, borrowed: bool = False) -> str:
@@ -128,9 +129,9 @@ def _tree_records(root: Path, *, borrowed: bool, files: tuple[Path, ...] | None)
     return records
 
 
-def describe_detached_artifact(path: Path, artifact_type: str, *, borrowed: bool = False,
-                               files: tuple[Path, ...] | None = None) -> dict[str, Any]:
+def describe_input(path: Path, role: str, *, borrowed: bool = False, parser_cache: bool = False) -> dict[str, Any]:
     """Allow hard links only in the user's original files, never in the saved copy."""
+    artifact_type = "directory_tree" if role in {"source_scene", "face_parser_model"} else "regular_file"
     try:
         status = path.lstat()
     except OSError as error:
@@ -143,7 +144,10 @@ def describe_detached_artifact(path: Path, artifact_type: str, *, borrowed: bool
             "size_bytes": status.st_size,
         }
     if artifact_type == "directory_tree" and stat.S_ISDIR(status.st_mode):
+        files = PARSER_FILES if role == "face_parser_model" and parser_cache else None
         members = _tree_records(path, borrowed=borrowed, files=files)
+        if role == "face_parser_model":
+            verify_parser(path, digests={m["relative_path"]: m["sha256"] for m in members})
         return {
             "artifact_type": "directory_tree",
             "member_count": len(members),
@@ -178,8 +182,8 @@ def load_manifest(path: Path, expected_sha256: str) -> dict[str, Any]:
     return document
 
 
-def verify_inputs(root: Path, records: list[dict], required: dict[str, str]) -> tuple[list[dict], dict]:
-    """Check the saved files, including the full scene and parser trees, before any reuse."""
+def verify_inputs(root: Path, records: list[dict], required: dict[str, str], *, for_export=False) -> tuple[list[dict], dict]:
+    """Verify saved inputs before use. Exports never open the parser."""
     if not root.is_dir() or root.resolve() != root:
         raise InputContractError(f"unsafe input directory: {root}")
     by_path = {row["logical_path"]: row for row in records}
@@ -193,13 +197,15 @@ def verify_inputs(root: Path, records: list[dict], required: dict[str, str]) -> 
         expected = by_path.get(key)
         if not expected or expected["logical_role"] != role or path.resolve() != path:
             raise InputContractError(f"missing or redirected {role}: {path}")
-        kind = "directory_tree" if role in {"source_scene", "face_parser_model"} else "regular_file"
-        actual = describe_detached_artifact(path, kind)
+        if for_export and role == "face_parser_model":
+            actual = {k: expected[k] for k in ("artifact_type", "member_count", "sha256", "size_bytes")}
+        else:
+            actual = describe_input(path, role)
         if any(expected.get(field) != value for field, value in actual.items()):
             raise InputContractError(f"saved {role} changed: {path}. Use a fresh --run-id.")
         observations.append(dict(logical_path=key, **actual))
         inputs.append(dict(logical_path=key, logical_role=role, path=str(path),
-                           artifact_type=kind, size_bytes=actual["size_bytes"], sha256=actual["sha256"]))
+                           artifact_type=actual["artifact_type"], size_bytes=actual["size_bytes"], sha256=actual["sha256"]))
     observations.sort(key=lambda item: item["logical_path"])
     return inputs, {
         "checked_records": len(inputs), "errors": [], "valid": True,

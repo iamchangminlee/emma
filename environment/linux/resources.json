@@ -1,6 +1,6 @@
 {
-  "software_sha256": "b70a412e6b14944c9b063dc11465d10f9b2fac48a99eb0ec489fe0a3dfb89103",
-  "software_files": 5317,
+  "software_sha256": "88f1c5d022e4986d58de85f252745392d86e02574f983e93266eab23911bbca8",
+  "software_files": 5313,
   "models": [
     {
       "source": "upstream/ga/flame_model/flame.py",
@@ -28,7 +28,7 @@
     },
     {
       "source": "upstream/editor/scene/flame_gaussian_model.py",
-      "sha256": "6a0added1af840b3fd244301fcea1f1425df104e47c197fbf53e2a18399afcd4",
+      "sha256": "11f830f44cb3cccf4e0bebd20597ad851ffd5b07538cc23f93aff143461048a9",
       "destinations": [
         "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/scene/flame_gaussian_model.py"
       ],
@@ -36,7 +36,7 @@
     },
     {
       "source": "upstream/editor/scene/gaussian_model.py",
-      "sha256": "67e0340e17b1805bfc81c3813262b477d62562a724582b17587eabc8347dbd8a",
+      "sha256": "46f8d4cef621ca78562b8155293de093544a4b0ebb473462d126b6c492b05a61",
       "destinations": [
         "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/scene/gaussian_model.py"
       ],
@@ -59,14 +59,6 @@
       "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/utils/loss_utils.py"
     },
     {
-      "source": "upstream/editor/utils/thmodel.py",
-      "sha256": "0efc63b310bbaee4c7ecdb4f6fd8164948a1c7d42efe6f8af964a270893815d3",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/utils/thmodel.py"
-      ],
-      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/utils/thmodel.py"
-    },
-    {
       "source": "upstream/editor/utils/vector_ops.py",
       "sha256": "b576e9d1cf247c1246bf1f20256190f5855fa5442d656b1a7e623aa4c9735ff5",
       "destinations": [
@@ -75,25 +67,8 @@
       "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/utils/vector_ops.py"
     },
     {
-      "source": "upstream/editor/utils/viewer_utils.py",
-      "sha256": "fd2751a664dbde14c0a09652eda1882480211e5b6cb85c098fcb7a0a9a51341a",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/GaussianAvatar-Editor/utils/viewer_utils.py"
-      ],
-      "url": "https://raw.githubusercontent.com/Lxiangyue/GaussianAvatar-Editor/0817cd8ec6ffd060caf4a76ecf987d5cd2b46b8c/utils/viewer_utils.py"
-    },
-    {
-      "source": "upstream/vhap/vhap/combine_nerf_datasets.py",
-      "sha256": "2081f7bac2b3fb5ba04fb5a414f68f9b04a20f3df8837f9ae30e3a43f1037a1d",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/combine_nerf_datasets.py",
-        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/combine_nerf_datasets.py"
-      ],
-      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/combine_nerf_datasets.py"
-    },
-    {
       "source": "upstream/vhap/vhap/config/base.py",
-      "sha256": "4550631ba187c5813bf302bdc8897396f226a56347ce1b129592fb1638ca7d3a",
+      "sha256": "039b458d8ff98c7b2e5bad70b41295b24493b8a364f7819775b42df8e4de4fc5",
       "destinations": [
         "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/config/base.py",
         "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/config/base.py"
@@ -156,7 +131,7 @@
     },
     {
       "source": "upstream/vhap/vhap/data/video_dataset.py",
-      "sha256": "f80e436bdf4852648d53617d2388503900c5b186d703e8035f7117360a9e0217",
+      "sha256": "c8c68a4a1f6751b43309144a589fc7643e43be3831f93b25fb5bea087f1e7e4f",
       "destinations": [
         "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/data/video_dataset.py",
         "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/data/video_dataset.py"
@@ -164,53 +139,8 @@
       "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/data/video_dataset.py"
     },
     {
-      "source": "upstream/vhap/vhap/export_as_nerf_dataset.py",
-      "sha256": "bd9f040f89988aaf61bb6760e5f252e3a155f062436b5942005d7162f5bfac0b",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/export_as_nerf_dataset.py",
-        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/export_as_nerf_dataset.py"
-      ],
-      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/export_as_nerf_dataset.py"
-    },
-    {
-      "source": "upstream/vhap/vhap/flame_editor.py",
-      "sha256": "89b787047284c8224f8e05ffcefaabc38f1c66b980d257e2ec021f8fd49485e0",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/flame_editor.py",
-        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/flame_editor.py"
-      ],
-      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/flame_editor.py"
-    },
-    {
-      "source": "upstream/vhap/vhap/flame_viewer.py",
-      "sha256": "aa814192550660c4cc939e6c86858bb9eec3e13f4d67bbcffb7f33c2c32a57f1",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/flame_viewer.py",
-        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/flame_viewer.py"
-      ],
-      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/flame_viewer.py"
-    },
-    {
-      "source": "upstream/vhap/vhap/generate_flame_uvmask.py",
-      "sha256": "8611042f02002edbbba7dace1d5e4d301d7c2f0a6e1f209944cc441009d12776",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/generate_flame_uvmask.py",
-        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/generate_flame_uvmask.py"
-      ],
-      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/generate_flame_uvmask.py"
-    },
-    {
-      "source": "upstream/vhap/vhap/img_export_as_nerf_dataset.py",
-      "sha256": "1ae6437618612942d0586d20c10b17e09bb947871800d5a9df0c5c0e507941a2",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/img_export_as_nerf_dataset.py",
-        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/img_export_as_nerf_dataset.py"
-      ],
-      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/export_as_nerf_dataset.py"
-    },
-    {
       "source": "upstream/vhap/vhap/img_track.py",
-      "sha256": "a50fc78ae7ff62ec4bbc478268e552d04828e6e3e7e41e5a68c33302213b4a1b",
+      "sha256": "3f73a09fa279a4d332f027cd4f8315dc7e43371d71cdca839f352334fb8979e3",
       "destinations": [
         "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/img_track.py",
         "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/img_track.py"
@@ -219,7 +149,7 @@
     },
     {
       "source": "upstream/vhap/vhap/model/flame.py",
-      "sha256": "cb497159046bcfdddc09b5b3c379e8160519c4a2eb65160ac4cc06256929958f",
+      "sha256": "b3d1573001c960f6ac142f827d71e066b43bfda3f5aac74609476d0f16fd82cd",
       "destinations": [
         "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/model/flame.py",
         "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/model/flame.py"
@@ -237,48 +167,12 @@
     },
     {
       "source": "upstream/vhap/vhap/model/tracker.py",
-      "sha256": "9b194419a96213d37862d45ee85db5878961b8f72cf5c7b1225aea06148cdc95",
+      "sha256": "954ded3f7edc9ab8fd4762615b37defd431d89a6cc0a08c9900cb8fe09c0b791",
       "destinations": [
         "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/model/tracker.py",
         "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/model/tracker.py"
       ],
       "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/model/tracker.py"
-    },
-    {
-      "source": "upstream/vhap/vhap/preprocess_video.py",
-      "sha256": "ab110c78dd11070d4e378a37015068745885c2b687adb60705a2f534367269b0",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/preprocess_video.py",
-        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/preprocess_video.py"
-      ],
-      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/preprocess_video.py"
-    },
-    {
-      "source": "upstream/vhap/vhap/track.py",
-      "sha256": "fcefac68815255db2a413dc11cd77311450d600eb621d3b792ed657e692f3173",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/track.py",
-        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/track.py"
-      ],
-      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/track.py"
-    },
-    {
-      "source": "upstream/vhap/vhap/track_nersemble.py",
-      "sha256": "e13ec3ff50ca86cccbe883fef32ac32b4934d8ef89d658b206373eb6869489a8",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/track_nersemble.py",
-        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/track_nersemble.py"
-      ],
-      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/track_nersemble.py"
-    },
-    {
-      "source": "upstream/vhap/vhap/track_nersemble_v2.py",
-      "sha256": "360d682d85f85103b148b545fe7a0c86efa408531db4e5c4437542f040ec751d",
-      "destinations": [
-        "staging/dependencies/emms-scientific-runtime-v1-adbd99b82822467dc326/third_party/VHAP/vhap/track_nersemble_v2.py",
-        "staging/dependencies/emms-vhap-preprocess-v1-af6e941ed862d7b41366/vhap/track_nersemble_v2.py"
-      ],
-      "url": "https://raw.githubusercontent.com/ShenhanQian/VHAP/6e1e770e221d3c3d24498719308d21bd9e6e4c27/vhap/track_nersemble_v2.py"
     },
     {
       "source": "upstream/vhap/vhap/util/camera.py",

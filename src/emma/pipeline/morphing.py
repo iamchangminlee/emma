@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 from emma.algorithms.morphing.routes import controls, materialize
-from emma.algorithms.morphing.optimizer import artifacts, schedule
+from emma.algorithms.morphing.optimizer import schedule
 from emma.optimization.context import optimization_context, verify_final_checkpoint
 from emma.optimization.process import (
     PYTHON, build_environment, publish_stage_receipt, GA_ROOT,
@@ -33,12 +33,10 @@ def run_schedule(context, step):
 
     def fit(name, initial, checkpoint, iterations, routes):
         directory = checkpoint.parent.parent
-        if name in ("warmup", "joint"):
-            routes = {key: path for key, path in routes.items() if key != "hair2skin"}
         settings = schedule.fitting_settings(
-            name, context.inputs, initial, directory, iterations, routes
+            name, context.inputs, initial, directory, iterations, routes, initial_count
         )
-        step(name, checkpoint=checkpoint, settings=settings, routes=routes)
+        step(name, checkpoint=checkpoint, settings=settings)
 
     # Mesh-guided initialization and initial optimization on the source topology.
     if paths.controls_dir.exists() and not (paths.stage_receipts / "initialize.json").exists():
@@ -54,14 +52,14 @@ def run_schedule(context, step):
         context.recipe.warmup_iterations, original)
 
     # Adaptive subdivision and joint geometry/appearance optimization.
-    step("subdivide", [paths.birth_checkpoint, paths.birth_child_counts,
-                       paths.birth_parent_lineage, paths.birth_lineage_slot],
+    step("subdivide", [paths.birth_checkpoint, paths.birth_parent_lineage],
          selection=(paths.selector_parents, paths.mean_radius, paths.stage_receipts / "select.json"))
     expanded = materialize.subdivided_routes(paths.joint_routes)
     step("child-maps", list(expanded.values()),
          action=lambda: materialize.extend_routes(context, original, expanded))
+    materialize.validate_routes(paths.birth_checkpoint, expanded)
     fit("joint", paths.birth_checkpoint, paths.joint_checkpoint, context.recipe.joint_iterations, expanded)
-    step("appearance", checkpoint=paths.sh0_checkpoint, routes=expanded)
+    step("appearance", checkpoint=paths.sh0_checkpoint)
 
     # The two hair passes share one mask, with different trainable attributes.
     hair = context.recipe.hair_to_skin
@@ -73,17 +71,18 @@ def run_schedule(context, step):
             hair.appearance_iterations, hair_routes)
         fit("hair-surface", paths.hair_appearance_checkpoint, paths.hair_surface_checkpoint,
             hair.surface_iterations, hair_routes)
-    step("refine-hair" if apply_hair else "refine", checkpoint=paths.final_checkpoint, routes=expanded)
+    step("refine-hair" if apply_hair else "refine", checkpoint=paths.final_checkpoint)
 
 
-def morph_avatar(plan: EditPlan, target: Supervision, *, gpu: int) -> Path:
+def morph_avatar(plan: EditPlan, target: Supervision, maps: dict, *, gpu: int) -> Path:
     """Run the paper schedule. Each verified receipt depends on its predecessor."""
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
         raise MorphingError("gpu must be a non-negative integer")
-    case_key, run_id = plan.case.legacy_case_key, plan.run_id
-    context = optimization_context(plan, target)
+    case_key, run_id = plan.case.key, plan.run_id
+    context = optimization_context(plan, target, maps)
     paths = context.paths
     implementation = implementation_fingerprint(fitting_only=True)
+    identity_hash = sha256(context.inputs.target_param)
     map_digest = sha256(context.inputs.map_manifest)
     previous = map_digest
     fitting_fingerprint = fingerprint({
@@ -94,7 +93,7 @@ def morph_avatar(plan: EditPlan, target: Supervision, *, gpu: int) -> Path:
         "core_profile": sha256(EMMS_SOURCE_ROOT / "environment/linux/core.json"),
     })
     if os.path.lexists(paths.final_manifest):
-        verify_final_checkpoint(context, fitting_fingerprint=fitting_fingerprint)
+        verify_final_checkpoint(plan, paths, fitting_fingerprint=fitting_fingerprint)
         return paths.final_manifest
 
     for directory in (paths.root, paths.stage_receipts, paths.logs):
@@ -102,12 +101,10 @@ def morph_avatar(plan: EditPlan, target: Supervision, *, gpu: int) -> Path:
             raise MorphingError(f"unsafe output directory: {directory}")
         directory.mkdir(parents=True, exist_ok=True)
 
-    environment = build_environment(run_id=run_id, gpu=gpu, output_root=paths.root)
-    # Workers inherit the paths already authenticated by the parent. They
-    # retain independent CUDA processes and RNG state.
+    environment = build_environment(run_id=run_id, gpu=gpu)
     environment["EMMA_OPTIMIZATION_INPUTS"] = json.dumps([vars(context.inputs), vars(paths)], default=str)
 
-    def step(name, outputs=(), *, checkpoint=None, action=None, settings=None, routes=None, selection=()):
+    def step(name, outputs=(), *, checkpoint=None, action=None, settings=None, selection=()):
         """Authenticate each stage before allowing the next GPU worker to read it."""
         nonlocal previous
         if checkpoint is not None:
@@ -129,40 +126,45 @@ def morph_avatar(plan: EditPlan, target: Supervision, *, gpu: int) -> Path:
                     raise MorphingError(
                         f"unverified {name} output at {path}. Choose a fresh --run-id."
                     )
-            records = []
             if action is not None:
                 action()
             else:
                 if settings is None:
-                    argv = [PYTHON, "-m", "emma.optimization.stages", name]
+                    argv = ["emma.optimization.stages", name]
                     if selection:
                         argv.append(signature)
                 else:
-                    artifacts.publish_settings(settings_file, settings, context.inputs, routes)
-                    argv = [PYTHON, "-m", "emma.algorithms.morphing.optimizer.backend", settings_file]
-                records.append(run_worker(
+                    settings_file.parent.mkdir(parents=True, exist_ok=False)
+                    document = {"schema_version": 1, "settings": settings}
+                    document["manifest_payload_sha256"] = fingerprint(document)
+                    write_exclusive(settings_file, json.dumps(document, indent=2).encode())
+                    argv = ["emma.algorithms.morphing.optimizer.backend", settings_file]
+                run_worker(
                     "OPT", name, argv, python=PYTHON, cwd=GA_ROOT,
                     environment=environment, log_root=paths.logs, timeout=10800,
-                ))
-            if routes is not None:
-                materialize.validate_routes(checkpoint, routes)
-            publish_stage_receipt(receipt=receipt, stage_id=name, recipe_fingerprint=signature,
-                                  outputs=inventory, processes=records)
+                )
+            publish_stage_receipt(receipt=receipt, stage_id=name, recipe_fingerprint=signature, outputs=inventory)
         previous = sha256(receipt)
 
     run_schedule(context, step)
 
     if implementation_fingerprint(fitting_only=True) != implementation:
         raise MorphingError("EMMA source changed during optimization. Choose a fresh --run-id.")
+    identity = context.inputs.target_param
+    if sha256(identity) != identity_hash:
+        raise MorphingError("Fitted identity changed during optimization. Choose a fresh --run-id.")
     document = {
+        "input_manifest_sha256": plan.input_bundle.manifest_sha256,
+        "supervision_id": plan.supervision_id, "map_id": plan.map_id,
         "status": "completed", "case_key": case_key, "run_id": run_id,
         "recipe_fingerprint": context.recipe.fingerprint,
         "fitting_fingerprint": fitting_fingerprint,
         "map_manifest_sha256": map_digest,
         "last_stage_sha256": previous,
-        "artifacts": {"final_checkpoint": {
-            "path": str(paths.final_checkpoint), "sha256": sha256(paths.final_checkpoint),
-        }},
+        "artifacts": {
+            "final_checkpoint": {"path": str(paths.final_checkpoint), "sha256": sha256(paths.final_checkpoint)},
+            "fitted_identity": {"path": str(identity), "size_bytes": identity.stat().st_size, "sha256": identity_hash},
+        },
     }
     document["manifest_payload_sha256"] = fingerprint(document)
     write_exclusive(paths.final_manifest, (json.dumps(document, indent=2) + "\n").encode())

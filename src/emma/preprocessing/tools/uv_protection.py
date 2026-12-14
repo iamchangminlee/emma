@@ -1,7 +1,5 @@
 """Build the UV masks and checker material for completing the side views."""
 
-from pathlib import Path
-
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -57,24 +55,6 @@ def release_boundary(clean, surface, excluded, width):
     return protected, weights, outside | released
 
 
-def _write_mask_obj(source: Path, output: Path, texture: Path) -> None:
-    lines: list[str] = []
-    replaced = False
-    material = output.with_suffix(".mtl")
-    for line in source.read_text(encoding="utf-8", errors="ignore").splitlines():
-        if line.startswith("mtllib "):
-            lines.append(f"mtllib {material.name}")
-            replaced = True
-        else:
-            lines.append(line)
-    if not replaced:
-        lines.insert(0, f"mtllib {material.name}")
-    output.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    material.write_text(
-        f"newmtl Material\nmap_Kd {texture.name}\n", encoding="utf-8"
-    )
-
-
 def prepare_uv_protection(context: TargetPreprocessContext) -> None:
     paths, recipe = context.paths, context.recipe
     with Image.open(paths.front_refit_texture) as image:
@@ -104,4 +84,3 @@ def prepare_uv_protection(context: TargetPreprocessContext) -> None:
     Image.fromarray(protected.astype(np.uint8) * 255).save(paths.protect_mask)
     Image.fromarray(np.clip(weight * 255.0 + 0.5, 0, 255).astype(np.uint8)).save(paths.consensus_update_mask)
     Image.fromarray(checker.astype(np.uint8) * 255).convert("RGB").save(paths.checker_texture)
-    _write_mask_obj(paths.front_refit_mesh, paths.checker_mesh, paths.checker_texture)

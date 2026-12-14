@@ -1,7 +1,7 @@
 """Side-view mesh supervision and source coverage in the paper optimizer."""
 
 from emma.algorithms.morphing.objectives.multiview.masks import alpha_edge, masked_mean, resize_to_view
-from optimize_character import render_gaussian_alpha_map
+from emma.rendering.model import render_gaussian_alpha_map
 from emma.algorithms.morphing.objectives.photometric import (
     weighted_image_gradient_loss,
     weighted_l1_loss,
@@ -21,6 +21,7 @@ def side_view_loss(rgb, alpha, target, args):
     weight = (mesh * alpha.detach()).clamp(0, 1)
     if target.trust is not None:
         weight = (weight * target.trust).clamp(0, 1)
+    weight = weight.to(rgb)
     color = weighted_l1_loss(rgb, target.rgb, weight)
     gradient = weighted_image_gradient_loss(rgb, target.rgb, weight)
     appearance = args.canonical_mvc_mesh_rgb_weight * (color + args.canonical_mvc_mesh_rgb_gradient_weight * gradient)
@@ -39,6 +40,6 @@ def side_view_loss(rgb, alpha, target, args):
     return sum(losses), appearance if sh0_only else None
 
 
-def multiview_mesh_loss(rgb, cam, gaussians, pipe, target, args):
-    alpha = render_gaussian_alpha_map(gaussians, cam, pipe).to(rgb)
+def multiview_mesh_loss(rgb, cam, gaussians, target, args):
+    alpha = render_gaussian_alpha_map(gaussians, cam).to(rgb)
     return side_view_loss(rgb, resize_to_view(alpha, rgb.shape[-2:]), target, args)

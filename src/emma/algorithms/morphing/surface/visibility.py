@@ -22,7 +22,7 @@ def render_target_mesh(renderer, mesh, gaussians, camera, protect_mask=None):
     )[None, ...]
     v_clip = torch.bmm(v_homo, mvp.transpose(1, 2)).float()
     faces = mesh.f.int()
-    rast, rast_db = dr.rasterize(renderer.glctx, v_clip, faces, (render_height, render_width))
+    rast, rast_db = dr.rasterize(renderer, v_clip, faces, (render_height, render_width))
     hard_foreground = rast[..., 3:] > 0
 
     depth_attr = v_clip[..., 2:3] / v_clip[..., 3:4].clamp_min(1e-8)
@@ -133,13 +133,13 @@ def detach_fixed_pose(gaussians) -> None:
             setattr(gaussians, name, value.detach())
 
 
-def render_contribution_alpha(gaussians, camera, group: torch.Tensor, pipe) -> torch.Tensor:
-    from optimization_full_gs_confidence_canonical_mvc import render_precomputed_color_tensor
+def render_contribution_alpha(gaussians, camera, group: torch.Tensor) -> torch.Tensor:
+    from emma.rendering.model import render
 
-    colors = group.to(device=gaussians.get_xyz.device, dtype=gaussians.get_xyz.dtype)
+    colors = group.to(device=gaussians._xyz.device, dtype=gaussians._xyz.dtype)
     colors = colors[:, None].expand(-1, 3)
     black = torch.zeros(3, device=colors.device, dtype=colors.dtype)
-    return render_precomputed_color_tensor(gaussians, camera, colors, black, pipe).mean(
+    return render(camera, gaussians, black, colors=colors)["render"].mean(
         dim=0, keepdim=True
     ).clamp(0.0, 1.0)
 
@@ -157,13 +157,13 @@ def load_uv_mask_albedo(path: str, device: torch.device) -> torch.Tensor:
     )
 
 
-def contributor_mass(gaussians, camera, pipe, problem_mask):
+def contributor_mass(gaussians, camera, problem_mask):
     """Accumulate each Gaussian's T * alpha over under-covered pixels."""
-    from optimization_full_gs_confidence_canonical_mvc import render_precomputed_color_tensor
+    from emma.rendering.model import render
 
-    probe = torch.zeros_like(gaussians.get_xyz, requires_grad=True)
+    probe = torch.zeros_like(gaussians._xyz, requires_grad=True)
     black = probe.new_zeros(3)
-    rendered = render_precomputed_color_tensor(gaussians, camera, probe, black, pipe)
+    rendered = render(camera, gaussians, black, colors=probe)["render"]
     mask = problem_mask.to(device=probe.device, dtype=probe.dtype).unsqueeze(0)
     mass_rgb, = torch.autograd.grad((rendered * mask).sum(), probe)
     mass = torch.nan_to_num(mass_rgb.mean(dim=1), nan=0.0, posinf=0.0, neginf=0.0)

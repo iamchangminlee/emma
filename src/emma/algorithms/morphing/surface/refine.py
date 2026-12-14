@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from types import SimpleNamespace
 
 import numpy as np
 import torch
@@ -15,10 +14,8 @@ from emma.optimization.settings import FirstSurfaceRecipe
 from emma.algorithms.morphing.surface import visibility
 from emma.algorithms.morphing.surface.inputs import (
     FirstSurfaceError,
-    checkpoint_iteration,
-    enforce_invariants,
-    freeze_validation_state,
-    snapshot_invariant_state,
+    freeze_surface,
+    validate_surface,
     validate_arguments,
     verify_source_timestep_motion,
 )
@@ -34,9 +31,7 @@ def refine_first_surface(arguments: argparse.Namespace, settings: FirstSurfaceRe
 
     from optimize_character import precompute_mv_pose_mesh_states
 
-    validate_arguments(arguments, settings)
-    output_dir = Path(arguments.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    validate_arguments(arguments)
     joint_checkpoint = Path(arguments.joint_checkpoint)
     source_iteration = arguments.expected_source_iteration
     gaussians, items, selected_timestep = load_views(arguments, expected_iteration=source_iteration)
@@ -49,14 +44,9 @@ def refine_first_surface(arguments: argparse.Namespace, settings: FirstSurfaceRe
         raise FirstSurfaceError("expected all calibrated side views and the portrait")
     items = items[1:] + items[:1]
 
-    device = gaussians.get_xyz.device
-    pipeline = SimpleNamespace(
-        debug=False,
-        compute_cov3D_python=False,
-        convert_SHs_python=False,
-    )
+    device = gaussians._xyz.device
     background = torch.ones(
-        3, device=device, dtype=gaussians.get_xyz.dtype
+        3, device=device, dtype=gaussians._xyz.dtype
     )
     textured_mesh = canonical_mvc_load_textured_obj(
         arguments.textured_mesh_obj, device=device
@@ -74,8 +64,8 @@ def refine_first_surface(arguments: argparse.Namespace, settings: FirstSurfaceRe
         / 255.0
     )
 
-    freeze_validation_state(gaussians, visibility.detach_fixed_pose)
-    initial = snapshot_invariant_state(gaussians)
+    initial = freeze_surface(gaussians)
+    sh_degree = gaussians.active_sh_degree
     pose_states, base_mesh_state = precompute_mv_pose_mesh_states(
         gaussians, items, selected_timestep,
     )
@@ -83,11 +73,10 @@ def refine_first_surface(arguments: argparse.Namespace, settings: FirstSurfaceRe
         gaussians=gaussians, items=items, pose_states=pose_states, base_mesh_state=base_mesh_state,
         textured_mesh=textured_mesh, protect_mask=protect_mask,
         front_reference=front_reference, front_id=arguments.front_id, settings=settings,
-        pipeline=pipeline,
     )
     total_rgb_pixels = attach_selected_influence(
         gaussians=gaussians, records=records, selected=selected, base_mesh_state=base_mesh_state,
-        pipeline=pipeline, mass_epsilon=settings.mass_epsilon,
+        mass_epsilon=settings.mass_epsilon,
     )
     if total_rgb_pixels <= 0:
         raise FirstSurfaceError("selected stack has no stable-foreground RGB influence")
@@ -96,17 +85,15 @@ def refine_first_surface(arguments: argparse.Namespace, settings: FirstSurfaceRe
     for optimize_opacity in (False, True):
         run_phase(
             gaussians=gaussians, records=records, selected=selected, initial=initial,
-            pipeline=pipeline, background=background, settings=settings, optimize_opacity=optimize_opacity,
+            background=background, settings=settings, optimize_opacity=optimize_opacity,
             base_mesh_state=base_mesh_state, total_rgb_pixels=total_rgb_pixels,
             total_problem_pixels=total_problem_pixels,
         )
-        enforce_invariants(
-            "color and opacity" if optimize_opacity else "color",
-            gaussians, initial, selected, allow_selected_opacity=optimize_opacity,
-            max_opacity=settings.max_opacity,
-        )
+        if not optimize_opacity and not torch.equal(gaussians._opacity, initial["_opacity"]):
+            raise FirstSurfaceError("color refinement changed opacity")
 
+    if gaussians.active_sh_degree != sh_degree:
+        raise FirstSurfaceError("surface refinement changed the SH degree")
+    validate_surface(gaussians, initial, selected, settings.max_opacity)
     joint_checkpoint.parent.mkdir(parents=True, exist_ok=True)
     torch.save((gaussians.capture(), source_iteration), joint_checkpoint)
-    if checkpoint_iteration(joint_checkpoint) != source_iteration:
-        raise FirstSurfaceError("final checkpoint iteration changed")

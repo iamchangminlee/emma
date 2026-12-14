@@ -1,29 +1,10 @@
-"""Confidence-weighted photometric objectives used by Optimizer.
-
-These functions are deliberately free of optimizer and renderer state.  They
-preserve the historical operation order so both the forward scalar and the
-gradient with respect to the rendered image remain reproducible.
-"""
+"""Confidence-weighted RGB and image-gradient losses for the side views."""
 
 from __future__ import annotations
 
 import torch
-import torch.nn.functional as F
 
 from emma.external.gaussian_avatar import gaussian_avatar_module
-
-
-def _aligned_confidence(
-    confidence: torch.Tensor, prediction: torch.Tensor
-) -> torch.Tensor:
-    if confidence.shape[-2:] != prediction.shape[-2:]:
-        confidence = F.interpolate(
-            confidence.unsqueeze(0),
-            size=prediction.shape[-2:],
-            mode="bilinear",
-            align_corners=False,
-        ).squeeze(0)
-    return confidence.to(device=prediction.device, dtype=prediction.dtype)
 
 
 def weighted_l1_loss(
@@ -34,7 +15,6 @@ def weighted_l1_loss(
 ) -> torch.Tensor:
     """Mean absolute RGB error normalized by confidence mass."""
 
-    confidence = _aligned_confidence(confidence, prediction)
     error = torch.abs(prediction - target)
     return (error * confidence).sum() / (
         confidence.sum() * prediction.shape[0] + eps
@@ -49,7 +29,6 @@ def weighted_image_gradient_loss(
 ) -> torch.Tensor:
     """Match local RGB transitions without introducing mask-boundary edges."""
 
-    confidence = _aligned_confidence(confidence, prediction)
     prediction_dx = prediction[:, :, 1:] - prediction[:, :, :-1]
     target_dx = target[:, :, 1:] - target[:, :, :-1]
     weight_dx = torch.minimum(confidence[:, :, 1:], confidence[:, :, :-1])

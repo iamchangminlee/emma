@@ -1,84 +1,58 @@
-from __future__ import annotations
+"""Prepare the two calibrated poses directly from the tracked FLAME scene."""
 
-import argparse
+import json
 import math
 from pathlib import Path
 
 import numpy as np
-import torch
+
+from emma.inputs.animation import read_motion_frame
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Export source identity and motion for VHAP initialization.")
-    parser.add_argument("--checkpoint", required=True, help="Source human GaussianAvatar checkpoint.")
-    parser.add_argument("--source-path", required=True, help="GaussianAvatar source export folder.")
-    parser.add_argument("--output-npz", required=True)
-    parser.add_argument("--ga-timestep", type=int, default=0)
-    return parser.parse_args()
+def source_frame(scene: Path, timestep: int) -> Path:
+    # GaussianAvatars takes the first mesh per split, with test overriding train.
+    for split in ("test", "train"):
+        frames = json.loads((scene / f"transforms_{split}.json").read_text())["frames"]
+        for frame in frames:
+            if frame.get("timestep_index") == timestep:
+                relative = Path(frame["flame_param_path"])
+                path = scene / relative
+                if relative.is_absolute() or ".." in relative.parts or not path.resolve().is_relative_to(scene):
+                    raise ValueError(f"FLAME frame outside the tracked scene: {path}")
+                return path
+    raise ValueError(f"No FLAME mesh for frame {timestep} in {scene}")
 
 
-def pick_timestep(arr: torch.Tensor, timestep: int) -> torch.Tensor:
-    if arr.ndim == 0:
-        return arr.detach().clone()
-    if arr.ndim >= 1 and arr.shape[0] > 1:
-        return arr[min(max(int(timestep), 0), int(arr.shape[0]) - 1)].detach().clone()
-    if arr.ndim >= 1 and arr.shape[0] == 1:
-        return arr[0].detach().clone()
-    return arr.detach().clone()
+def write_camera_motion(context) -> None:
+    """Keep the capture pose for side cameras and zero the pose for the front."""
+    paths = context.paths
+    frame = source_frame(context.inputs.source_scene, context.recipe.ga_timestep)
+    with np.load(frame, allow_pickle=False) as data:
+        shape = data["shape"].astype(np.float32)
+        offset = data["static_offset"].astype(np.float32)
+        expression_size = data["expr"].shape[-1]
+    if shape.shape not in ((300,), (1, 300)) or not np.isfinite(shape).all():
+        raise ValueError(f"Invalid FLAME shape in {frame}")
+    if offset.ndim == 2:
+        offset = offset[None]
+    if offset.shape not in ((1, 5023, 3), (1, 5143, 3)) or not np.isfinite(offset).all():
+        raise ValueError(f"Invalid FLAME static offsets in {frame}")
+    # The FLAME 2023 template gains 120 vertices when GaussianAvatars adds teeth.
+    if offset.shape[1] == 5023:
+        offset = np.pad(offset, ((0, 0), (0, 120), (0, 0)))
 
-
-def as_np(x: torch.Tensor) -> np.ndarray:
-    return x.detach().float().cpu().numpy().astype(np.float32)
-
-
-def main() -> None:
-    args = parse_args()
-    out_npz = Path(args.output_npz)
-    out_npz.parent.mkdir(parents=True, exist_ok=True)
-    from emma.preprocessing.tools.texture import load_source_scene
-
-    gaussians, _ = load_source_scene(args, out_npz.parent)
-    flame = gaussians.flame_param
-    if flame is None:
-        raise RuntimeError("The checkpoint did not load FLAME parameters.")
-    if "shape" not in flame or "static_offset" not in flame:
-        raise RuntimeError("The checkpoint must contain flame_param['shape'] and flame_param['static_offset'].")
-
-    shape = flame["shape"].detach().clone()
-    if shape.ndim > 1:
-        shape = pick_timestep(shape, args.ga_timestep)
-    static_offset = flame["static_offset"].detach().clone()
-    if static_offset.ndim == 2:
-        static_offset = static_offset.unsqueeze(0)
-    elif static_offset.ndim == 3 and static_offset.shape[0] != 1:
-        static_offset = pick_timestep(static_offset, args.ga_timestep).unsqueeze(0)
-
-    expr_dim = int(flame.get("expr", torch.zeros(1, 100)).shape[-1])
-    motion = {
-        "rotation": np.zeros((1, 3), np.float32),
-        "translation": np.zeros((1, 3), np.float32),
-        "neck_pose": np.zeros((1, 3), np.float32),
-        "jaw_pose": np.zeros((1, 3), np.float32),
-        "eyes_pose": np.zeros((1, 6), np.float32),
-        "expr": np.zeros((1, expr_dim), np.float32),
-    }
-    for key in motion:
-        if key in flame:
-            value = pick_timestep(flame[key], args.ga_timestep)
-            motion[key] = as_np(value).reshape(1, -1)
-
+    motion = read_motion_frame(frame, expression_size)
+    side = {key: value.astype(np.float32)[None] for key, value in motion.items()}
+    for key in ("jaw_pose", "eyes_pose", "expr"):
+        side[key].fill(0)
     lights = np.zeros((9, 3), np.float32)
-    lights[0, :] = math.sqrt(4.0 * math.pi)
-
-    payload = {
-        **motion,
-        "shape": as_np(shape).reshape(-1),
-        "static_offset": as_np(static_offset),
-        "lights": lights,
-        "focal_length": np.array([1.5], dtype=np.float32),
-    }
-    np.savez(out_npz, **payload)
-
-
-if __name__ == "__main__":
-    main()
+    lights[0] = math.sqrt(4.0 * math.pi)
+    side.update(shape=shape.reshape(-1), static_offset=offset, lights=lights,
+                focal_length=np.array([1.5], np.float32))
+    front = dict(side)
+    for key in ("translation", "rotation", "neck_pose"):
+        front[key] = np.zeros_like(side[key])
+    paths.source_init.mkdir(parents=True, exist_ok=True)
+    for path, pose in ((paths.source_neutral_motion, front), (paths.source_side_motion, side)):
+        with path.open("xb") as stream:
+            np.savez(stream, **pose)

@@ -14,7 +14,7 @@ from emma.rendering.multiview import posed_view, visible_target
 
 
 class ParentSelectorError(RuntimeError):
-    """Raised when selector inputs or the resulting scientific state are invalid."""
+    """Invalid parent selection or view statistics."""
 
 
 def local_energy(image: torch.Tensor, sobel: torch.Tensor) -> torch.Tensor:
@@ -127,12 +127,12 @@ def select_parent_indices(
 
 @torch.no_grad()
 def select_parents(
-    gaussians, views, timestep, pipeline, background, mesh_path, route_dir,
+    gaussians, views, timestep, background, mesh_path, route_dir,
     selector, thresholds,
 ):
     """Return parents, projected radii, and the visible targets for their children."""
-    from gaussian_renderer import render
-    from local_renderer import Renderer
+    from emma.rendering.model import render
+    import nvdiffrast.torch as dr
     from optimization_full_gs_confidence_canonical_mvc import canonical_mvc_load_textured_obj
 
     device = gaussians._xyz.device
@@ -144,7 +144,7 @@ def select_parents(
         for name in ("src_pres", "tgt_app")
     )
     textured_mesh = canonical_mvc_load_textured_obj(str(mesh_path), device=device)
-    mesh_renderer = Renderer()
+    mesh_renderer = dr.RasterizeCudaContext()
     sobel = torch.tensor(
         [[-1., 0., 1.], [-2., 0., 2.], [-1., 0., 1.]],
         device=device, dtype=torch.float32,
@@ -166,10 +166,10 @@ def select_parents(
 
     for _, camera, _, pose, _ in views:
         with posed_view(gaussians, timestep, pose):
-            package = render(camera, gaussians, pipeline, background)
+            package = render(camera, gaussians, background)
             base = package["render"].detach().float().clamp(0, 1)
             target, valid = visible_target(
-                gaussians, camera, pipeline, mesh_renderer, textured_mesh, thresholds
+                gaussians, camera, mesh_renderer, textured_mesh, thresholds
             )
         records.append(dict(view=camera, pose=pose, target=target, valid=valid))
         residual = (base - target).abs().mean(dim=0)

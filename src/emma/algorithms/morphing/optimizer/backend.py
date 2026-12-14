@@ -13,19 +13,22 @@ def main(argv=None):
     recipe = launcher.parse_args(argv).recipe
     document = verified_document(recipe, "manifest_payload_sha256")
     settings = document["settings"]
-    if document["schema_version"] != 1 or settings["skip_animation"] is not True:
+    if document["schema_version"] != 1:
         raise ValueError(f"invalid neutral-state optimization settings: {recipe}")
     if Path(settings["model_path"]) != recipe.parent:
         raise ValueError(f"optimizer output directory does not match stage: {recipe}")
 
+    checkpoint = Path(settings["checkpoint"])
+    if not checkpoint.is_file() or checkpoint.resolve() != checkpoint:
+        raise ValueError(f"missing or redirected fitting checkpoint: {checkpoint}")
+
     framework = gaussian_avatar_module("optimize_character")
+    from arguments import ModelParams, OptimizationParams
     from emma.algorithms.morphing.optimizer.loop import main_opt
 
     defaults = argparse.ArgumentParser(description="Neutral-state Gaussian optimization")
-    model = framework.ModelParams(defaults)
-    optimization = framework.OptimizationParams(defaults)
-    pipeline = framework.PipelineParams(defaults)
-    # Keep the GaussianAvatars model, optimizer and renderer defaults only.
+    model = ModelParams(defaults)
+    optimization = OptimizationParams(defaults)
     arguments = defaults.parse_args([])
     vars(arguments).update(settings)
     main_opt(
@@ -33,7 +36,6 @@ def main(argv=None):
         arguments,
         model.extract(arguments),
         optimization.extract(arguments),
-        pipeline.extract(arguments),
     )
     return 0
 

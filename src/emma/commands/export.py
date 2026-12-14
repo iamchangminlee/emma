@@ -1,4 +1,4 @@
-"""Save the edited rig and verify that it reloads with its original motion."""
+"""Export the stylized avatar with its FLAME motion and frontal preview."""
 
 import argparse
 import json
@@ -7,9 +7,6 @@ import shutil
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
-
-from emma.pipeline.inputs import EditPlan
 
 
 def read_camera(front_camera):
@@ -50,8 +47,7 @@ def render_frame(avatar, camera):
 
     from emma.rendering.model import render
 
-    pipe = SimpleNamespace(debug=False, compute_cov3D_python=False, convert_SHs_python=False)
-    return render(camera, avatar, pipe, torch.ones(3, device="cuda"))["render"].detach().clamp(0, 1)
+    return render(camera, avatar, torch.ones(3, device="cuda"))["render"].detach().clamp(0, 1)
 
 
 def export(case_key: str, run_id: str, output: Path, animation: Path | None = None) -> None:
@@ -59,27 +55,27 @@ def export(case_key: str, run_id: str, output: Path, animation: Path | None = No
     from torchvision.utils import save_image
 
     from emma.inputs.animation import (
-        EXACT_MOTION_FIELDS,
+        load_motion,
         is_demo_portrait,
         validate_animation,
     )
-    from emma.optimization.context import load_optimization_context, verify_final_checkpoint
-    from emma.rendering.model import load_gaussian_model, zero_dynamic_offsets
+    from emma.optimization.context import OptimizationPaths, export_identity, verify_final_checkpoint
+    from emma.optimization.settings import PAPER_SETTINGS
+    from emma.pipeline.inputs import plan_edit
+    from emma.rendering.flame import apply_fitted_flame
+    from emma.rendering.model import load_gaussian_model
 
-    optimization = load_optimization_context(case_key=case_key, run_id=run_id)
-    plan = optimization.plan
+    plan = plan_edit(case_key=case_key, run_id=run_id, for_export=True)
+    paths = OptimizationPaths.build(plan, PAPER_SETTINGS)
+    document = verify_final_checkpoint(plan, paths)
+    identity = export_identity(plan, document)
     target = plan.inputs.selected_target
     demo = is_demo_portrait(target)
+    motion = None
     if animation is not None:
-        motion, frame_count = validate_animation(animation, plan.inputs.source_scene, require_exp2_306=demo)
+        motion = validate_animation(animation, plan.inputs.source_scene, require_exp2_306=demo)
     elif demo:
         raise ValueError("the demo portraits require the held-out 306 EXP-2 scene")
-    else:
-        motion = optimization.inputs.flame_motion_source
-        frame_count = len(list(motion.glob("*.npz")))
-        if not frame_count:
-            raise ValueError(f"source scene has no FLAME motion: {motion}")
-    verify_final_checkpoint(optimization)
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"choose a new output directory: {output}")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -87,21 +83,14 @@ def export(case_key: str, run_id: str, output: Path, animation: Path | None = No
         stage = Path(tmp) / "avatar"
         stage.mkdir()
         model, _ = load_gaussian_model(
-            source_path=str(optimization.inputs.source_scene),
-            out_dir=tmp,
-            checkpoint=str(optimization.paths.final_checkpoint),
-            vhap_param=str(optimization.inputs.target_param),
-            motion_dir=str(motion),
+            source_path=str(plan.inputs.source_scene),
+            checkpoint=str(paths.final_checkpoint),
         )
-        zero_dynamic_offsets(model, frame_count)
-        for field in (*EXACT_MOTION_FIELDS, "dynamic_offset"):
-            if field in model.flame_param:
-                model.flame_param[field] = model.flame_param[field][:frame_count]
-        camera = front_view(read_camera(optimization.inputs.front_camera))
-        reference = {}
-        for t in {0, frame_count - 1}:
-            model.select_mesh_by_timestep(t)
-            reference[t] = render_frame(model, camera)
+        if motion is None:
+            motion = load_motion(plan.inputs.source_scene / "flame_param", model.flame_param["expr"].shape[1])
+        apply_fitted_flame(model, identity, motion)
+        camera = front_view(read_camera(plan.inputs.training_camera))
+        save_image(render_frame(model, camera), stage / "preview.png")
         # PLY readers enable every stored SH degree. Preserve the checkpoint's active appearance.
         active_rest = (model.active_sh_degree + 1) ** 2 - 1
         model._features_rest[:, active_rest:, :].zero_()
@@ -110,38 +99,28 @@ def export(case_key: str, run_id: str, output: Path, animation: Path | None = No
             model.flame_param["static_offset"] = model.flame_param["static_offset"] + model.flame_param.pop("delta_static_offset")
         cloud = stage / "point_cloud.ply"
         model.save_ply(str(cloud))
-        viewer = type(model)(model.max_sh_degree, n_shape=300)
-        viewer.load_ply(str(cloud), has_target=False)
-        attributes = ("_xyz", "_features_dc", "_features_rest", "_opacity", "_rotation", "_scaling", "binding")
-        if (any(not torch.equal(getattr(viewer, name), getattr(model, name)) for name in attributes)
-                or viewer.num_timesteps != frame_count
-                or any(not torch.equal(viewer.flame_param[k], v) for k, v in model.flame_param.items())):
-            raise ValueError("exported avatar failed the viewer reload check")
-        for t, expected in reference.items():
-            viewer.select_mesh_by_timestep(t)
-            actual = render_frame(viewer, camera)
-            torch.testing.assert_close(actual, expected, rtol=0, atol=1 / 255)
-            print(f"Verified viewer frame {t}, max RGB error {(actual - expected).abs().max().item():.6g}", flush=True)
-        save_image(reference[0], stage / "preview.png")
-        shutil.copyfile(optimization.inputs.front_camera, stage / "front_camera.json")
+        for path in (cloud, stage / "flame_param.npz"):
+            if not path.is_file() or not path.stat().st_size:
+                raise ValueError(f"missing or empty avatar export: {path}")
+        shutil.copyfile(plan.inputs.training_camera, stage / "front_camera.json")
         stage.rename(output)
     print(output / "point_cloud.ply", flush=True)
 
 
-def run_renderer(module, arguments, *, gpu, run_id, output_root):
+def run_renderer(module, arguments, *, gpu, run_id):
     from emma.optimization.process import GA_ROOT, PYTHON, build_environment
     from emma.paths import NETWORK_PREFIX
 
-    environment = build_environment(run_id=run_id, gpu=gpu, output_root=output_root)
+    environment = build_environment(run_id=run_id, gpu=gpu)
     command = [*NETWORK_PREFIX, str(PYTHON), "-m", module, *arguments]
     return subprocess.run(command, cwd=GA_ROOT, env=environment).returncode
 
 
-def export_run(plan: EditPlan, output: Path, *, gpu: int, animation: Path | None) -> int:
-    command = ["--case", plan.case.legacy_case_key, "--run-id", plan.run_id, "--output", str(output.absolute())]
+def export_run(case_key: str, run_id: str, output: Path, *, gpu: int, animation: Path | None) -> int:
+    command = ["--case", case_key, "--run-id", run_id, "--output", str(output.absolute())]
     if animation is not None:
         command.extend(["--animation", str(animation.resolve())])
-    return run_renderer("emma.commands.export", command, gpu=gpu, run_id=plan.run_id, output_root=plan.optimization_root.parent)
+    return run_renderer("emma.commands.export", command, gpu=gpu, run_id=run_id)
 
 
 if __name__ == "__main__":

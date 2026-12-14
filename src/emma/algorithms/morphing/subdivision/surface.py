@@ -13,7 +13,7 @@ from emma.algorithms.morphing.subdivision.select_parents import normalize_layers
 
 
 class SurfaceSubdivisionError(RuntimeError):
-    """Raised when a family mutation violates the frozen topology contract."""
+    """Subdivision produced invalid child geometry or parent indices."""
 
 
 @torch.no_grad()
@@ -164,10 +164,8 @@ def family_lineage(old_count, final_count, selected, counts, families, family_fl
         raise SurfaceSubdivisionError("each family must begin with its original parent")
 
     parents = np.arange(final_count, dtype=np.int64)
-    slots = np.full(final_count, -1, dtype=np.int64)
     parents[ids] = np.repeat(selected, counts)
-    slots[ids] = np.arange(len(ids)) - np.repeat(starts, counts)
-    return parents, slots
+    return parents
 
 
 @torch.no_grad()
@@ -187,13 +185,12 @@ def initialize_family_sh0(
     child_ids: torch.Tensor,
     records: list[dict[str, Any]],
     timestep: int,
-    pipeline: Any,
     background: torch.Tensor,
     min_layer_weight: float,
 ) -> None:
     """Initialize family DC color from target pixels owned after subdivision."""
 
-    from gaussian_renderer import render
+    from emma.rendering.model import render
     from utils.sh_utils import RGB2SH
 
     clamp_family_color(gaussians, child_ids)
@@ -208,7 +205,7 @@ def initialize_family_sh0(
 
     for record in records:
         with posed_view(gaussians, timestep, record["pose"]):
-            package = render(record["view"], gaussians, pipeline, background)
+            package = render(record["view"], gaussians, background)
         ids = normalize_layers(package["gs_render_id"]).long()
         weights = normalize_layers(package["gs_render_alphaT"]).float().clamp_min(0)
         for layer in range(int(ids.shape[0])):

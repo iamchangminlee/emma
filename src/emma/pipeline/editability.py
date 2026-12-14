@@ -8,24 +8,16 @@ from pathlib import Path
 from typing import Any
 
 from emma.inputs.face_parser import verify_parser
+from emma.optimization.process import GA_ROOT, PYTHON, build_environment
 from emma.optimization.settings import PAPER_SETTINGS, SOURCE_PRIORS
-from emma.paths import (
-    EMMS_CACHE_ROOT,
-    EMMS_DATA_ROOT,
-    EMMS_FINAL_PREFIX,
-    EMMS_SOURCE_ROOT,
-)
+from emma.paths import EMMS_DATA_ROOT, EMMS_SOURCE_ROOT
 from emma.pipeline.inputs import EditPlan, RECIPE_ID, Supervision
 from emma.runtime.dependency_lock import LOCK_PATH
 from emma.runtime.integrity import IntegrityError, verified_document, fingerprint, write_exclusive
-from emma.runtime.gpu import SCIENTIFIC_RUNTIME, worker_environment
 from emma.runtime.release import SOURCE, source_fingerprint
 from emma.runtime.seeded_python import run_worker
 from emma.runtime.integrity import sha256_file as _sha256
 
-GA_ROOT = SCIENTIFIC_RUNTIME / "third_party" / "GaussianAvatar-Editor"
-PYTHON = EMMS_FINAL_PREFIX / "bin" / "python"
-ENVIRONMENT_RUNTIME = PYTHON.resolve().parents[1]
 FINAL_MAPS = (
     "tgt_geo", "tgt_app", "src_pres", "surf_cover", "uncertain_region",
     "hair2skin", "subdivision_geometry",
@@ -33,9 +25,11 @@ FINAL_MAPS = (
 # Map construction owns algorithms/editability. Fitting controls live under morphing.
 MAP_DEPENDENCIES = (
     "pipeline/editability.py",
+    "optimization/process.py",
     "runtime/gpu.py",
     "runtime/environments.py",
     "rendering/multiview.py",
+    "rendering/mesh.py",
     "algorithms/morphing/optimizer/rig/checkpoint.py",
     "algorithms/morphing/optimizer/views/cameras.py",
     "external/gaussian_avatar.py",
@@ -47,7 +41,7 @@ MAP_DEPENDENCIES = (
 
 
 class MapError(RuntimeError):
-    """Raised when the Python-native map orchestration fails closed."""
+    """Editability maps are incomplete or inconsistent with the target."""
 
 
 def verify_map_manifest(path: Path, *, run_id: str, recipe_id: str = RECIPE_ID) -> dict[str, Any]:
@@ -110,32 +104,6 @@ def verify_map_manifest(path: Path, *, run_id: str, recipe_id: str = RECIPE_ID) 
     return document
 
 
-def _environment(*, run_id: str, gpu: int) -> dict[str, str]:
-    cache = EMMS_CACHE_ROOT / run_id / "scientific"
-    for directory in (
-        cache,
-        cache / "home",
-        cache / "tmp",
-        cache / "torch",
-        cache / "xdg",
-        cache / "transformers",
-    ):
-        directory.mkdir(parents=True, exist_ok=True)
-    return {
-        # The stable prefix intentionally contains only the Python launcher.
-        # Build tools such as the pinned Ninja executable live beside the
-        # resolved interpreter in the immutable versioned environment.
-        **worker_environment(gpu, PAPER_SETTINGS.random_seed),
-        "PATH": f"{ENVIRONMENT_RUNTIME / 'bin'}:/usr/bin:/bin",
-        "HOME": str(cache / "home"),
-        "TMPDIR": str(cache / "tmp"),
-        "XDG_CACHE_HOME": str(cache / "xdg"),
-        "TORCH_HOME": str(cache / "torch"),
-        "HF_HOME": str(cache / "transformers"),
-        "TRANSFORMERS_CACHE": str(cache / "transformers"),
-    }
-
-
 def _write_manifest(path: Path, payload: dict[str, Any]) -> None:
     document = dict(payload)
     document["manifest_payload_sha256"] = fingerprint(document)
@@ -156,7 +124,7 @@ def compute_editability_maps(paths: dict[str, Path]) -> None:
 
     avatar, scene = load_gaussian_model(
         checkpoint=paths["checkpoint"], source_path=paths["scene"],
-        out_dir=paths["route"].parent, separate_splits=True,
+        separate_splits=True,
     )
     avatar.select_mesh_by_timestep(0)
     parser = load_hair_parser(paths["parser"])
@@ -185,9 +153,7 @@ def _map_producer(plan: EditPlan) -> dict[str, Any]:
     }
 
 
-def build_editability_maps(plan: EditPlan, target: Supervision, *, gpu: int) -> Path:
-    import numpy as np
-
+def build_editability_maps(plan: EditPlan, target: Supervision, *, gpu: int) -> dict[str, Any]:
     if isinstance(gpu, bool) or not isinstance(gpu, int) or gpu < 0:
         raise MapError("gpu must be a non-negative integer")
 
@@ -205,7 +171,7 @@ def build_editability_maps(plan: EditPlan, target: Supervision, *, gpu: int) -> 
                 "Use --reuse-target with a new --run-id to rebuild maps, or --reexport for a completed avatar."
             )
         print(f"[EMMA-RUN] stage=map status=resume path={manifest}", flush=True)
-        return manifest
+        return existing
 
     case = plan.case
     paths = {
@@ -220,10 +186,10 @@ def build_editability_maps(plan: EditPlan, target: Supervision, *, gpu: int) -> 
         "route": root / "route",
     }
     root.mkdir(parents=True, exist_ok=False)
-    environment = _environment(run_id=run_id, gpu=gpu)
+    environment = build_environment(run_id=run_id, gpu=gpu)
     environment["EMMA_MAP_INPUTS"] = json.dumps({name: str(path) for name, path in paths.items()})
-    process = run_worker(
-        "MAP", "editability", [PYTHON, "-m", "emma.pipeline.editability"], python=PYTHON,
+    run_worker(
+        "MAP", "editability", ["emma.pipeline.editability"], python=PYTHON,
         cwd=GA_ROOT, environment=environment, log_root=root / "_logs", timeout=3600,
     )
     route = paths["route"]
@@ -241,19 +207,17 @@ def build_editability_maps(plan: EditPlan, target: Supervision, *, gpu: int) -> 
         "schema_version": 5,
         "kind": "emms.native-headonly-map",
         "status": "completed",
-        "case": case.to_dict(),
+        "case": case.key,
         "run_id": run_id,
         "recipe_id": plan.recipe_id,
         "preprocess_manifest": str(plan.preprocess_manifest),
         "preprocess_manifest_sha256": producer["preprocess_manifest_sha256"],
         "producer": producer,
-        "gaussian_count": int(np.load(route / "gaussian_tgt_geo.npy", mmap_mode="r").size),
         "paths": {"route": str(route), "distribution_dir": str(paths["distribution_dir"])},
-        "stages": [process],
         "outputs": outputs,
     })
     print(f"[EMMA-RUN] stage=map status=ok manifest={manifest}", flush=True)
-    return manifest
+    return verify_map_manifest(manifest, run_id=run_id, recipe_id=plan.recipe_id)
 
 
 if __name__ == "__main__":

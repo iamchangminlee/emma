@@ -30,7 +30,7 @@ def edit_avatar(plan: EditPlan, *, gpu: int) -> Path:
         print(f"[EMMA-RUN] stage=prepare status=ok manifest={manifest}", flush=True)
 
     target = load_supervision(plan)
-    build_editability_maps(plan, target, gpu=gpu)
+    maps = build_editability_maps(plan, target, gpu=gpu)
     if implementation_fingerprint() != implementation:
         raise FullWorkflowError("EMMA code changed while preparing this edit. Restart the command before fitting.")
-    return morph_avatar(plan, target, gpu=gpu)
+    return morph_avatar(plan, target, maps, gpu=gpu)

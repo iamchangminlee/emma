@@ -88,10 +88,10 @@ def load_views(arguments: Namespace, *, expected_iteration=None):
     gaussians, scene = load_gaussian_model(
         checkpoint=arguments.checkpoint,
         source_path=arguments.source_path,
-        out_dir=arguments.output_dir,
         vhap_param=arguments.vhap_param, expected_iteration=expected_iteration,
     )
-    gaussians.select_mesh_by_timestep(arguments.ga_timestep)
+    if arguments.ga_timestep != 0 or not arguments.vhap_param:
+        gaussians.select_mesh_by_timestep(arguments.ga_timestep)
     return gaussians, calibrated_views(scene, arguments), arguments.ga_timestep
 
 
@@ -113,41 +113,40 @@ def posed_view(gaussians, timestep, pose):
         restore_flame_pose(gaussians, timestep, snapshot)
 
 
-def visible_target(gaussians, camera, pipeline, renderer, mesh, thresholds):
+def visible_target(gaussians, camera, renderer, mesh, thresholds):
     """Use mesh color only where the avatar and target share a reliable foreground."""
+    from emma.rendering.mesh import MeshProjection
     import torch.nn.functional as functional
-    from optimization_full_gs_confidence_canonical_mvc import (
-        canonical_mvc_render_textured_mesh, render_gaussian_alpha_map,
-    )
+    from emma.rendering.model import render_gaussian_alpha_map
 
-    alpha = render_gaussian_alpha_map(gaussians, camera, pipeline).detach().float().clamp(0, 1)
-    target = canonical_mvc_render_textured_mesh(renderer, mesh, gaussians, camera)
-    size = target["alpha"].shape[-2:]
+    alpha = render_gaussian_alpha_map(gaussians, camera).detach().float().clamp(0, 1)
+    target = MeshProjection(renderer, mesh, gaussians.verts, camera)
+    size = target.alpha.shape[-2:]
     if alpha.shape[-2:] != size:
         alpha = functional.interpolate(alpha[None], size=size, mode="bilinear", align_corners=False)[0]
-    valid = (target["alpha"][0] >= thresholds.mesh_fg_threshold) & (alpha[0] >= thresholds.current_alpha_threshold)
+    valid = (target.alpha[0] >= thresholds.mesh_fg_threshold) & (alpha[0] >= thresholds.current_alpha_threshold)
     margin = thresholds.boundary_margin
     if margin > 0:
         near_background = functional.max_pool2d(
             (~valid).float()[None, None], kernel_size=2 * margin + 1, stride=1, padding=margin,
         )
         valid = valid & (near_background[0, 0] == 0)
-    return target["rgb"], valid
+    return target.rgb(mesh.albedo), valid
 
 
-def color_targets(gaussians, views, states, base_state, pipeline, mesh_path, thresholds):
+def color_targets(gaussians, views, states, base_state, mesh_path, thresholds):
     """Cache visible texture samples for initializing or refining SH0."""
     import torch
-    from local_renderer import Renderer
+    import nvdiffrast.torch as dr
     from optimization_full_gs_confidence_canonical_mvc import canonical_mvc_load_textured_obj
 
     mesh = canonical_mvc_load_textured_obj(str(mesh_path), device=gaussians._xyz.device)
-    renderer = Renderer()
+    renderer = dr.RasterizeCudaContext()
     records = []
     with torch.no_grad():
         for (_, camera, _, pose, _), state in zip(views, states, strict=True):
             with cached_flame_pose_mesh_state(gaussians, state, base_state):
-                target, valid = visible_target(gaussians, camera, pipeline, renderer, mesh, thresholds)
+                target, valid = visible_target(gaussians, camera, renderer, mesh, thresholds)
             records.append(dict(view=camera, pose=pose, target=target, valid=valid))
     return records
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import torch
@@ -14,7 +13,7 @@ from emma.rendering.multiview import cached_flame_pose_mesh_state, color_targets
 
 
 class Sh0FinishError(RuntimeError):
-    """Raised when the frozen SH0 scientific contract cannot be satisfied."""
+    """Invalid SH0 refinement inputs or gradients."""
 
 
 def editable_color_route(
@@ -55,15 +54,13 @@ def freeze_except_sh0(gaussians: Any) -> None:
 def finish_sh0(arguments: argparse.Namespace) -> None:
     """Run the 17-view accumulated-gradient SH0 finishing stage."""
 
-    from gaussian_renderer import render
+    from emma.rendering.model import render
     from optimize_character import precompute_mv_pose_mesh_states
     from utils.sh_utils import RGB2SH
 
-    output_dir = Path(arguments.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
     gaussians, multiview_items, selected_timestep = load_views(arguments)
-    device = gaussians.get_xyz.device
-    gaussian_count = int(gaussians.get_xyz.shape[0])
+    device = gaussians._xyz.device
+    gaussian_count = int(gaussians._xyz.shape[0])
     route_dir = Path(arguments.route_dir)
     source_preservation = torch.from_numpy(load_scalar_map(
         route_dir / "gaussian_src_pres.npy", gaussian_count,
@@ -78,9 +75,6 @@ def finish_sh0(arguments: argparse.Namespace) -> None:
     )
     editable = editable_flat.view(-1, 1, 1)
 
-    pipeline = SimpleNamespace(
-        debug=False, compute_cov3D_python=False, convert_SHs_python=False
-    )
     background = torch.ones(3, device=device)
 
     freeze_except_sh0(gaussians)
@@ -88,7 +82,7 @@ def finish_sh0(arguments: argparse.Namespace) -> None:
         gaussians, multiview_items, selected_timestep,
     )
     records = color_targets(
-        gaussians, multiview_items, states, base_mesh_state, pipeline,
+        gaussians, multiview_items, states, base_mesh_state,
         arguments.textured_mesh_obj, arguments,
     )
     views = [
@@ -108,7 +102,7 @@ def finish_sh0(arguments: argparse.Namespace) -> None:
         optimizer.zero_grad(set_to_none=True)
         for record, state, view_weight in views:
             with cached_flame_pose_mesh_state(gaussians, state, base_mesh_state):
-                prediction = render(record["view"], gaussians, pipeline, background)["render"]
+                prediction = render(record["view"], gaussians, background)["render"]
                 valid = record["valid"]
                 loss = (prediction[:, valid] - record["target"][:, valid]).abs().mean()
                 (loss * view_weight).backward()

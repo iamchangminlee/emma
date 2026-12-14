@@ -8,10 +8,12 @@ from types import ModuleType
 from emma.runtime.dependency_lock import verify_scientific_dependencies
 
 
+_dependencies = verify_scientific_dependencies()
+
+
 def gaussian_avatar_module(name: str) -> ModuleType:
     """Check the module origin before executing code from the worker's Python path."""
-    dependencies = verify_scientific_dependencies()
-    root = dependencies.gaussian_avatar_editor
+    root = _dependencies.gaussian_avatar_editor
     parts = name.split(".")
     if not all(part.isidentifier() for part in parts):
         raise ValueError(f"invalid GaussianAvatar module name: {name}")
@@ -19,7 +21,7 @@ def gaussian_avatar_module(name: str) -> ModuleType:
     candidates = (base.with_suffix(".py"), base / "__init__.py")
     pinned = [
         path for path in candidates
-        if path.relative_to(dependencies.scientific_runtime).as_posix() in dependencies.required_entrypoints
+        if path.relative_to(_dependencies.scientific_runtime).as_posix() in _dependencies.required_entrypoints
     ]
     spec = find_spec(name)
     if len(pinned) != 1 or not spec or not spec.origin or Path(spec.origin).resolve() != pinned[0]:

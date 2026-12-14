@@ -110,7 +110,7 @@ For a PNG made from a calibrated frame, the [camera-only tool](../tools/front_ca
 
 By default, `python emma.py edit` reads `work/avatar/` and `work/target.png`. Pass `--avatar` and `--target` to use other paths. With `--demo`, EMMA reads the included portrait and defaults to `work/avatar-306/`. All `work/` paths follow `EMMA_DATA_ROOT` if set.
 
-FLUX.2 completes missing texture from the portrait. The optional `edit --texture-hint` accepts a name of up to 48 lowercase letters, digits, hyphens or underscores, beginning with a letter or digit. The aligned front image is restored after completion. The separate `stylize-front --style` option accepts a free-form prompt for generating the portrait.
+FLUX.2 uses the aligned portrait as a reference to complete the side views. EMMA keeps the aligned portrait unchanged for the front view. The optional `edit --texture-hint` accepts a name of up to 48 lowercase letters, digits, hyphens or underscores, beginning with a letter or digit. The separate `stylize-front --style` option accepts a free-form prompt for generating the portrait.
 
 | Edit options | Default output for `work/avatar/` |
 | --- | --- |
@@ -175,6 +175,6 @@ Step 2 prepares the FLAME implementations. Step 3 checks and extracts STAR. Both
 
 ## Software in the native archive
 
-The [preprocessing workers](../src/emma/preprocessing/tools) run from the checkout. The [Linux archive](../environment/linux/software) contains [GaussianAvatar-Editor helpers](../environment/linux/editor-helpers.json), third-party packages, native extensions and [notices](../LICENSES/README.md).
+The [preprocessing workers](../src/emma/preprocessing/tools) run from the checkout. The [Linux archive](../environment/linux/software) contains GaussianAvatar-Editor helpers, third-party packages, native extensions and [notices](../LICENSES/README.md).
 
-The [archive builder](../tools/build_runtime_software.py) packages pinned dependencies. The installer joins the parts from the same release and checks the archive digest. `--software` accepts a complete archive. Offline installation also requires a populated package cache and model directory.
+The installer joins the parts from the same release and checks the archive digest. `--software` accepts a complete archive. Offline installation also requires a populated package cache and model directory.

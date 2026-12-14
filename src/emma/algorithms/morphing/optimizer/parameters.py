@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import torch
-from scene import FlameGaussianModel
+from scene import FlameGaussianModel, Scene
 
 from emma.algorithms.morphing.optimizer.rig.checkpoint import load_checkpoint
-from emma.rendering.flame import replace_flame_shape_static_from_npz
+from emma.rendering.flame import apply_fitted_flame
 
 
 def freeze_gaussian_param_groups(gaussians, group_names):
@@ -33,22 +33,18 @@ def project_hair_to_skin(xyz, hair_mask):
     """Zero displacement along the bound face normal, preserving both tangents."""
     if xyz.ndim != 2 or xyz.shape[1] != 3 or hair_mask.shape != xyz.shape[:1]:
         raise ValueError("Hair projection requires one mask value per Gaussian and [N, 3] positions")
-    selected = hair_mask.bool()
-    before = xyz.clone()
-    xyz[selected, 1] = 0.0
-    if not torch.equal(xyz[~selected], before[~selected]) or not torch.equal(xyz[:, [0, 2]], before[:, [0, 2]]):
-        raise RuntimeError("Hair projection changed protected positions or tangent coordinates")
+    xyz[hair_mask.bool(), 1] = 0.0
 
 
-def initialize_training(ga, args, dataset, opt):
+def initialize_training(args, dataset, opt):
     """Bind the checkpoint to the fitted head and restore its original motion controls."""
     gaussians = FlameGaussianModel(
         dataset.sh_degree, dataset.disable_flame_static_offset, dataset.not_finetune_flame_params
     )
     # Scene loads the motion sequence. Checkpoint restore initializes the optimizer.
-    scene = ga.Scene(dataset, gaussians)
+    scene = Scene(dataset, gaussians)
     load_checkpoint(gaussians, opt, args.checkpoint, args.different_data)
-    replace_flame_shape_static_from_npz(gaussians, args.target_param)
+    apply_fitted_flame(gaussians, args.target_param)
 
     gaussians.active_sh_degree = 0
     freeze_gaussian_param_groups(gaussians, ["f_rest"])

@@ -72,14 +72,26 @@ def read_motion_frame(path: Path, expression_size: int) -> dict[str, np.ndarray]
     return frame
 
 
-def validate_animation(scene: Path, source_scene: Path, *, require_exp2_306: bool = False) -> tuple[Path, int]:
+def validate_animation(scene: Path, source_scene: Path, *, require_exp2_306: bool = False) -> dict[str, np.ndarray]:
     source = source_scene / "flame_param/00000.npz"
     with np.load(source, allow_pickle=False) as avatar:
         expr = avatar.get("expr")
         if expr is None or expr.ndim != 2 or expr.shape[0] != 1 or not expr.size:
             raise AnimationError(f"expected a GA expression with shape (1, D) in {source}")
         expression_size = expr.shape[1]
-    motion_dir = scene / "flame_param"
+    motion = load_motion(scene / "flame_param", expression_size, require_exp2_306=require_exp2_306)
+    transforms = _load_json(scene / "transforms.json")
+    try:
+        timesteps = sorted({int(frame["timestep_index"]) for frame in transforms["frames"]})
+    except (KeyError, TypeError, ValueError) as error:
+        raise AnimationError(f"invalid animation timesteps in {scene / 'transforms.json'}") from error
+    if timesteps != list(range(len(motion["expr"]))):
+        raise AnimationError("animation transforms and motion timesteps disagree")
+    return motion
+
+
+def load_motion(motion_dir: Path, expression_size: int, *, require_exp2_306: bool = False) -> dict[str, np.ndarray]:
+    """Keep the exact frames verified here for export, in timestep order."""
     files = sorted(motion_dir.glob("*.npz"))
     if not files:
         raise AnimationError(f"animation has no motion files: {motion_dir}")
@@ -87,19 +99,14 @@ def validate_animation(scene: Path, source_scene: Path, *, require_exp2_306: boo
     if [path.name for path in files] != expected:
         raise AnimationError(f"animation motion is not contiguous: {motion_dir}")
     digest = hashlib.sha256() if require_exp2_306 else None
+    frames = []
     for path in files:
         frame = read_motion_frame(path, expression_size)
+        frames.append(frame)
         if digest is not None:
             for value in frame.values():
                 digest.update(value.size.to_bytes(4, "little"))
                 digest.update(value.astype("<f4", copy=False).tobytes())
     if digest is not None and (len(files) != EXP2_FRAMES_306 or digest.hexdigest() != EXP2_306_SHA256):
         raise AnimationError("expected the 116 original frames of subject 306 EXP-2. See docs/input-avatar.md")
-    transforms = _load_json(scene / "transforms.json")
-    try:
-        timesteps = sorted({int(frame["timestep_index"]) for frame in transforms["frames"]})
-    except (KeyError, TypeError, ValueError) as error:
-        raise AnimationError(f"invalid animation timesteps in {scene / 'transforms.json'}") from error
-    if timesteps != list(range(len(files))):
-        raise AnimationError("animation transforms and motion timesteps disagree")
-    return motion_dir, len(files)
+    return {key: np.stack([frame[key] for frame in frames]) for key in EXACT_MOTION_FIELDS}

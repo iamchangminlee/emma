@@ -12,15 +12,15 @@ from emma.preprocessing.tools.texture import (
     fitted_views,
     load_gray_tensor_resized,
     load_initial_texture,
+    load_atlas,
     load_texture_update_mask,
     logit_from_rgb,
     masked_mean,
-    render_grad,
     save_texture,
     texture_tv,
-    write_obj_with_texture,
 )
-from local_renderer import Renderer as TextureRenderer
+import nvdiffrast.torch as dr
+from emma.rendering.mesh import MeshProjection
 from optimization_full_gs_confidence_canonical_mvc import (
     canonical_mvc_load_textured_obj,
     load_rgb_tensor_resized,
@@ -47,6 +47,7 @@ def parse_args():
                    "depth-weight", "normal-weight")
     else:
         parser.add_argument("--texture-update-mask", required=True)
+        parser.add_argument("--initial-texture", required=True)
         weights = ("lr", "prior-weight", "tv-weight")
     for name in weights:
         parser.add_argument(f"--{name}", type=float, required=True)
@@ -107,9 +108,7 @@ def static_laplacian_loss(gaussians: FlameGaussianModel, delta: torch.Tensor) ->
         lap = gaussians.flame_model.laplacian_matrix.to(device=delta.device, dtype=delta.dtype)
         lap_delta = lap.unsqueeze(0).bmm(delta.unsqueeze(0))
         return lap_delta.pow(2).sum(dim=-1).mean()
-    # GA's FlameHead does not always expose VHAP's laplacian matrix.  This
-    # uniform edge-Laplacian fallback keeps the same role: discourage local
-    # high-frequency static_offset ripples while allowing coherent deformation.
+    # Smooth neighboring offsets when FLAME has no Laplacian matrix.
     faces = gaussians.faces.long().to(delta.device)
     edges = torch.cat([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]], dim=0)
     return (delta[edges[:, 0]] - delta[edges[:, 1]]).pow(2).sum(dim=-1).mean()
@@ -153,15 +152,17 @@ def fit_geometry(args, gaussians, renderer, mesh, cam, target, texture):
         optimizer.zero_grad(set_to_none=True)
         flame["shape"] = base_shape + delta_shape
         vertices = current_render_vertices(gaussians, args.ga_timestep)
-        image = render_grad(renderer, mesh, vertices, texture, cam)
-        valid = erode_mask(image["alpha"], 3)
+        view = MeshProjection(renderer, mesh, vertices, cam)
+        rgb = view.rgb(texture)
+        predicted_normal, predicted_depth = view.normals_and_depth()
+        valid = erode_mask(view.alpha, 3)
         surface = depth_mask * valid.detach().clamp(0, 1)
         excess = torch.relu(delta_static.norm(dim=-1) - args.max_static_norm)
         loss = (
-            args.rgb_weight * masked_mean((image["rgb"] - target).abs(), valid)
-            + args.depth_weight * relative_depth_loss(image["depth"], depth, surface)
-            + args.normal_weight * normal_cosine_loss(image["normal"], normal, surface)
-            + args.target_alpha_weight * (image["alpha"] - alpha).abs().mean()
+            args.rgb_weight * masked_mean((rgb - target).abs(), valid)
+            + args.depth_weight * relative_depth_loss(predicted_depth, depth, surface)
+            + args.normal_weight * normal_cosine_loss(predicted_normal, normal, surface)
+            + args.target_alpha_weight * (view.alpha - alpha).abs().mean()
             + args.shape_reg_weight * delta_shape.square().mean()
             + args.static_reg_weight * delta_static.abs().mean()
             + args.static_smooth_weight * static_laplacian_loss(gaussians, delta_static)
@@ -178,15 +179,16 @@ def fit_texture(args, gaussians, renderer, mesh, cam, target, original):
     """Update only the UV texels covered by the dense front projection."""
     vertices = current_render_vertices(gaussians, args.ga_timestep).detach()
     mask = load_texture_update_mask(args.texture_update_mask, original.device, original.shape[:2])
+    view = MeshProjection(renderer, mesh, vertices, cam)
+    valid = erode_mask(view.alpha, 3)
     logits = torch.nn.Parameter(logit_from_rgb(original))
     optimizer = torch.optim.Adam([logits], lr=args.lr)
     for _ in range(args.iters):
         optimizer.zero_grad(set_to_none=True)
         texture = original * (1.0 - mask) + logits.sigmoid() * mask
-        image = render_grad(renderer, mesh, vertices, texture, cam)
-        valid = erode_mask(image["alpha"], 3)
+        rgb = view.rgb(texture)
         loss = (
-            args.rgb_weight * masked_mean((image["rgb"] - target).abs(), valid)
+            args.rgb_weight * masked_mean((rgb - target).abs(), valid)
             + args.prior_weight * (texture - original).abs().mean()
             + args.tv_weight * texture_tv(texture)
         )
@@ -205,27 +207,21 @@ def main() -> None:
     textured_mesh = canonical_mvc_load_textured_obj(args.texture_obj, device=device)
     if textured_mesh.vt is None or textured_mesh.ft is None:
         raise ValueError("Texture OBJ must contain UV coordinates and UV faces")
-    textured_mesh.auto_normal()
 
     target = load_rgb_tensor_resized(args.front_image, cam.image_width, cam.image_height).to(device=device)
-    renderer = TextureRenderer()
-    texture = load_initial_texture(args.texture_obj, device, args.texture_size)
+    renderer = dr.RasterizeCudaContext()
     if args.optimize_mesh:
+        texture = load_initial_texture(textured_mesh.albedo, args.texture_size)
         fit_geometry(args, gaussians, renderer, textured_mesh, cam, target, texture)
+        np.savez(
+            out_dir / "ga_front_refit_shape_static.npz",
+            shape=gaussians.flame_param["shape"].detach().cpu().numpy(),
+            static_offset=gaussians.get_total_static_offset().detach().cpu().numpy(),
+        )
     else:
-        texture = fit_texture(args, gaussians, renderer, textured_mesh, cam, target, texture)
-
-    refined_texture = out_dir / "ga_front_refit_texture.png"
-    refined_obj = out_dir / "ga_front_refit_mesh.obj"
-    refined_mtl = out_dir / "ga_front_refit_mesh.mtl"
-    refined_param = out_dir / "ga_front_refit_shape_static.npz"
-    save_texture(texture, refined_texture)
-    write_obj_with_texture(Path(args.texture_obj), refined_obj, refined_mtl, refined_texture.name)
-    np.savez(
-        refined_param,
-        shape=gaussians.flame_param["shape"].detach().cpu().numpy(),
-        static_offset=gaussians.get_total_static_offset().detach().cpu().numpy(),
-    )
+        original = load_atlas(args.initial_texture, device, args.texture_size)
+        texture = fit_texture(args, gaussians, renderer, textured_mesh, cam, target, original)
+    save_texture(texture, out_dir / "ga_front_refit_texture.png")
 
 
 if __name__ == "__main__":

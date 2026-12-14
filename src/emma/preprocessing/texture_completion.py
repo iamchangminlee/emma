@@ -2,90 +2,47 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 from pathlib import Path
 
 from PIL import Image
 
+
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Refine multi-view 3DGS renders as one FLUX2 contact sheet.")
-    parser.add_argument("--input-dir", type=Path, required=True)
-    parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--front-id", type=int, default=8)
-    parser.add_argument("--model-id", type=Path, required=True)
-    parser.add_argument("--device", default="cuda")
-    parser.add_argument("--precision", default="bfloat16")
-    parser.add_argument("--seed", type=int, default=3308)
-    parser.add_argument("--steps", type=int, default=12)
-    parser.add_argument("--guidance-scale", type=float, default=2.5)
-    parser.add_argument("--max-sequence-length", type=int, default=512)
-    parser.add_argument("--max-area", type=int, default=1600000)
-    parser.add_argument("--tile-width", type=int, default=336)
-    parser.add_argument("--tile-height", type=int, default=488)
-    parser.add_argument("--padding", type=int, default=16)
-    parser.add_argument("--padding-color", default="255,255,255", help="RGB gutter color, e.g. 255,255,255.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("input-dir", "output-dir", "model-id", "front-image"):
+        parser.add_argument(f"--{name}", type=Path, required=True)
+    for name in ("seed", "steps", "max-area", "tile-width", "tile-height", "padding"):
+        parser.add_argument(f"--{name}", type=int, required=True)
+    parser.add_argument("--guidance-scale", type=float, required=True)
     parser.add_argument("--prompt", required=True)
-    parser.add_argument("--offload", choices=("model", "sequential"), default="model")
-    parser.add_argument(
-        "--disable-mmap",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Eagerly read Safetensors instead of seek-heavy mmap demand paging.",
-    )
-
-    parser.add_argument("--load-lock", type=Path, required=True)
+    parser.add_argument("--offload", choices=("model", "sequential"), required=True)
     return parser.parse_args()
-
-
-def parse_rgb(value: str) -> tuple[int, int, int]:
-    parts = [int(part.strip()) for part in value.split(",")]
-    if len(parts) != 3:
-        raise ValueError(f"expected R,G,B color, got {value!r}")
-    if any(part < 0 or part > 255 for part in parts):
-        raise ValueError(f"RGB values must be in [0, 255], got {value!r}")
-    return parts[0], parts[1], parts[2]
 
 
 def load_views(front: Path, input_dir: Path) -> list[tuple[int, Image.Image]]:
     if not front.is_file():
         raise FileNotFoundError(front)
-    # Camera filenames are zero-padded. Keep the reference image in tile zero.
-    ordered = [front]
-    ordered.extend(path for path in sorted(input_dir.glob("00000_[0-9][0-9]*.png")) if path != front)
-    views = []
-    for path in ordered:
-        suffix = path.stem.rsplit("_", 1)[-1]
-        if suffix.isdecimal():
-            with Image.open(path) as image:
-                views.append((int(suffix), image.convert("RGB")))
+    with Image.open(front) as image:
+        views = [(0, image.convert("RGB"))]
+    for index in range(1, 17):
+        with Image.open(input_dir / f"00000_{index:02d}.png") as image:
+            views.append((index, image.convert("RGB")))
     return views
 
 
-def torch_dtype_from_name(name: str):
-    import torch
-
-    key = str(name or "bfloat16").lower()
-    if key in {"bf16", "bfloat16"}:
-        return torch.bfloat16
-    if key in {"fp16", "float16", "half"}:
-        return torch.float16
-    if key in {"fp32", "float32", "float"}:
-        return torch.float32
-    raise ValueError(f"Unknown torch dtype: {name}")
-
-
 def create_flux2_pipeline(args):
+    import torch
     from diffusers import Flux2KleinPipeline
 
     if not args.model_id.is_dir():
         raise FileNotFoundError(f"FLUX.2 model directory does not exist: {args.model_id}")
     pipe = Flux2KleinPipeline.from_pretrained(
         str(args.model_id),
-        torch_dtype=torch_dtype_from_name(args.precision),
-        disable_mmap=args.disable_mmap,
+        torch_dtype=torch.bfloat16,
+        disable_mmap=False,
     )
     if args.offload == "sequential":
-        pipe.enable_sequential_cpu_offload(device=args.device)
+        pipe.enable_sequential_cpu_offload(device="cuda")
     else:
         pipe.enable_model_cpu_offload()
     return pipe
@@ -95,14 +52,13 @@ def paste_sheet(
     views: list[tuple[int, Image.Image]],
     tile_size: tuple[int, int],
     padding: int,
-    padding_color: tuple[int, int, int],
     cols: int = 4,
 ) -> Image.Image:
     tile_w, tile_h = tile_size
     rows = (len(views) + cols - 1) // cols
     sheet_w = cols * tile_w + (cols - 1) * padding
     sheet_h = rows * tile_h + (rows - 1) * padding
-    sheet = Image.new("RGB", (sheet_w, sheet_h), padding_color)
+    sheet = Image.new("RGB", (sheet_w, sheet_h), "white")
     for index, (_, image) in enumerate(views):
         row, col = divmod(index, cols)
         xy = col * (tile_w + padding), row * (tile_h + padding)
@@ -172,7 +128,6 @@ def save_side_views(
     cols: int = 4,
 ) -> None:
     tile_w, tile_h = tile_size
-    # Keep the original frontal supervision. The workflow restores it after FLUX.
     for index, (camera, original) in enumerate(views[1:], start=1):
         row, col = divmod(index, cols)
         x = col * (tile_w + padding)
@@ -186,17 +141,14 @@ def complete_texture(args: argparse.Namespace) -> None:
     import torch
 
     output_dir = args.output_dir / "refined_views"
-    output_dir.mkdir(parents=True, exist_ok=True)
-    front = args.input_dir / f"00000_{args.front_id:02d}.png"
-    views = load_views(front, args.input_dir)
+    views = load_views(args.front_image, args.input_dir)
     tile_size, padding = scaled_layout_for_max_area(
         (args.tile_width, args.tile_height), args.padding, args.max_area, len(views)
     )
-    sheet = paste_sheet(views, tile_size, padding, parse_rgb(args.padding_color))
+    sheet = paste_sheet(views, tile_size, padding)
 
     pipe = create_flux2_pipeline(args)
-    generator_device = args.device if args.device != "cpu" and torch.cuda.is_available() else "cpu"
-    generator = torch.Generator(device=generator_device).manual_seed(args.seed)
+    generator = torch.Generator(device="cuda").manual_seed(args.seed)
     result = pipe(
         image=sheet,
         prompt=args.prompt,
@@ -205,18 +157,11 @@ def complete_texture(args: argparse.Namespace) -> None:
         width=sheet.width,
         num_inference_steps=args.steps,
         guidance_scale=args.guidance_scale,
-        max_sequence_length=args.max_sequence_length,
+        max_sequence_length=512,
     )
+    output_dir.mkdir(parents=True, exist_ok=False)
     save_side_views(result.images[0], views, output_dir, tile_size, padding)
 
 
-def main() -> None:
-    args = parse_args()
-    args.load_lock.parent.mkdir(parents=True, exist_ok=True)
-    with args.load_lock.open("a+") as handle:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-        complete_texture(args)
-
-
 if __name__ == "__main__":
-    main()
+    complete_texture(parse_args())

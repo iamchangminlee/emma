@@ -60,8 +60,8 @@ class TargetPreprocessRecipe:
 
     checker_size: int = 28
     checker_alpha: float = 0.28
-    checker_dark: str = "105,105,105"
-    checker_light: str = "235,235,235"
+    checker_dark: int = 105
+    checker_light: int = 235
     checker_underpaint_alpha: float = 0.92
 
     flux2_default_seed: int = 3337
@@ -91,6 +91,11 @@ class TargetPreprocessRecipe:
             "algorithms/morphing/optimizer/views/cameras.py",
             "rendering/camera_geometry.py",
             "rendering/multiview.py",
+            "rendering/mesh.py",
+            "rendering/flame.py",
+            "rendering/model.py",
+            "inputs/animation.py",
+            "algorithms/morphing/optimizer/rig/checkpoint.py",
             "runtime/seeded_python.py",
             "runtime/gpu.py",
             "runtime/environments.py",
@@ -128,16 +133,13 @@ class TargetPreprocessPaths:
     sequence: str
     vhap_tmp: Path
     vhap_track: Path
-    vhap_results: Path
     raw_compare: Path
     silhouette_align: Path
     landmark_align: Path
     aligned_depth_normal: Path
     mesh_first: Path
-    frontal_target: Path
     front_projection: Path
     front_refit: Path
-    base_renders: Path
     protected_uv: Path
     checker: Path
     completion: Path
@@ -154,19 +156,16 @@ class TargetPreprocessPaths:
             receipts=root / "_stage_receipts",
             depth_normal=root / "target" / "depth-normal",
             source_init=root / "source" / "bound-vhap-init",
-            sequence=f"{plan.case.identity}_{plan.case.style}_{plan.case.variant}",
+            sequence=plan.case.key.replace("/", "_"),
             vhap_tmp=root / "target" / "vhap-tmp",
             vhap_track=root / "target" / "vhap-track",
-            vhap_results=root / "target" / "vhap-results",
             raw_compare=root / "target" / "raw-shape-static-check",
             silhouette_align=root / "target" / "silhouette-alignment",
             landmark_align=root / "target" / "landmark-alignment",
             aligned_depth_normal=root / "target" / "aligned-depth-normal",
             mesh_first=root / "target" / "mesh-first",
-            frontal_target=final_texture / "00_fresh_front_target",
             front_projection=final_texture / "01_dense_front_projection",
             front_refit=final_texture / "02_front_refit_nomask_i100",
-            base_renders=final_texture / "03_base_renders",
             protected_uv=final_texture / "05_inward32_noeareye_masks",
             checker=final_texture / "06_checker",
             completion=final_texture / "07_flux2",
@@ -183,16 +182,8 @@ class TargetPreprocessPaths:
         return self.source_init / "source_t0_rigid_neutral_face_motion.npz"
 
     @property
-    def source_full_motion(self) -> Path:
-        return self.source_init / "source_t0_full_motion.npz"
-
-    @property
     def final_front(self) -> Path:
         return self.landmark_align / "front_lmk_aligned_to_ga_mesh.png"
-
-    @property
-    def front_refit_mesh(self) -> Path:
-        return self.front_refit / "ga_front_refit_mesh.obj"
 
     @property
     def front_refit_texture(self) -> Path:
@@ -207,10 +198,6 @@ class TargetPreprocessPaths:
         return self.protected_uv / "inward_release_consensus_update_w32.png"
 
     @property
-    def checker_mesh(self) -> Path:
-        return self.checker / "binary_mask_mesh.obj"
-
-    @property
     def checker_texture(self) -> Path:
         return self.checker / "binary_mask_texture.png"
 
@@ -219,24 +206,16 @@ class TargetPreprocessPaths:
         return self.checker / "overlay_input_views"
 
     @property
-    def checker_mask_views(self) -> Path:
-        return self.checker / "binary_mask_render_views"
-
-    @property
-    def reference_views(self) -> Path:
-        return self.base_renders / "with_front_reference"
-
-    @property
     def completed_views(self) -> Path:
         return self.completion / "refined_views"
 
     @property
     def front_projection_coverage(self) -> Path:
-        return self.front_projection / "dense_front_coverage_mask.png"
+        return self.front_projection / "side_observed_vote_mask.png"
 
     @property
     def final_param(self) -> Path:
-        return self.front_refit / "ga_front_refit_shape_static.npz"
+        return self.mesh_first / "ga_front_refit_shape_static.npz"
 
     @property
     def final_obj(self) -> Path:
@@ -260,9 +239,9 @@ class TargetPreprocessPaths:
         relative = path.relative_to(self.vhap_track)
         return len(relative.parts) == 5 and relative.match(self.track_pattern)
 
-    @property
-    def tracked_parameters(self) -> Path:
-        return self.vhap_results / self.sequence / "flame/tracked_flame_params_30.npz"
+    @staticmethod
+    def tracked_parameters(mesh: Path) -> Path:
+        return mesh.parents[2] / "tracked_flame_params_30.npz"
 
     @property
     def aligned_silhouette(self) -> Path:
@@ -270,7 +249,7 @@ class TargetPreprocessPaths:
 
     @property
     def tracked_front(self) -> Path:
-        return self.vhap_results / self.sequence / "nerf_export_epoch30/images/00000_00.png"
+        return self.vhap_tmp / "front.png"
 
     @property
     def landmark_fallback(self) -> tuple[Path, Path]:
@@ -278,23 +257,12 @@ class TargetPreprocessPaths:
         return work / "landmark2d/STAR/cam_0.npz", work / f"{self.sequence}_000000.png"
 
     @property
-    def initial_mesh(self) -> Path:
-        return self.mesh_first / "ga_front_refit_mesh.obj"
+    def initial_texture(self) -> Path:
+        return self.mesh_first / "ga_front_refit_texture.png"
 
     @property
-    def initial_flame(self) -> Path:
-        return self.mesh_first / "ga_front_refit_shape_static.npz"
-
-    @property
-    def projected_front(self) -> tuple[Path, Path, Path]:
-        """Base atlas, projected atlas and observed UV texels, in blending order."""
-        return tuple(self.front_projection / name for name in (
-            "base_texture.png", "consensus_blended_texture.png", "side_observed_vote_mask.png",
-        ))
-
-    @property
-    def dense_front_mesh(self) -> Path:
-        return self.front_projection / "dense_front_projection_mesh.obj"
+    def projected_texture(self) -> Path:
+        return self.front_projection / "consensus_blended_texture.png"
 
     @property
     def dense_front_texture(self) -> Path:

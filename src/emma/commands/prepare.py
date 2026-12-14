@@ -9,8 +9,8 @@ import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from emma.inputs.face_parser import PARSER_DIR, PARSER_FILES, verify_parser
-from emma.inputs.files import describe_detached_artifact, verify_inputs
+from emma.inputs.face_parser import PARSER_DIR, PARSER_FILES
+from emma.inputs.files import describe_input, load_manifest, verify_inputs
 from emma.paths import EMMS_DATA_ROOT
 from emma.pipeline.inputs import (
     _RUN_ID,
@@ -28,13 +28,13 @@ def encode(document):
 
 def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: Path, *,
             scene: Path, front_camera: Path, reuse_from: str | None = None,
-            reuse_target: str | None = None) -> Path:
+            reuse_target: str | None = None, reexport: bool = False) -> None:
     from PIL import Image
 
     if not _RUN_ID.fullmatch(run_id):
         raise ValueError(f"invalid run ID: {run_id!r}")
     case = load_case(case_key)
-    case_key = case.legacy_case_key
+    case_key = case.key
     with Image.open(target) as image:
         if image.format != "PNG" or image.width <= 0 or image.height <= 0:
             raise ValueError("--target must be a PNG image")
@@ -47,29 +47,24 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
     inputs = EMMS_DATA_ROOT / "inputs"
     binding = RUN_INPUT_BINDINGS / f"{run_id}.json"
     parent = reuse_target if reuse_target is not None else reuse_from
-    saved = read_binding(run_id, case_key) if os.path.lexists(binding) else None
+    saved = read_binding(run_id, case_key) if reexport or os.path.lexists(binding) else None
     previous = read_binding(parent, case_key) if parent is not None else None
     existing = saved or previous
-
-    verify_parser(assets.resolve() / PARSER_DIR)
-    if existing:
-        # Old bundles included downloader metadata. Preserve their exact inventory for re-export.
-        parser = existing.bundle.payload_root / PARSER_DIR
-        verify_parser(parser)
-        sources["face_parser_model"] = parser
 
     records = []
     paths = {}
     for role, key in case_input_paths(case).items():
-        path = (sources.get(role) or assets / key).resolve(strict=True)
-        is_file = role not in {"source_scene", "face_parser_model"}
-        if not (path.is_file() if is_file else path.is_dir()):
-            raise ValueError(f"unexpected input type for {role}: {path}")
+        if role == "face_parser_model" and reexport:
+            bundle = load_manifest(saved.bundle.manifest, saved.bundle.manifest_sha256)
+            records.extend(r for r in bundle["records"] if r["logical_role"] == role)
+            continue
+        if role == "face_parser_model":
+            path = (existing.bundle.payload_root if existing else assets.resolve()) / key
+        else:
+            path = sources[role].resolve(strict=True)
         if inputs.resolve().is_relative_to(path):
             raise ValueError(f"input contains the destination: {path}")
-        kind = "regular_file" if is_file else "directory_tree"
-        files = PARSER_FILES if role == "face_parser_model" and not existing else None
-        record = describe_detached_artifact(path, kind, borrowed=True, files=files)
+        record = describe_input(path, role, borrowed=True, parser_cache=not existing)
         records.append(dict(record, logical_path=key, logical_role=role))
         paths[key] = path
 
@@ -87,7 +82,7 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
             parent is not None and (target_id, map_id) != (saved.target_id, saved.map_id)
         ):
             raise ValueError(f"run ID already binds different inputs, target or maps: {run_id}")
-        return binding
+        return
 
     # Identical inputs share one immutable bundle. plan_edit verifies its contents before use.
     root = inputs / f"case-{digest}"
@@ -111,7 +106,6 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
                     for filename in PARSER_FILES:
                         (dest / filename).parent.mkdir(parents=True, exist_ok=True)
                         shutil.copyfile(path / filename, dest / filename)
-                    verify_parser(dest)
                 elif path.is_file():
                     shutil.copyfile(path, dest)
                 else:
@@ -140,4 +134,3 @@ def prepare(case_key: str, run_id: str, assets: Path, checkpoint: Path, target: 
     except FileExistsError:
         if binding.is_symlink() or binding.read_bytes() != data:
             raise ValueError(f"run ID already binds different inputs: {run_id}")
-    return binding

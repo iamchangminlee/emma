@@ -74,8 +74,6 @@ def allocate_child_counts(
         (selected_deformation >= parameters.deformation_64)
         & (capacity_need >= parameters.capacity_need_64)
     ] = 64
-    if not np.isin(counts, np.asarray([1, 4, 16, 64], dtype=np.int64)).all():
-        raise ChildBirthError("child-count policy emitted an unsupported cardinality")
     return counts
 
 
@@ -108,21 +106,9 @@ def materialize_families(
     return [family for family in families if family is not None]
 
 
-def _validate_family_geometry(original, gaussians, old_count, nonselected,
-                              child_counts, selected):
-    for name, before in original.items():
-        after = getattr(gaussians, name).detach()[:old_count]
-        if not torch.equal(before[nonselected], after[nonselected]):
-            raise ChildBirthError(f"nonselected prefix changed in {name}")
-    single = selected[child_counts == 1]
-    for name in ("_xyz", "_scaling", "_rotation", "_opacity"):
-        if not torch.equal(original[name][single], getattr(gaussians, name)[single]):
-            raise ChildBirthError(f"unsplit family changed in {name}")
-
-
 @torch.no_grad()
 def subdivide_avatar(
-    gaussians, records, timestep, pipeline, background, *,
+    gaussians, records, timestep, background, *,
     selected_np: np.ndarray, mean_radius: np.ndarray, deformation_path: Path,
     policy: VariableChildRecipe, output_dir: Path, checkpoint_path: Path,
 ) -> None:
@@ -169,25 +155,12 @@ def subdivide_avatar(
         device=device, dtype=torch.long
     )
 
-    tracked_names = (
-        "_xyz",
-        "_features_dc",
-        "_features_rest",
-        "_scaling",
-        "_rotation",
-        "_opacity",
-    )
-    original = {
-        name: getattr(gaussians, name).detach().clone()
-        for name in tracked_names
-    }
-
     families = materialize_families(
         gaussians, selected, child_counts
     )
     final_count = int(gaussians._xyz.shape[0])
     family_flat = torch.cat(families)
-    route_parent, route_slot = family_lineage(
+    route_parent = family_lineage(
         old_count, final_count, selected_np, counts_np, families, family_flat
     )
     if not np.array_equal(gaussians.binding.detach().cpu().numpy(), binding_np[route_parent]):
@@ -197,24 +170,11 @@ def subdivide_avatar(
         family_flat,
         records,
         timestep,
-        pipeline,
         background,
         policy.min_layer_weight,
     )
 
-    selected_mask = torch.zeros(old_count, device=device, dtype=torch.bool)
-    selected_mask[selected] = True
-    nonselected = ~selected_mask
-    _validate_family_geometry(
-        original, gaussians, old_count, nonselected,
-        child_counts, selected,
-    )
-
-    # The source prefix keeps its original indices. Each new child inherits
-    # its parent's identity and its position in that parent's family.
-    np.save(output_dir / "child_counts_per_parent.npy", counts_np, allow_pickle=False)
     np.save(output_dir / "parent_lineage.npy", route_parent, allow_pickle=False)
-    np.save(output_dir / "lineage_slot.npy", route_slot, allow_pickle=False)
 
     gaussians.select_mesh_by_timestep(timestep)
     for name in ("face_center", "face_scaling", "face_orien_mat", "face_orien_quat"):

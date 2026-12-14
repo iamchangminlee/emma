@@ -1,9 +1,4 @@
-"""Canonical EMMS source, data, and environment paths.
-
-This module is intentionally standard-library only so bootstrap planners and
-typed contracts share one path authority before the scientific environment
-exists.
-"""
+"""EMMA checkout, data and runtime paths."""
 
 from __future__ import annotations
 

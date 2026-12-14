@@ -12,12 +12,10 @@ from emma.algorithms.morphing.routes.controls import build_route_controls
 
 
 class PreblendError(RuntimeError):
-    """Raised when a preblend input violates the frozen checkpoint contract."""
+    """Invalid mesh-guided initialization inputs."""
 
 
 def _load_model(checkpoint: Path) -> tuple[list[Any], int]:
-    # This SHA-bound detached checkpoint is trusted scientific input.  Explicit
-    # loading preserves the old TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 contract.
     payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
     if not isinstance(payload, (tuple, list)) or len(payload) != 2:
         raise PreblendError(f"unsupported checkpoint payload: {checkpoint}")

@@ -14,23 +14,19 @@ def _source(context: TargetPreprocessContext) -> list[str | Path]:
     ]
 
 
-def _calibration(context: TargetPreprocessContext, *, side_views: bool = False) -> list[str | Path]:
-    """The fitted front camera and side views use different motion files."""
-    recipe = context.recipe
-    options = [
+def _calibration(context: TargetPreprocessContext, *, side_views=False) -> list[str | Path]:
+    motion = context.paths.source_side_motion if side_views else context.paths.source_neutral_motion
+    return [
         "--front-camera-json", context.inputs.training_camera,
-        "--ga-timestep", str(recipe.ga_timestep),
-        "--motion-npz", context.paths.source_neutral_motion,
-        "--motion-fields", recipe.motion_fields,
+        "--ga-timestep", str(context.recipe.ga_timestep),
+        "--motion-npz", motion,
+        "--motion-fields", context.recipe.motion_fields,
     ]
-    if side_views:
-        options.extend(["--side-motion-npz", context.paths.source_side_motion])
-    return options
 
 
 def depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
     return [
-        "-m", "emma.preprocessing.tools.prepare_depth_normal",
+        "emma.preprocessing.tools.prepare_depth_normal",
         "--image", context.inputs.selected_target,
         "--out-dir", context.paths.depth_normal,
         "--depth-model", context.assets.depth_model,
@@ -40,40 +36,20 @@ def depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
     ]
 
 
-def source_init(context: TargetPreprocessContext) -> list[str | Path]:
-    return [
-        "-m", "emma.preprocessing.tools.source_motion",
-        *_source(context),
-        "--output-npz", context.paths.source_full_motion,
-        "--ga-timestep", str(context.recipe.ga_timestep),
-    ]
-
-
-def vhap(
-    context: TargetPreprocessContext, *, python: Path
-) -> list[str | Path]:
+def vhap(context: TargetPreprocessContext) -> list[str | Path]:
     recipe = context.recipe
     return [
-        context.assets.vhap_runtime / "run_vhap_gptimage2.py",
+        "emma.preprocessing.tools.fit_portrait",
         "--image", context.inputs.selected_target,
         "--sequence", context.paths.sequence,
         "--tmp-root", context.paths.vhap_tmp,
         "--output-root", context.paths.vhap_track,
-        "--result-root", context.paths.vhap_results,
-        "--vhap-root", context.assets.vhap_runtime,
-        "--python-bin", python,
         "--init-flame-param", context.paths.source_neutral_motion,
-        "--depth-map", context.paths.depth_normal / "depth.png",
-        "--depth-mask", context.paths.depth_normal / "depth_mask.png",
-        "--normal-map", context.paths.depth_normal / "dsine_normal.npy",
-        "--use-depth-map",
-        "--use-normal-map",
+        "--depth-normal", context.paths.depth_normal,
         "--w-photo-depth", str(recipe.depth_weight),
         "--w-photo-normal", str(recipe.normal_weight),
         "--w-reg-offset-lap", str(recipe.vhap_offset_laplacian_weight),
         "--w-reg-offset-rigid", str(recipe.vhap_offset_rigid_weight),
-        "--force",
-        "--keep-tmp",
     ]
 
 
@@ -81,9 +57,9 @@ def render_alignment_front(
     context: TargetPreprocessContext, *, textured_obj: Path
 ) -> list[str | Path]:
     return [
-        "-m", "emma.preprocessing.tools.render_alignment_front",
+        "emma.preprocessing.tools.render_alignment_front",
         *_source(context),
-        "--vhap-param", context.paths.tracked_parameters,
+        "--vhap-param", context.paths.tracked_parameters(textured_obj),
         "--texture-obj", textured_obj,
         "--output-dir", context.paths.raw_compare,
         "--front-camera-json", context.inputs.training_camera,
@@ -95,7 +71,7 @@ def render_alignment_front(
 
 def silhouette_align(context: TargetPreprocessContext) -> list[str | Path]:
     return [
-        "-m", "emma.preprocessing.tools.align_silhouette",
+        "emma.preprocessing.tools.align_silhouette",
         "--source-image",
         context.paths.tracked_front,
         "--mesh-alpha", context.paths.raw_compare / "bound_mesh_alpha_00.png",
@@ -113,7 +89,7 @@ def silhouette_align(context: TargetPreprocessContext) -> list[str | Path]:
 
 def landmark_align(context: TargetPreprocessContext) -> list[str | Path]:
     return [
-        "-m", "emma.preprocessing.tools.align_landmarks",
+        "emma.preprocessing.tools.align_landmarks",
         "--source-image", context.paths.aligned_silhouette,
         "--target-image", context.paths.raw_compare / "mesh_texture_render_00.png",
         "--output-dir", context.paths.landmark_align,
@@ -128,7 +104,7 @@ def landmark_align_saved_source(
     paths = context.paths
 
     return [
-        "-m", "emma.preprocessing.tools.align_saved_landmarks",
+        "emma.preprocessing.tools.align_saved_landmarks",
         "--source-image", context.paths.aligned_silhouette,
         "--source-landmarks", paths.landmark_fallback[0],
         "--source-landmark-reference-image", paths.landmark_fallback[1],
@@ -142,7 +118,7 @@ def landmark_align_saved_source(
 
 def warp_depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
     return [
-        "-m", "emma.preprocessing.tools.warp_depth_normal",
+        "emma.preprocessing.tools.warp_depth_normal",
         "--alignment-summary", context.paths.landmark_align / "summary.json",
         "--depth-map", context.paths.depth_normal / "depth.png",
         "--depth-mask", context.paths.depth_normal / "depth_mask.png",
@@ -155,10 +131,10 @@ def warp_depth_normal(context: TargetPreprocessContext) -> list[str | Path]:
 def mesh_first(context: TargetPreprocessContext, *, textured_obj: Path) -> list[str | Path]:
     recipe = context.recipe
     return [
-        "-m", "emma.preprocessing.tools.refit_front",
+        "emma.preprocessing.tools.refit_front",
         *_source(context),
         "--texture-obj", textured_obj,
-        "--vhap-param", context.paths.tracked_parameters,
+        "--vhap-param", context.paths.tracked_parameters(textured_obj),
         "--front-image", context.paths.final_front,
         "--output-dir", context.paths.mesh_first,
         *_calibration(context),
@@ -183,41 +159,28 @@ def mesh_first(context: TargetPreprocessContext, *, textured_obj: Path) -> list[
     ]
 
 
-def render_mesh(
-    context: TargetPreprocessContext,
-    *,
-    target_param: Path,
-    texture_obj: Path,
-    output_dir: Path,
-    use_front_reference: bool,
-) -> list[str | Path]:
-    recipe = context.recipe
-    flag = "--use-front-reference" if use_front_reference else "--no-use-front-reference"
+def checker_views(context: TargetPreprocessContext, template: Path) -> list[str | Path]:
+    paths = context.paths
     return [
-        "-m", "emma.preprocessing.tools.render_mesh_views",
-        "--front-id", str(recipe.front_id),
-        *_source(context),
-        "--vhap-param", target_param,
-        "--texture-obj", texture_obj,
-        "--front-image", context.paths.final_front,
-        "--output-dir", output_dir,
-        "--camera-ids", recipe.side_camera_ids,
-        *_calibration(context, side_views=True),
-        flag,
-        "--expected-view-count", "17",
+        "emma.preprocessing.tools.checker_views",
+        *_source(context), *_calibration(context, side_views=True),
+        "--vhap-param", paths.final_param, "--texture-obj", template,
+        "--front-image", paths.final_front, "--color", paths.front_refit_texture,
+        "--checker", paths.checker_texture, "--output-dir", paths.checker_views,
     ]
 
 
-def dense_front_projection(context: TargetPreprocessContext) -> list[str | Path]:
+def dense_front_projection(context: TargetPreprocessContext, template: Path) -> list[str | Path]:
     paths = context.paths
     recipe = context.recipe
     return [
-        "-m", "emma.preprocessing.tools.fuse_texture",
+        "emma.preprocessing.tools.fuse_texture",
         "--front-id", str(recipe.front_id),
         *_source(context),
-        "--aligned-obj", paths.initial_mesh,
-        "--vhap-param", paths.initial_flame,
-        "--target-dir", paths.frontal_target,
+        "--aligned-obj", template,
+        "--vhap-param", paths.final_param,
+        "--front-image", paths.final_front,
+        "--initial-texture", paths.initial_texture,
         "--output-dir", paths.front_projection,
         "--camera-ids", "",
         *_calibration(context),
@@ -227,14 +190,15 @@ def dense_front_projection(context: TargetPreprocessContext) -> list[str | Path]
     ]
 
 
-def dense_front_refit(context: TargetPreprocessContext) -> list[str | Path]:
+def dense_front_refit(context: TargetPreprocessContext, template: Path) -> list[str | Path]:
     recipe = context.recipe
     paths = context.paths
     return [
-        "-m", "emma.preprocessing.tools.refit_front",
+        "emma.preprocessing.tools.refit_front",
         *_source(context),
-        "--texture-obj", paths.dense_front_mesh,
-        "--vhap-param", paths.initial_flame,
+        "--texture-obj", template,
+        "--initial-texture", paths.dense_front_texture,
+        "--vhap-param", paths.final_param,
         "--front-image", context.paths.final_front,
         "--output-dir", paths.front_refit,
         *_calibration(context),
@@ -254,11 +218,11 @@ def flux2(
     recipe = context.recipe
     paths = context.paths
     return [
-        "-m", "emma.preprocessing.texture_completion",
+        "emma.preprocessing.texture_completion",
         "--offload", offload,
         "--input-dir", paths.checker_views,
+        "--front-image", paths.final_front,
         "--output-dir", paths.completion,
-        "--front-id", str(recipe.front_id),
         "--model-id", context.assets.flux2_model,
         "--seed", str(recipe.flux2_default_seed),
         "--steps", str(recipe.flux2_steps),
@@ -268,20 +232,20 @@ def flux2(
         "--tile-height", str(recipe.flux2_tile_height),
         "--padding", str(recipe.flux2_padding),
         "--prompt", recipe.prompt(context.plan.case),
-        "--no-disable-mmap",
-        "--load-lock", context.paths.root / "_locks" / "flux2_model_warmup_global.lock",
     ]
 
 
-def final_consensus(context: TargetPreprocessContext) -> list[str | Path]:
+def final_consensus(context: TargetPreprocessContext, template: Path) -> list[str | Path]:
     recipe = context.recipe
     paths = context.paths
     return [
-        "-m", "emma.preprocessing.tools.fuse_texture",
+        "emma.preprocessing.tools.fuse_texture",
         "--front-id", str(recipe.front_id),
         *_source(context),
-        "--aligned-obj", paths.front_refit_mesh,
+        "--aligned-obj", template,
         "--vhap-param", paths.final_param,
+        "--front-image", paths.final_front,
+        "--initial-texture", paths.front_refit_texture,
         "--target-dir", paths.completed_views,
         "--output-dir", paths.consensus,
         "--camera-ids", recipe.side_camera_ids,

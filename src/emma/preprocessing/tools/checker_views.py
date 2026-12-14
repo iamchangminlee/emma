@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import numpy as np
+import nvdiffrast.torch as dr
+import torch
 from PIL import Image
+from optimization_full_gs_confidence_canonical_mvc import canonical_mvc_load_textured_obj
 
-from emma.preprocessing.context import TargetPreprocessContext
-
-
-def _rgb(text: str) -> np.ndarray:
-    value = np.asarray([int(item) for item in text.split(",")], dtype=np.float32)
-    if value.shape != (3,) or np.any(value < 0) or np.any(value > 255):
-        raise ValueError(f"invalid RGB value: {text!r}")
-    return value
+from emma.preprocessing.context import TARGET_PREPROCESS_RECIPE
+from emma.preprocessing.tools.texture import fitted_views, load_atlas
+from emma.rendering.mesh import MeshProjection
 
 
 def _style_tone(path: Path) -> np.ndarray:
@@ -40,53 +39,46 @@ def _style_tone(path: Path) -> np.ndarray:
     return np.clip(np.median(samples, axis=0) * 255.0, 0.0, 255.0)
 
 
-def compose_checker_views(context: TargetPreprocessContext) -> None:
-    """Keep the original front and guide FLUX on incomplete areas of each side."""
-    paths, recipe = context.paths, context.recipe
-    render_dir = paths.checker_mask_views
-    alpha_dir = render_dir / "_mesh_alpha"
-    paths.checker_views.mkdir(parents=True, exist_ok=True)
-    tone = _style_tone(paths.final_front)
+def pixels(image):
+    """Keep the 8-bit rounding used for the checker thresholds and the FLUX input."""
+    return image.mul(255).add_(0.5).clamp_(0, 255).byte().permute(1, 2, 0).cpu().numpy()
+
+
+@torch.no_grad()
+def compose_checker_views(args):
+    """Project the color atlas and completion mask through the same side camera."""
+    recipe = TARGET_PREPROCESS_RECIPE
+    gaussians, cameras = fitted_views(args, recipe.side_camera_ids)
+    if len(cameras) != 17:
+        raise ValueError("Expected the calibrated front and 16 side cameras")
+    device = gaussians._xyz.device
+    mesh = canonical_mvc_load_textured_obj(args.texture_obj, device=device)
+    color = load_atlas(args.color, device, recipe.texture_size)
+    checker = load_atlas(args.checker, device, recipe.texture_size)
+    renderer = dr.RasterizeCudaContext()
+    tone = _style_tone(args.front_image)
     tone_luma = max(float(0.2126 * tone[0] + 0.7152 * tone[1] + 0.0722 * tone[2]), 1e-4)
-    dark = _rgb(recipe.checker_dark)
-    light = _rgb(recipe.checker_light)
-    checker = None
-    for path in sorted(paths.reference_views.glob("00000_*.png")):
-        name = path.name
-        base = Image.open(path).convert("RGB")
-        output_path = paths.checker_views / name
-        if name == f"00000_{recipe.front_id:02d}.png":
-            base.save(output_path)
-            continue
-        rendered = Image.open(render_dir / name).convert("RGB").resize(
-            base.size, Image.Resampling.BILINEAR
-        )
-        alpha_path = alpha_dir / name
-        if not alpha_path.is_file():
-            raise FileNotFoundError(alpha_path)
-        alpha = Image.open(alpha_path).convert("L").resize(
-            base.size, Image.Resampling.BILINEAR
-        )
-        base_array = np.asarray(base, dtype=np.float32)
-        rendered_array = np.asarray(rendered, dtype=np.float32)
-        alpha_array = np.asarray(alpha, dtype=np.float32) / 255.0
-        mask = (rendered_array.max(axis=-1) > 112.0) & (alpha_array > 0.04)
-        if checker is None or checker.shape[:2] != mask.shape:
-            yy, xx = np.ogrid[:mask.shape[0], :mask.shape[1]]
-            grid = (xx // recipe.checker_size + yy // recipe.checker_size) % 2
-            checker = np.where(grid[..., None], light, dark)
-        luma = (
-            0.2126 * base_array[..., 0]
-            + 0.7152 * base_array[..., 1]
-            + 0.0722 * base_array[..., 2]
-        )
-        toned = np.clip(tone.reshape(1, 1, 3) * (luma[..., None] / tone_luma), 0, 255)
-        underpaint = base_array.copy()
-        underpaint[mask] = (
-            underpaint[mask] * (1.0 - recipe.checker_underpaint_alpha)
-            + toned[mask] * recipe.checker_underpaint_alpha
-        )
-        underpaint[mask] = (
-            underpaint[mask] * (1.0 - recipe.checker_alpha) + checker[mask] * recipe.checker_alpha
-        )
-        Image.fromarray(np.clip(underpaint, 0, 255).astype(np.uint8)).save(output_path)
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    for index, camera in enumerate(cameras[1:], 1):
+        view = MeshProjection(renderer, mesh, gaussians.verts, camera)
+        base = pixels(view.rgb(color)).astype(np.float32)
+        mask = (pixels(view.rgb(checker)).max(axis=-1) > 112) & (pixels(view.alpha)[..., 0] / 255 > 0.04)
+        yy, xx = np.ogrid[:mask.shape[0], :mask.shape[1]]
+        grid = (xx // recipe.checker_size + yy // recipe.checker_size) % 2
+        gray = np.where(grid[mask, None], recipe.checker_light, recipe.checker_dark).astype(np.float32)
+        luma = 0.2126 * base[..., 0] + 0.7152 * base[..., 1] + 0.0722 * base[..., 2]
+        toned = np.clip(tone * (luma[mask, None] / tone_luma), 0, 255)
+        base[mask] = base[mask] * (1 - recipe.checker_underpaint_alpha) + toned * recipe.checker_underpaint_alpha
+        base[mask] = base[mask] * (1 - recipe.checker_alpha) + gray * recipe.checker_alpha
+        image = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
+        image.save(args.output_dir / f"00000_{index:02d}.png")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("source-path", "checkpoint", "texture-obj", "vhap-param", "front-image",
+                 "front-camera-json", "motion-npz", "motion-fields", "checker", "color"):
+        parser.add_argument(f"--{name}", required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--ga-timestep", type=int, required=True)
+    compose_checker_views(parser.parse_args())

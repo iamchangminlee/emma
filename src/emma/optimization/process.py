@@ -1,11 +1,10 @@
-"""Configure GPU workers and validate completed morphing stages."""
+"""Share the GaussianAvatar-Editor runtime across maps, fitting and rendering."""
 
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Sequence
 
 from emma.optimization.settings import PAPER_SETTINGS
 from emma.paths import (
@@ -22,10 +21,10 @@ GA_ROOT = SCIENTIFIC_RUNTIME / "third_party" / "GaussianAvatar-Editor"
 
 
 class OptimizationProcessError(RuntimeError):
-    """Raised when an optimization process or receipt fails closed."""
+    """A morphing stage produced incomplete outputs."""
 
 
-def build_environment(*, run_id: str, gpu: int, output_root: Path) -> dict[str, str]:
+def build_environment(*, run_id: str, gpu: int) -> dict[str, str]:
     cache = EMMS_CACHE_ROOT / run_id / "optimization"
     directories = {
         "HOME": cache / "home",
@@ -37,23 +36,16 @@ def build_environment(*, run_id: str, gpu: int, output_root: Path) -> dict[str, 
     }
     for directory in directories.values():
         directory.mkdir(parents=True, exist_ok=True)
-    environment = {
+    return {
         **worker_environment(gpu, PAPER_SETTINGS.random_seed),
-        "EMMS_RANDOM_SEED": str(PAPER_SETTINGS.random_seed),
         "PATH": f"{ENVIRONMENT_RUNTIME / 'bin'}:/usr/bin:/bin",
         "TORCH_CUDA_ARCH_LIST": "8.6",
-        "MAX_JOBS": "8",
+        # Limit peak host memory when Ninja compiles the rasterizer.
+        "MAX_JOBS": "2",
         "LD_LIBRARY_PATH": str(ENVIRONMENT_RUNTIME / "lib"),
-        "EMS4D_ROOT": str(SCIENTIFIC_RUNTIME),
-        "GA_ROOT": str(GA_ROOT),
-        "EMS4D_OUTPUT_ROOT": str(output_root),
-        "OUTPUT_ROOT": str(output_root),
-        "EMS4D_HEADONLY_FAST": "1",
+        # Enables the bound-avatar rasterizer in GaussianAvatar-Editor.
         **{key: str(value) for key, value in directories.items()},
     }
-    if any("/EMS4D/" in value or value.endswith("/EMS4D") for value in environment.values()):
-        raise OptimizationProcessError("worker environment refers to the private research workspace")
-    return environment
 
 
 def stage_is_current(receipt: Path, stage_id: str, signature: str, outputs: Sequence[Path]) -> bool:
@@ -82,7 +74,6 @@ def publish_stage_receipt(
     stage_id: str,
     recipe_fingerprint: str,
     outputs: Sequence[Path],
-    processes: Sequence[Mapping[str, Any]],
 ) -> None:
     output_records = []
     for path in outputs:
@@ -98,11 +89,9 @@ def publish_stage_receipt(
     document = {
         "schema_version": 1,
         "kind": "emms.native-optimization-stage-receipt",
-        "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "stage_id": stage_id,
         "recipe_fingerprint": recipe_fingerprint,
         "outputs": output_records,
-        "processes": list(processes),
     }
     document["receipt_payload_sha256"] = fingerprint(document)
     encoded = (

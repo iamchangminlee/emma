@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass, field
 
 from emma.runtime.integrity import fingerprint
@@ -97,6 +98,16 @@ class FirstSurfaceRecipe:
     mass_epsilon: float = 0.0
     max_mass_conservation_relative_error: float = 1.0e-4
     max_opacity: float = 0.995
+
+    def __post_init__(self):
+        allow_zero = {"boundary_margin", "front_reliable_threshold", "mass_epsilon"}
+        for name, value in vars(self).items():
+            if not math.isfinite(value) or value < 0 or (value == 0 and name not in allow_zero):
+                raise ValueError(f"invalid surface refinement setting: {name}={value}")
+        if self.mesh_fg_threshold > 1 or self.front_reliable_threshold > 1:
+            raise ValueError("surface mask thresholds must be at most one")
+        if max(self.alpha_floor, self.max_opacity, self.mass_epsilon) >= 1:
+            raise ValueError("alpha floor, opacity cap and mass epsilon must be below one")
 
 
 @dataclass(frozen=True)

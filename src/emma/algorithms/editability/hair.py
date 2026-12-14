@@ -1,18 +1,16 @@
 """Measure source hair across training cameras and target hair in the fitted portrait."""
 
 from pathlib import Path
-from types import SimpleNamespace
 from typing import NamedTuple
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 from PIL import Image
-from local_renderer import Renderer
+import nvdiffrast.torch as dr
+from emma.rendering.mesh import MeshProjection
 from mesh_renderer import NVDiffRenderer
-from optimization_full_gs_confidence_canonical_mvc import (
-    canonical_mvc_load_textured_obj, canonical_mvc_render_textured_mesh,
-)
+from optimization_full_gs_confidence_canonical_mvc import canonical_mvc_load_textured_obj
 
 from emma.algorithms.editability.materials import HAIR_LIKE, SourceMaterials
 from emma.algorithms.editability.projection import matching_face_ids, projected_hair
@@ -84,7 +82,6 @@ def source_hair(gaussians, cameras, source: SourceMaterials, parser) -> SourceHa
     """Measure hair evidence on frame zero, before neutralizing the source pose."""
     binding = source.binding
     n = binding.size
-    pipe = SimpleNamespace(debug=False, compute_cov3D_python=False, convert_SHs_python=False)
     mesh_renderer = NVDiffRenderer()
     bg = torch.tensor([1.0, 1.0, 1.0], device='cuda')
     verts = gaussians.verts.detach().squeeze(0).cpu().numpy().astype(np.float32)
@@ -97,7 +94,7 @@ def source_hair(gaussians, cameras, source: SourceMaterials, parser) -> SourceHa
     face_hit = np.zeros((num_faces,), np.float64)
 
     for _, _, cam in cameras:
-        pkg = render(cam, gaussians, pipe, bg)
+        pkg = render(cam, gaussians, bg)
         rgb_t = pkg['render'].detach().float().cpu().clamp(0, 1)
         rgb = rgb_t.permute(1, 2, 0).numpy()
         hair_mask = parse_hair(rgb, *parser)
@@ -143,13 +140,9 @@ def target_hair(gaussians, scene, front, camera, target_obj, parser) -> TargetHa
     hair = parse_hair(rgb, *parser)
     front_camera, _, _ = build_minicam_from_saved_json(camera, pick_reference_scene_camera(scene))
 
-    # Match the opacity threshold used for the former 8-bit frontal PNG.
     mesh = canonical_mvc_load_textured_obj(str(target_obj), device=gaussians._xyz.device)
-    rendered = canonical_mvc_render_textured_mesh(
-        Renderer(), mesh, gaussians, front_camera, bg_white=True,
-        spp=1, use_obj_vertices=False, camera_mode="current",
-    )
-    alpha = rendered["alpha"].detach().float().cpu().clamp(0, 1)
+    view = MeshProjection(dr.RasterizeCudaContext(), mesh, gaussians.verts, front_camera)
+    alpha = view.alpha.float().cpu()
     silhouette = alpha.mul(255).add_(0.5).to(torch.uint8).squeeze().numpy() > 32
 
     vertices = gaussians.verts.detach().squeeze(0).cpu().numpy().astype(np.float32)

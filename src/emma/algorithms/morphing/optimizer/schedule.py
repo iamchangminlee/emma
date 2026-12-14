@@ -3,7 +3,7 @@
 from emma.optimization.settings import PAPER_SETTINGS
 
 
-def fitting_settings(stage, inputs, initial, model_dir, iterations, routes):
+def fitting_settings(stage, inputs, initial, model_dir, iterations, routes, source_count):
     """Build one launch directly from the calibrated inputs and the pass schedule."""
     camera = PAPER_SETTINGS.camera
     settings = dict(
@@ -14,7 +14,6 @@ def fitting_settings(stage, inputs, initial, model_dir, iterations, routes):
         eval=True,
         bind_to_mesh=True,
         different_data=True,
-        quiet=True,
         target_param=str(inputs.target_param),
         textured_mesh_obj=str(inputs.target_obj),
         front_camera_json=str(inputs.front_camera),
@@ -25,12 +24,10 @@ def fitting_settings(stage, inputs, initial, model_dir, iterations, routes):
         ga_timestep=camera.ga_timestep,
         motion_fields=camera.motion_fields,
         expected_view_count=camera.view_count,
-        skip_animation=True,
         stage=stage,
         fit_iterations=iterations,
         routes={name: str(path) for name, path in routes.items()},
         lambda_dssim=0.2,
-        use_support_splat_nan_guard=False,
         freeze_gs_opacity=stage in ("warmup", "joint"),
         freeze_gs_spatial=stage == "hair-appearance",
         freeze_gs_xyz=stage == "hair-surface",
@@ -42,6 +39,8 @@ def fitting_settings(stage, inputs, initial, model_dir, iterations, routes):
         canonical_mvc_mesh_rgb_gradient_weight=0.2,
     )
     if stage in ("warmup", "joint"):
+        settings["routes"].pop("hair2skin")
+        settings["source_gaussian_count"] = source_count
         settings.update(morphing_settings(inputs))
     else:
         settings.update(hair_settings(stage))

@@ -88,12 +88,6 @@ For your own image, run `python emma.py edit`.
 
 Find `point_cloud.ply`, `flame_param.npz`, `front_camera.json`, `preview.png`, and `animation.mp4` in `work/avatars/clown/`, `work/avatars/mr-incredible/` or `work/avatars/result/`. The MP4 shows three views. Subject 306 uses all 116 frames of the held-out EXP-2 motion. [Custom paths, repeated edits and MP4 options](docs/install.md#outputs-and-repeated-runs)
 
-## Implementation
-
-1. [Target Supervision Construction](src/emma/algorithms/README.md#1-target-supervision-construction)
-2. [Per-Gaussian Editability Maps](src/emma/algorithms/README.md#2-per-gaussian-editability-maps)
-3. [Editability Map-Guided Morphing](src/emma/algorithms/README.md#3-editability-map-guided-morphing)
-
 ## Citation
 
 [Download BibTeX](citation.bib)

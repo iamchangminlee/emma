@@ -12,7 +12,7 @@ import torch
 from emma.algorithms.editability.materials import (
     EYE_PRESERVE, HAIR_LIKE, SKIN_EAR, SKIN_FACE, SKIN_NECK, TEETH_PRESERVE, SourceMaterials, dark_hair,
 )
-from emma.rendering.flame import replace_flame_shape_static_from_npz
+from emma.rendering.flame import apply_fitted_flame
 from emma.runtime.gpu import SCIENTIFIC_RUNTIME
 
 MASKS = SCIENTIFIC_RUNTIME / "third_party/GaussianAvatar-Editor/flame_model/assets/flame/FLAME_masks.pkl"
@@ -92,7 +92,7 @@ def neutral_meshes(gaussians, target_param: Path):
     faces = gaussians.faces.squeeze(0).cpu().numpy().astype(np.int64)
 
     # Leave the avatar in the fitted neutral state for the target hair projection.
-    replace_flame_shape_static_from_npz(gaussians, target_param)
+    apply_fitted_flame(gaussians, target_param)
     target = gaussians.verts.squeeze(0).cpu().numpy().astype(np.float64)
     if source.shape != target.shape or not np.array_equal(faces, gaussians.faces.squeeze(0).cpu().numpy()):
         raise RuntimeError("Source and target must share the same FLAME mesh topology")

@@ -6,7 +6,7 @@ import hashlib
 import os
 from pathlib import Path
 from tempfile import gettempdir
-from typing import Any, Mapping, Sequence
+from typing import Mapping, Sequence
 
 from emma.optimization.settings import PAPER_SETTINGS
 from emma.paths import (
@@ -52,14 +52,13 @@ def build_workers(context: TargetPreprocessContext, gpu: int, offload: str) -> d
     base = {
         **worker_environment(gpu, PAPER_SETTINGS.random_seed),
         **{key: str(value) for key, value in directories.items()},
+        "MAX_JOBS": "2",
         "DIFFUSERS_OFFLINE": "1",
         "CUDA_HOME": "/usr/local/cuda-11.8",
         "U2NET_HOME": str(assets.u2net_model.parent),
-        "FLUX2_MODEL_ID": str(assets.flux2_model),
         "EMMS_STAR_PREDICTOR": str(assets.star_predictor),
         "EMMS_STAR_MODEL": str(assets.star_model),
         "EMMS_STAR_WORK_ROOT": str(cache / "star"),
-        "EMMS_RANDOM_SEED": str(PAPER_SETTINGS.random_seed),
         "TORCH_HOME": str(assets.dsine_encoder_checkpoint.parents[2]),
     }
     # FLUX uses only the core Python path, without the fitting tool imports.
@@ -102,15 +101,14 @@ class Worker:
         self.python = runtime.python
         self.environment = profile_environment(base, name, runtime)
         self.logs = logs
-        self.key = "flux2_runtime" if name == "flux" else f"{name}_preprocess_runtime"
-        self.record = {"root": str(runtime.root), "manifest_sha256": runtime.manifest_sha256}
-        self.bindings = {self.key: str(runtime.root), f"{self.key}_manifest_sha256": runtime.manifest_sha256}
+        key = "flux2_runtime" if name == "flux" else f"{name}_preprocess_runtime"
+        self.bindings = {key: str(runtime.root), f"{key}_manifest_sha256": runtime.manifest_sha256}
 
-    def run(self, stage: str, argv: Sequence[str | Path], *, cwd: Path = GA_ROOT, timeout: int = 7200) -> dict[str, Any]:
+    def run(self, stage: str, argv: Sequence[str | Path], *, cwd: Path = GA_ROOT, timeout: int = 7200) -> None:
         resolved = cwd.resolve(strict=True)
         if not any(resolved.is_relative_to(root) for root in (EMMS_SOURCE_ROOT, EMMS_DATA_ROOT, EMMA_RESOURCE_ROOT)):
             raise WorkerError(f"preprocessing directory outside installation or work area: {cwd}")
-        return run_worker(
-            "PREPROCESS", stage, [self.python, *argv], python=self.python, cwd=cwd,
+        run_worker(
+            "PREPROCESS", stage, argv, python=self.python, cwd=cwd,
             environment=self.environment, log_root=self.logs, timeout=timeout,
         )

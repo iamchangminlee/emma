@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from types import SimpleNamespace
 
 import numpy as np
 import torch
@@ -17,7 +16,7 @@ from emma.rendering.multiview import load_views, posed_view
 def robust_normalize(
     values: np.ndarray, floor: float, quantile: float
 ) -> np.ndarray:
-    """Normalize positive coverage deficits with the frozen robust quantile."""
+    """Normalize coverage deficits by a quantile of the positive values."""
 
     positive = values[values > floor]
     high = (
@@ -32,10 +31,10 @@ def robust_normalize(
 
 @torch.no_grad()
 def build_scale_routes(arguments: argparse.Namespace) -> None:
-    """Render coverage and materialize the frozen scale-route artifacts."""
+    """Compute separate scale weights for expansion and shrinkage from view coverage."""
 
     from mesh_renderer import NVDiffRenderer
-    from optimization_full_gs_confidence_canonical_mvc import render_gaussian_alpha_map
+    from emma.rendering.model import render_gaussian_alpha_map
 
     output_dir = Path(arguments.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -53,16 +52,11 @@ def build_scale_routes(arguments: argparse.Namespace) -> None:
     face_score_sum = torch.zeros(face_count, device=device)
     face_seen_views = torch.zeros(face_count, device=device)
     face_hit_views = torch.zeros(face_count, device=device)
-    pipeline = SimpleNamespace(
-        debug=False,
-        compute_cov3D_python=False,
-        convert_SHs_python=False,
-    )
     mesh_renderer = NVDiffRenderer()
 
     for _, camera, _, pose, _ in multiview_items:
         with posed_view(gaussians, selected_timestep, pose):
-            gaussian_alpha = render_gaussian_alpha_map(gaussians, camera, pipeline).float().clamp(0, 1).squeeze(0)
+            gaussian_alpha = render_gaussian_alpha_map(gaussians, camera).float().clamp(0, 1).squeeze(0)
             mesh = mesh_renderer.render_from_camera(gaussians.verts, gaussians.faces, camera)
         face_id = mesh["rast"][0, ..., -1].long() - 1
         mesh_alpha = (face_id >= 0).float()

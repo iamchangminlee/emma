@@ -9,9 +9,7 @@ import torch.nn.functional as functional
 
 from emma.rendering.multiview import cached_flame_pose_mesh_state
 from emma.algorithms.morphing.surface import visibility
-from emma.algorithms.morphing.surface.inputs import (
-    FirstSurfaceError,
-)
+from emma.algorithms.morphing.surface.inputs import FirstSurfaceError
 from emma.optimization.settings import FirstSurfaceRecipe
 
 
@@ -21,7 +19,6 @@ def run_phase(
     records: list[dict[str, Any]],
     selected: torch.Tensor,
     initial: dict[str, Any],
-    pipeline: Any,
     background: torch.Tensor,
     settings: FirstSurfaceRecipe,
     optimize_opacity: bool,
@@ -29,7 +26,7 @@ def run_phase(
     total_rgb_pixels: int,
     total_problem_pixels: int,
 ) -> None:
-    from gaussian_renderer import render
+    from emma.rendering.model import render
 
     phase = "color and opacity" if optimize_opacity else "color"
     epochs = settings.phase_b_epochs if optimize_opacity else settings.phase_a_epochs
@@ -37,12 +34,12 @@ def run_phase(
     features_dc, opacity = gaussians._features_dc, gaussians._opacity
     features_dc.requires_grad_(True)
     opacity.requires_grad_(optimize_opacity)
-    groups = [{"params": [features_dc], "lr": sh0_lr}]
+    groups = [{"name": "SH0", "params": [features_dc], "lr": sh0_lr}]
     fixed = ~selected
-    fixed_color = initial["attributes"]["_features_dc"][fixed]
-    initial_opacity = initial["attributes"]["_opacity"]
+    fixed_color = initial["_features_dc"][fixed]
+    initial_opacity = initial["_opacity"]
     if optimize_opacity:
-        groups.append({"params": [opacity], "lr": settings.phase_b_opacity_lr})
+        groups.append({"name": "opacity", "params": [opacity], "lr": settings.phase_b_opacity_lr})
         fixed_opacity = initial_opacity[fixed]
         max_raw = torch.maximum(
             initial_opacity[selected], torch.logit(opacity.new_tensor(settings.max_opacity)),
@@ -57,7 +54,7 @@ def run_phase(
                 base_mesh_state,
             ):
                 prediction = render(
-                    record["camera"], gaussians, pipeline, background
+                    record["camera"], gaussians, background
                 )["render"].float()
                 rgb_pixels = record["rgb_pixels"]
                 rgb_numerator = (
@@ -72,7 +69,6 @@ def run_phase(
                         gaussians,
                         record["camera"],
                         record["surface"],
-                        pipeline,
                     )
                     deficit = functional.relu(
                         settings.alpha_floor * record["mesh_alpha"] - surface_alpha
@@ -86,23 +82,13 @@ def run_phase(
                     )
                 view_loss.backward()
 
-        if gaussians._features_dc.grad is None:
-            raise FirstSurfaceError(f"{phase} produced no SH0 gradient")
-        gaussians._features_dc.grad[~selected] = 0
-        if not bool(
-            torch.isfinite(gaussians._features_dc.grad[selected]).all().item()
-        ):
-            raise FirstSurfaceError(f"{phase} SH0 gradient is non-finite")
-        if optimize_opacity:
-            if gaussians._opacity.grad is None:
-                raise FirstSurfaceError(f"{phase} produced no opacity gradient")
-            gaussians._opacity.grad[~selected] = 0
-            if not bool(
-                torch.isfinite(gaussians._opacity.grad[selected]).all().item()
-            ):
-                raise FirstSurfaceError(
-                    f"{phase} opacity gradient is non-finite"
-                )
+        for group in groups:
+            name, parameter = group["name"], group["params"][0]
+            if parameter.grad is None:
+                raise FirstSurfaceError(f"{phase} produced no {name} gradient")
+            parameter.grad[fixed] = 0
+            if not torch.isfinite(parameter.grad[selected]).all():
+                raise FirstSurfaceError(f"{phase} {name} gradient is non-finite")
         previous_opacity = opacity.detach()[selected] if optimize_opacity else None
         optimizer.step()
         with torch.no_grad():
@@ -114,8 +100,6 @@ def run_phase(
                 )
                 if bool((opacity[selected] < previous_opacity).any()):
                     raise FirstSurfaceError(f"{phase} opacity decreased in epoch {epoch + 1}")
-            else:
-                opacity.copy_(initial_opacity)
 
         print(f"[{phase}] epoch={epoch + 1:03d}/{epochs:03d} views={len(records)}", flush=True)
 
@@ -142,13 +126,12 @@ def prepare_surface_views(
     front_reference: torch.Tensor,
     front_id: int,
     settings: FirstSurfaceRecipe,
-    pipeline: Any,
 ) -> tuple[list[dict[str, Any]], torch.Tensor, int]:
     """Classify target surfaces and select contributors to missing coverage."""
-    from local_renderer import Renderer
+    import nvdiffrast.torch as dr
 
-    mesh_renderer = Renderer()
-    xyz = gaussians.get_xyz
+    mesh_renderer = dr.RasterizeCudaContext()
+    xyz = gaussians._xyz
     per_camera_mass = xyz.new_zeros((len(items), xyz.shape[0]))
     records = []
     total_problem_pixels = 0
@@ -171,7 +154,7 @@ def prepare_surface_views(
                     )
                 )
                 surface_alpha = visibility.render_contribution_alpha(
-                    gaussians, camera, surface, pipeline
+                    gaussians, camera, surface
                 ).detach()
 
                 foreground = (face_id >= 0) & (
@@ -191,7 +174,6 @@ def prepare_surface_views(
                 ).clamp_min(0.0)
                 problem = stable & (deficit[0] >= settings.min_deficit)
 
-                front_reliable = torch.zeros_like(stable)
                 target = mesh_rgb.detach()
                 if protection is not None:
                     front_reliable = (
@@ -208,7 +190,7 @@ def prepare_surface_views(
 
                 problem_pixels = int(problem.sum().item())
             total_problem_pixels += problem_pixels
-            mass = visibility.contributor_mass(gaussians, camera, pipeline, problem)
+            mass = visibility.contributor_mass(gaussians, camera, problem)
             with torch.no_grad():
                 # Check the contributors used for selection against the surface render.
                 surface_mass = mass * surface.to(dtype=mass.dtype)
@@ -241,7 +223,6 @@ def attach_selected_influence(
     records: list[dict[str, Any]],
     selected: torch.Tensor,
     base_mesh_state: dict,
-    pipeline: Any,
     mass_epsilon: float,
 ) -> int:
     total = 0
@@ -251,7 +232,6 @@ def attach_selected_influence(
                 gaussians,
                 record["camera"],
                 selected,
-                pipeline,
             ).detach()
         rgb_pixels = record.pop("stable") & (influence[0] > mass_epsilon)
         record["rgb_pixels"] = rgb_pixels

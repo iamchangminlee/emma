@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 from tempfile import TemporaryDirectory
@@ -26,7 +25,7 @@ SCIENTIFIC_RUNTIME = SCIENTIFIC_DEPENDENCIES.scientific_runtime
 
 
 class GPUCheckError(RuntimeError):
-    """Raised when the unified scientific runtime cannot execute safely."""
+    """The installed GPU runtime is unavailable or inconsistent."""
 
 
 def scientific_pythonpath() -> str:
@@ -87,26 +86,17 @@ def check_gpu(*, gpu: int = 0) -> None:
             with log.open("xb") as stream:
                 stream.write(completed.stdout + completed.stderr)
             raise GPUCheckError(f"GPU check exited with {completed.returncode}. See {log}")
-    lines = [line for line in completed.stdout.decode("utf-8").splitlines() if line]
-    if not lines:
-        raise GPUCheckError("scientific smoke produced no JSON result")
-    try:
-        result = json.loads(lines[-1])
-    except json.JSONDecodeError as error:
-        raise GPUCheckError("scientific smoke result is not JSON") from error
-    if result.get("imports") != "ok" or result.get("cuda_available") is not True:
-        raise GPUCheckError(f"scientific smoke result failed: {result}")
 
 
 def main() -> int:
-    import chumpy
+    import chumpy  # noqa: F401
     import diff_gaussian_rasterization  # noqa: F401
     import nvdiffrast.torch  # noqa: F401
     import pytorch3d  # noqa: F401
     import simple_knn._C  # noqa: F401
-    import tokenizers
+    import tokenizers  # noqa: F401
     import torch
-    import transformers
+    import transformers  # noqa: F401
     from pytorch3d.ops import knn_points
     from transformers import AutoImageProcessor, SegformerForSemanticSegmentation  # noqa: F401
 
@@ -120,7 +110,9 @@ def main() -> int:
         dtype=torch.float32,
         device="cuda",
     )
-    distances = knn_points(source, target, K=1).dists.cpu().tolist()
+    distances = knn_points(source, target, K=1).dists
+    if distances.cpu().flatten().tolist() != [0.0, 1.0]:
+        raise GPUCheckError("incorrect CUDA nearest-neighbor distances")
 
     import emma.algorithms.editability.routes.build  # noqa: F401
     import emma.algorithms.editability.hair  # noqa: F401
@@ -128,24 +120,8 @@ def main() -> int:
     import vhap.model.flame  # noqa: F401
     import vhap.model.tracker  # noqa: F401
 
-    print(
-        json.dumps(
-            {
-                "cuda_available": torch.cuda.is_available(),
-                "cuda_device_count": torch.cuda.device_count(),
-                "chumpy": chumpy.__version__,
-                "device_name": torch.cuda.get_device_name(0),
-                "imports": "ok",
-                "knn_distances": distances,
-                "torch": torch.__version__,
-                "torch_cuda": torch.version.cuda,
-                "tokenizers": tokenizers.__version__,
-                "transformers": transformers.__version__,
-            },
-            sort_keys=True,
-        )
-    )
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

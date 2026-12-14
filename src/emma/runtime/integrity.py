@@ -1,4 +1,4 @@
-"""Fail-closed hashing and immutable JSON helpers for active EMMS code."""
+"""Checksums and atomic writes for saved runs."""
 
 from __future__ import annotations
 
@@ -34,12 +34,7 @@ _READ_CHUNK_SIZE = 8 * 1024 * 1024
 
 
 def canonical_json_bytes(value: Any) -> bytes:
-    """Serialize JSON-compatible data deterministically.
-
-    NaN and infinity are rejected because different JSON implementations encode
-    them differently and they are unsuitable for content-addressed identifiers.
-    """
-
+    """Serialize a document deterministically for hashing."""
     return json.dumps(
         value,
         allow_nan=False,

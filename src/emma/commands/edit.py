@@ -8,7 +8,7 @@ import shlex
 import sys
 from pathlib import Path
 
-from emma.case import IMAGE_ONLY_STYLE
+from emma.case import IMAGE_ONLY_STYLE, TEXTURE_HINT, Case
 from emma.commands import export, render
 from emma.commands.prepare import prepare
 from emma.paths import EMMA_RESOURCE_ROOT, EMMS_DATA_ROOT, EMMS_SOURCE_ROOT
@@ -93,7 +93,7 @@ def main(argv=None):
     for option, source_id in (("--reuse-target", args.reuse_target), ("--reuse-from", args.reuse_from)):
         if source_id is not None and (not args.run_id or args.run_id == source_id):
             p.error(f"{option} requires a different --run-id")
-    if args.texture_hint is not None and not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,47}", args.texture_hint):
+    if args.texture_hint is not None and not TEXTURE_HINT.fullmatch(args.texture_hint):
         p.error("--texture-hint takes one name of up to 48 characters, e.g. painted-clown. "
                 "Use lowercase letters, digits, - or _ and start with a letter or digit.")
     if args.gpu < 0:
@@ -129,7 +129,7 @@ def main(argv=None):
     if output.exists() or output.is_symlink():
         p.error(f"avatar directory already exists: {output}. Use a new --run-id for a new edit "
                 "or another --output to re-export.")
-    case = f"custom/{args.texture_hint or IMAGE_ONLY_STYLE}/1"
+    case = Case(args.texture_hint or IMAGE_ONLY_STYLE).key
     from emma.pipeline.edit import edit_avatar
 
     try:
@@ -137,12 +137,12 @@ def main(argv=None):
         animation = animation_scene(args.avatar, args.scene, args.target, args.animation)
         prepare(case, args.run_id, args.assets, args.checkpoint, args.target,
                 scene=args.scene, front_camera=args.front_camera,
-                reuse_from=args.reuse_from, reuse_target=args.reuse_target)
-        plan = plan_edit(case_key=case, run_id=args.run_id)
+                reuse_from=args.reuse_from, reuse_target=args.reuse_target, reexport=args.reexport)
         if not args.reexport:
+            plan = plan_edit(case_key=case, run_id=args.run_id)
             manifest = edit_avatar(plan, gpu=args.gpu)
             print("Optimized checkpoint:", json.loads(manifest.read_text())["artifacts"]["final_checkpoint"]["path"], flush=True)
-        status = export.export_run(plan, output, gpu=args.gpu, animation=animation)
+        status = export.export_run(case, args.run_id, output, gpu=args.gpu, animation=animation)
         if status:
             return status
         video_args = ["--avatar", str(output), "--gpu", str(args.gpu)]

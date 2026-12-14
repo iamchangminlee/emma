@@ -16,7 +16,7 @@ FILES = {
 PARSER_FILES = (Path("refs/main"), *(Path("snapshots") / REVISION / name for name in FILES))
 
 
-def verify_parser(root: Path) -> Path:
+def verify_parser(root: Path, *, digests: dict[str, str] | None = None) -> Path:
     """Verify the pinned revision and all files before fitting or loading the model."""
     ref = root / "refs/main"
     snapshot = root / "snapshots" / REVISION
@@ -24,6 +24,9 @@ def verify_parser(root: Path) -> Path:
         raise ValueError(f"expected face parser {REVISION} at {root}. Run tools/fetch_face_parser.py --assets <root>.")
     for name, digest in FILES.items():
         path = snapshot / name
-        if not path.is_file() or path.resolve() != path or sha256_file(path) != digest:
+        if not path.is_file() or path.resolve() != path:
+            raise ValueError(f"missing or redirected face parser file: {path}")
+        actual = sha256_file(path) if digests is None else digests.get(path.relative_to(root).as_posix())
+        if actual != digest:
             raise ValueError(f"missing or modified face parser file: {path}")
     return snapshot

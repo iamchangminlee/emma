@@ -22,7 +22,7 @@ def render_source(checkpoint, scene, camera, output):
 
     with torch.no_grad():
         model, _ = load_gaussian_model(
-            source_path=str(scene), checkpoint=str(checkpoint), out_dir=str(output.parent),
+            source_path=str(scene), checkpoint=str(checkpoint),
         )
         # Match the optimization portrait. Frame zero supplies the identity and camera only.
         for field in EXACT_MOTION_FIELDS:
@@ -71,7 +71,7 @@ def render_front(argv=None):
                 p.error("EMMA fits frame zero. Use a frame-zero camera.")
             print(f"Using {data.get('name', camera)} at {data['width']} × {data['height']}", flush=True)
             status = run_renderer("emma.commands.render", ["front", checkpoint, scene, calibration, stage / image.name],
-                                  gpu=args.gpu, run_id="render-front", output_root=stage)
+                                  gpu=args.gpu, run_id="render-front")
             if status:
                 return status
             if calibration != camera:
@@ -164,7 +164,7 @@ def render_video(argv=None):
         with TemporaryDirectory(dir=output.parent) as tmp:
             staged = Path(tmp) / output.name
             status = run_renderer("emma.commands.render", ["video", avatar, camera, staged, str(args.fps)],
-                                  gpu=args.gpu, run_id="viewer", output_root=Path(tmp))
+                                  gpu=args.gpu, run_id="render-video")
             if status:
                 return status
             os.link(staged, output)

@@ -31,20 +31,20 @@ def _distance(residual):
     return (residual.square().sum(dim=-1) + eps).sqrt() - eps.sqrt()
 
 
-def load_source_priors(directory, gaussians):
+def load_source_priors(directory, gaussians, source_count):
     """Pad original priors to the current topology. Children have no direct weight but contribute to face means."""
     count = len(gaussians._xyz)
     priors = {}
-    source_count = None
+    directory = Path(directory)
+    if directory.is_symlink() or not 0 < source_count <= count:
+        raise ValueError(f"invalid source prior directory or Gaussian count: {directory}, {source_count}")
     for name, filename in SOURCE_PRIORS.items():
-        path = Path(directory) / filename
+        path = directory / filename
         if not path.is_file() or path.is_symlink():
             raise ValueError(f"missing or unsafe source prior: {path}")
         array = np.load(path, allow_pickle=False)
-        if source_count is None:
-            source_count = len(array)
         shape = (3,) if name in {"log_scale_axes", "xyz_face_residual"} else ()
-        if array.shape != (source_count, *shape) or source_count > count:
+        if array.shape != (source_count, *shape) or not np.isfinite(array).all():
             raise ValueError(f"invalid {name} prior shape {array.shape} for {count} Gaussians")
         values = torch.as_tensor(array, dtype=torch.float32, device=gaussians._xyz.device)
         log_scale = name in {"log_scale", "log_scale_axes"}

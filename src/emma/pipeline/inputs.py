@@ -83,7 +83,7 @@ class EditPlan:
             "schema_version": 1,
             "kind": "emms.target-preprocess-handoff",
             "status": "completed",
-            "case": self.case.to_dict(),
+            "case": self.case.key,
             "run_id": self.supervision_id,
             "paths": {
                 "case_root": str(self.case_root),
@@ -113,10 +113,10 @@ def load_case(case_key: str) -> Case:
 
 def case_input_paths(case: Case) -> dict[str, str]:
     return {
-        "selected_target": f"targets/{case.identity}/{case.style}/{case.variant}.png",
-        "source_checkpoint": f"sources/{case.identity}/chkpnt600000.pth",
-        "source_scene": f"sources/{case.identity}/scene",
-        "training_camera": f"cameras/training/{case.identity}.json",
+        "selected_target": f"targets/custom/{case.style}/1.png",
+        "source_checkpoint": "sources/custom/chkpnt600000.pth",
+        "source_scene": "sources/custom/scene",
+        "training_camera": "cameras/training/custom.json",
         "face_parser_model": PARSER_DIR,
     }
 
@@ -161,7 +161,7 @@ def read_binding(run_id: str, case_key: str) -> RunBinding:
         raise InputError(f"invalid run input binding: {path}: {error}") from error
 
 
-def plan_edit(*, case_key: str, run_id: str) -> EditPlan:
+def plan_edit(*, case_key: str, run_id: str, for_export: bool = False) -> EditPlan:
     case = load_case(case_key)
     recipe_id = RECIPE_ID
     descriptor, owner, map_id = read_binding(run_id, case_key)
@@ -172,12 +172,14 @@ def plan_edit(*, case_key: str, run_id: str) -> EditPlan:
                 or fingerprint(bundle["records"]) != descriptor.payload_identity_sha256
                 or case_key not in bundle["qualification_case_set"]):
             raise InputError(f"input inventory mismatch: {descriptor.manifest}")
-        records, integrity = verify_inputs(descriptor.payload_root, bundle["records"], case_input_paths(case))
+        records, integrity = verify_inputs(
+            descriptor.payload_root, bundle["records"], case_input_paths(case), for_export=for_export,
+        )
     except (KeyError, TypeError, ValueError) as error:
         raise InputError(f"invalid input manifest: {descriptor.manifest}") from error
 
     def run_root(name):
-        root = EMMS_DATA_ROOT / "results" / name / recipe_id / case.identity / case.style_slug / str(case.variant)
+        root = EMMS_DATA_ROOT / "results" / name / recipe_id / "custom" / case.style_slug / "1"
         if root.resolve() != root:
             raise InputError(f"unsafe run directory: {root}")
         return root
@@ -210,10 +212,15 @@ def verify_prepared_inputs(plan: EditPlan) -> dict[str, Any]:
         raise InputError(str(error)) from error
 
     expected = plan.handoff_fields()
-    # Older releases always wrote EMO-1, regardless of the actual scene.
-    legacy_case = dict(expected["case"], source_binding={"sequence": "EMO-1"})
-    if document.get("case") == legacy_case:
-        expected["case"] = legacy_case
+    # Previous handoffs stored a full case record instead of the key.
+    case = document.get("case")
+    if isinstance(case, dict) and (
+        case.get("schema_version") == "emms.case.v1"
+        and case.get("legacy_case_key") == plan.case.key
+        and case.get("case_id") == f"emms-case-v1/{plan.case.key}"
+        and (case.get("identity"), case.get("style"), case.get("variant")) == ("custom", plan.case.style, 1)
+    ):
+        expected["case"] = case
     if document.get("preprocess_stage_layout", 1) in (1, 2, 3, 4):
         expected.update(network_fallback=False, legacy_paths_opened=0)
         expected["input_integrity"] = dict(plan.input_integrity, provenance_source_uris_opened=0)
@@ -234,7 +241,7 @@ def verify_prepared_inputs(plan: EditPlan) -> dict[str, Any]:
     return document
 
 
-def _verify_artifact(record: dict, root: Path) -> Path:
+def verify_artifact(record: dict, root: Path) -> Path:
     path = Path(record["path"])
     if (not path.is_absolute() or path.resolve() != path or not path.is_relative_to(root)
             or not path.is_file() or path.stat().st_size != record.get("size_bytes")
@@ -246,13 +253,13 @@ def _verify_artifact(record: dict, root: Path) -> Path:
 class SupervisionFile(NamedTuple):
     key: str
     role: str
-    path: Path | None
+    path: Path
 
 
-def supervision_files(case: Case, paths, template: Path | None = None) -> dict[str, SupervisionFile]:
-    """Map saved logical names to their physical outputs. Only the VHAP track varies."""
-    handoff = f"handoff/{case.legacy_case_key}"
-    poses = f"map_prerequisites/{case.legacy_case_key}"
+def supervision_files(case: Case, paths) -> dict[str, SupervisionFile]:
+    """Only the files used for map generation and fitting cross this boundary."""
+    handoff = f"handoff/{case.key}"
+    poses = f"map_prerequisites/{case.key}"
     return {
         "texture": SupervisionFile(f"{handoff}/{paths.final_texture_image.name}",
                                    "generated_target_texture", paths.final_texture_image),
@@ -266,90 +273,43 @@ def supervision_files(case: Case, paths, template: Path | None = None) -> dict[s
                                           "generated_source_neutral_motion", paths.source_neutral_motion),
         "side_motion": SupervisionFile(f"{poses}/source_side_motion.npz",
                                        "generated_source_side_motion", paths.source_side_motion),
-        "template": SupervisionFile(f"{poses}/target_template.obj", "generated_target_template", template),
     }
 
 
-def load_supervision(plan: EditPlan, *, for_export: bool = False) -> Supervision:
-    """Authenticate the handoff and translate its saved names into fitting inputs."""
+def load_supervision(plan: EditPlan) -> Supervision:
+    """Authenticate all preparation stages and fitting inputs before training."""
     from emma.preprocessing.context import TARGET_PREPROCESS_RECIPE as recipe, TargetPreprocessPaths
+    from emma.preprocessing.workflow import STAGE_IDS
 
     document = verify_prepared_inputs(plan)
-    if not for_export and document.get("producer_sha256") != recipe.producer(plan.case):
-        raise InputError(
-            "Preprocessing code or prompt differs from this run or was not recorded. "
-            "Use a fresh --run-id for a new edit or --reexport for a completed avatar."
-        )
-    if (document.get("preprocess_recipe_id") != recipe.recipe_id
-            or (not for_export and document.get("recipe_fingerprint") != recipe.fingerprint)):
-        raise InputError("preprocessing settings do not match the saved run")
+    if (document.get("preprocess_stage_layout") != 7 or document.get("producer_sha256") != recipe.producer(plan.case)
+            or document.get("preprocess_recipe_id") != recipe.recipe_id
+            or document.get("recipe_fingerprint") != recipe.fingerprint):
+        raise InputError("Preprocessing changed. Use a fresh --run-id or --reexport for a completed avatar.")
 
     paths = TargetPreprocessPaths.build(plan)
     inventory = supervision_files(plan.case, paths)
-    required = {item.key for item in inventory.values()}
-    layout = document.get("preprocess_stage_layout", 1)
-    if layout in (2, 3, 4, 5):
-        skipped = {2, 17, 20, 24}
-        if layout >= 3:
-            skipped.add(8)
-        if layout >= 4:
-            skipped.update((19, 21))
-        stages = [n for n in range(1, 28) if n not in skipped]
-    elif layout == 1:
-        required.add(f"handoff/{plan.case.legacy_case_key}/adopted_target.env")
-        review = document.get("review_panels", True)
-        if not isinstance(review, bool):
-            raise InputError("invalid preprocess review flag")
-        stages = range(1, 32) if review else (*range(1, 29), 31)
-    else:
-        raise InputError("unsupported preprocessing layout")
-
     try:
         receipts = document["stage_receipts"]
-        if not isinstance(receipts, list) or len(receipts) != len(stages):
+        if len(receipts) != len(STAGE_IDS):
             raise InputError("incomplete preprocessing stage history")
-        for number, record in zip(stages, receipts):
-            receipt = _verify_artifact(record, paths.receipts)
-            if not receipt.name.startswith(f"{number:02d}-"):
-                raise InputError(f"unexpected preprocessing stage: {receipt}")
+        for number, record in zip(STAGE_IDS, receipts):
+            if not verify_artifact(record, paths.receipts).name.startswith(f"{number:02d}-"):
+                raise InputError(f"unexpected preprocessing stage: {number}")
 
-        files = {}
-        for record in document["generated_records"]:
-            key = record["logical_path"]
-            if record["artifact_type"] != "regular_file" or key in files:
-                raise InputError(f"invalid preprocessing record: {key}")
-            files[key] = _verify_artifact(record, paths.root)
-        if layout == 1 and inventory["protect_mask"].key not in files:
-            files[inventory["protect_mask"].key] = _legacy_protect_mask(paths, receipts)
-        if set(files) != required:
+        records = document["generated_records"]
+        files = {r["logical_path"]: r for r in records}
+        if len(files) != len(records) or set(files) != {item.key for item in inventory.values()}:
             raise InputError("preprocessing output inventory mismatch")
-        if layout >= 4:
-            for item in inventory.values():
-                if item.path is not None and files[item.key] != item.path:
-                    raise InputError(f"unexpected location for {item.key}: {files[item.key]}")
-            if not paths.is_track_mesh(files[inventory["template"].key]):
-                raise InputError("unexpected VHAP template location")
-        verified = {name: files[item.key] for name, item in inventory.items()}
-        return Supervision(
-            front=verified["front"], mesh=verified["mesh"], flame=verified["flame"],
-            protect_mask=verified["protect_mask"], neutral_motion=verified["neutral_motion"],
-            side_motion=verified["side_motion"],
-        )
+        for item in inventory.values():
+            record = files[item.key]
+            if (record["artifact_type"] != "regular_file" or record["logical_role"] != item.role
+                    or verify_artifact(record, paths.root) != item.path):
+                raise InputError(f"unexpected preprocessing output for {item.key}")
     except (KeyError, TypeError, ValueError, IntegrityError) as error:
         raise InputError(f"invalid preprocessing record in {plan.preprocess_manifest}: {error}") from error
-
-
-def _legacy_protect_mask(paths, receipts) -> Path:
-    """The earliest handoffs recorded this mask only in the stage receipt."""
-    stage_id = "19-inward-release-masks"
-    path = paths.receipts / f"{stage_id}.json"
-    if not any(record["path"] == str(path) for record in receipts):
-        raise InputError("missing protect-mask stage")
-    stage = verified_document(path, "receipt_payload_sha256")
-    if (stage.get("kind") != "emms.target-preprocess-stage"
-            or stage.get("status") != "completed" or stage.get("stage_id") != stage_id):
-        raise InputError("protect-mask stage receipt mismatch")
-    for record in stage["outputs"]:
-        if record["path"] == str(paths.protect_mask):
-            return _verify_artifact(record, paths.root)
-    raise InputError("missing protection mask")
+    return Supervision(
+        front=paths.final_front, mesh=paths.final_obj, flame=paths.final_param,
+        protect_mask=paths.protect_mask, neutral_motion=paths.source_neutral_motion,
+        side_motion=paths.source_side_motion,
+    )
